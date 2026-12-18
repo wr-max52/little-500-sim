@@ -3171,6 +3171,29 @@ function simStep(dt) {
   }
 }
 
+// The sim steps at a fixed 60 Hz but frames land whenever the screen wants them (120 Hz, or unevenly),
+// so a frame can hold zero, one or two steps. Drawn raw, riders stutter against the smooth camera.
+// Instead each frame draws the blend of the last two steps, by how far it is into the next one.
+const _bl = [];
+function movers(out) {
+  out.length = 0;
+  for (const r of riders) { out.push(r); if (r.crash) out.push(r.crash.bike, r.crash.body); }
+  if (game.state === 'pace') out.push(pace);
+  return out;
+}
+function snapPrev() { for (const o of movers(_bl)) { o.pd = o.d; o.pu = o.u; o.py = o.y; } }
+function blendIn(a) {
+  let n = 0;
+  for (const o of movers(_bl)) {
+    if (o.pd === undefined || Math.abs(o.d - o.pd) > 2) continue;   // new this step, or it jumped (restart, skip): draw it where it is
+    o.cd = o.d; o.cu = o.u; o.cy = o.y;
+    o.d = lerp(o.pd, o.d, a); o.u = lerp(o.pu, o.u, a); if (o.py !== undefined) o.y = lerp(o.py, o.y, a);
+    _bl[n++] = o;
+  }
+  return n;
+}
+function blendOut(n) { for (let i = 0; i < n; i++) { const o = _bl[i]; o.d = o.cd; o.u = o.cu; if (o.py !== undefined) o.y = o.cy; } }
+
 const _rw = new THREE.Vector3();
 function render(dt) {
   // Pace car
@@ -3367,10 +3390,12 @@ function stepFrame(raw) {
     // In slow motion the step shrinks too, so the action stays smooth instead of stepping at 17 Hz.
     acc += dt; let n = 0;
     const step = STEP * Math.min(1, ts), maxN = 5 * Math.max(1, ts);
-    while (acc >= step && n < maxN) { simStep(step); acc -= step; n++; }
+    while (acc >= step && n < maxN) { snapPrev(); simStep(step); acc -= step; n++; }
     if (n === maxN) acc = 0;
+    game.alpha = clamp(acc / step, 0, 1);
   } else { game.t += dt; updateWind(game.t, dt); }
-  if (game.state === 'menu' || game.state === 'results') menuCam(dt); else render(dt);
+  if (game.state === 'menu' || game.state === 'results') menuCam(dt);
+  else { const n = blendIn(game.alpha ?? 1); render(dt); blendOut(n); }
 }
 // Menu backdrop: slow orbit of the stadium
 function menuCam(dt) {
