@@ -1,8 +1,19 @@
 # Little 500 Sim
 
-A browser bike-race sim of the men's Little 500 at Bill Armstrong Stadium. It is mobile first and lives in one HTML file. You ride the whole race: the pace lap, the green flag, the pack racing, every exchange, and the checkered flag. Pick the full 200 on the menu, or just the last 5 or last 10 laps: a short intro (pace car, green flag, the late race, your team's last exchange) puts you on the bike with fresh legs for the sprint home, and a button skips straight to it.
+A browser bike-race sim of the men's and women's Little 500 at Bill Armstrong Stadium. It is mobile first and lives in one HTML file. You ride the whole race: the pace lap, the green flag, the pack racing, every exchange, and the checkered flag. Pick the men's 200 or the women's 100 on the menu, or just the last 5 or last 10 laps of either: a short intro (pace car, green flag, the late race, your team's last exchange) puts you on the bike with fresh legs for the sprint home, and a button skips straight to it.
 
 **Play:** open `index.html` in a browser, or use the GitHub Pages link for this repo.
+
+## Men's and women's races
+
+- **Race length** on the menu has four buttons: **Last 5 laps**, **Last 10 laps**, **Women's 100** and **Men's 200**.
+- A full race names its field: 100 laps is always the women's race and 200 is always the men's.
+- Pick **Last 5** or **Last 10** and a **Men's / Women's** toggle shows under the buttons. It starts with neither picked, and **TO THE LINE** stays off until you pick one. (If you chose a full race first, the toggle starts on that race's field.)
+- The team list, qualifying times, pit picks and the flags on the main stand all switch with the field.
+- **Women's field:** 10 real 2026 team names in `WOMEN_TEAMS`. Alpha Chi Omega won in 2026, so it wears the champion's yellow. The pole goes around 2:44.
+- **Women's race rules:** 100 laps and 5 required exchanges (one per 20 laps, the same rule as the men's 10 in 200).
+- **Women's riders:** their own faces (arched brows, lashes, fuller lips, no stubble) and their own hair under the helmet: a ponytail, a braid, a low bun, two braids or a tucked bob. The hair changes with the rider at every exchange.
+- **Women's pace:** the numbers in `WOMEN_PHYS` (265 W tempo, 680 W sprint, 76 kg) put the winner at about 1:10 in calm air, the real women's pace. The men's numbers are untouched.
 
 ## Controls
 
@@ -40,7 +51,7 @@ You pedal automatically at tempo (335 W), and you steer. A sprint pushes 860 W, 
   - Ride into the back of them and you crash: the exchange still counts, and the fresh rider carries on once they're back on the bike. Go past your pit flat out on the racing line and it's a miss: go around. Miss twice and the exchange is called off with a 2 s penalty.
 
   Coming in, the speed readout turns into a handoff gauge (brake, matched, too slow), and the lane bar shows the lane to hit in blue with your waiting rider as a dot beside it. A clean handoff gets a short slow-motion clip. Either way you get a summary of the set you just rode, which closes itself after a few seconds, or tap RIDE ON or ✕, or press any key. Then you ride on as the next rider, with a full energy bar and sprint.
-- **Required exchanges:** one for every 20 laps, so 10 in the 200 laps. In Last 5 and Last 10 the intro's exchange is your tenth. Each one you're short adds 10 s at the finish. The count is under the minimap.
+- **Required exchanges:** one for every 20 laps, so 10 in the men's 200 laps and 5 in the women's 100. In Last 5 and Last 10 the intro's exchange is your last required one. Each one you're short adds 10 s at the finish. The count is under the minimap.
 - **Lapped riders:** a rider a lap down is still on the track with you. You can draft them, and you can hit them. When the leaders come up to lap a rival (the blue flag with the orange stripe), it moves to the outside and lets them by. From lap 198, teams off the lead lap stay out of the leaders' way (the lap 198 rule).
 - **The pack:** the rider on the front pulls harder than tempo for a while, sits up and drifts off the line, and the next rider comes through. Riders come around a wheel that's going nowhere: a gassed rider, one sitting up, or one a lap down. A rider dropped after an exchange chases the pack back down rather than riding alone. Riders pace themselves on what's left in the tank, and a rival who's empty gets brought in early by their coach. In calm air the winner takes about 2:14 (yellows included), inside the real 2:10 to 2:15. Wind adds a few minutes.
 - **Crashes and the yellow flag:** rivals go down without you too, most often in Turn 3, in a tight pack, on tired legs, sprinting wheel to wheel, and more as the race goes on. Whoever is right on their wheel goes down with them, and riding into a bike or a body on the cinders puts you down. Any crash on the track brings out the yellow: no passing and no attacks (SPRINT is off), the leader rolls round at about 18 mph and the field bunches up behind. Once the track is clear there's one or two more laps under yellow, then the green. A yellow is a cheap time to exchange: your coach says yes after two laps of your set, and some rival teams bring their rider in too. A rider coming in still holds their place in the line, with no sprinting and no passing, until they swing out for the pit about 110 m from it. That goes for you and for rivals. A race can finish under yellow.
