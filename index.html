@@ -211,9 +211,17 @@
   .slamB.show .wb2 { animation:slam .45s .3s cubic-bezier(.2,1.6,.4,1) both; }
   @keyframes slam { from { transform:scale(2.4) skewX(-10deg); opacity:0; } to { transform:scale(1) skewX(-10deg); opacity:1; } }
   .slamB .wb3 { margin-top:10px; font-size:12px; font-weight:700; opacity:.7; letter-spacing:.14em; text-shadow:0 2px 6px #000; }
+  /* Loading screen: just the logo, over everything, until the stadium and the menu are ready */
+  #boot { position:fixed; inset:0; z-index:10; display:flex; align-items:center; justify-content:center; background:radial-gradient(ellipse at 50% 45%, #2a0505 0%, #000 72%); transition:opacity .45s ease; }
+  #boot.done { opacity:0; pointer-events:none; }
+  #boot .logo { margin:0; font-size:clamp(46px,15vw,112px); line-height:1; font-weight:900; font-style:italic; letter-spacing:-.01em; color:var(--cream); white-space:nowrap; text-shadow:0 4px 30px rgba(0,0,0,.6); animation:bootPulse 1.4s ease-in-out infinite alternate; }
+  #boot .logo b { color:#ff3b3b; }
+  @keyframes bootPulse { from { opacity:.72; } to { opacity:1; } }
+  @media (prefers-reduced-motion: reduce) { #boot .logo { animation:none; } }
 </style>
 </head>
 <body>
+<div id="boot" role="status" aria-label="Little 500 Sim is loading"><div class="logo">LITTLE <b>500</b></div></div>
 <canvas id="c"></canvas>
 
 <div id="hud" class="hidden">
@@ -294,6 +302,7 @@
   var why = '';
   function show() {
     if (window.__l5) return;
+    var boot = document.getElementById('boot'); if (boot) boot.parentNode.removeChild(boot);   // drop the logo so the error shows
     var el = document.getElementById('bootErr'); if (!el) return;
     el.textContent = 'The game could not start in this browser. ' + (why || 'The 3D engine did not load.') + ' Try reloading, turning off content blockers for this page, or another browser (Chrome, Edge, Firefox or Safari, up to date).';
     el.classList.remove('hidden');
@@ -2790,7 +2799,9 @@ const TILT_DEAD = 0.04, TILT_FULL = 0.3;
 let tiltOn = false, tiltRaw = null, tiltNeutral = null, tiltListening = false;
 const tiltSupported = () => typeof window.DeviceOrientationEvent !== 'undefined' && matchMedia('(pointer: coarse)').matches;
 function screenRight() {
-  const a = (screen.orientation && screen.orientation.angle) ?? window.orientation ?? 0;
+  // window.orientation is the long-standing value on iOS (Chrome derives it from screen.orientation.angle,
+  // so the two agree there); fall back to screen.orientation where it's gone (Firefox).
+  const a = typeof window.orientation === 'number' ? window.orientation : (screen.orientation && screen.orientation.angle) || 0;
   const ang = ((a % 360) + 360) % 360;
   if (ang === 90) return [0, -1, 0]; if (ang === 270) return [0, 1, 0]; if (ang === 180) return [-1, 0, 0];
   return [1, 0, 0];
@@ -2800,13 +2811,24 @@ function onOrientation(e) {
   const b = (e.beta * Math.PI) / 180, g = (e.gamma * Math.PI) / 180;
   const up = [-Math.sin(g) * Math.cos(b), Math.sin(b), Math.cos(g) * Math.cos(b)], r = screenRight();
   tiltRaw = -(up[0] * r[0] + up[1] * r[1] + up[2] * r[2]);
+  tiltSeen = true;
   if (tiltNeutral === null) tiltNeutral = tiltRaw;
 }
-async function setTilt(on) {
+let tiltSeen = false, tiltCheck = 0;
+const tiltNeedsAsk = () => typeof window.DeviceOrientationEvent?.requestPermission === 'function';   // iOS 13+
+async function setTilt(on, quiet = false) {
   if (on) {
-    try { const D = window.DeviceOrientationEvent; if (D && typeof D.requestPermission === 'function' && (await D.requestPermission()) !== 'granted') return; } catch { return; }
+    if (!window.isSecureContext) { if (!quiet) flash('TILT NEEDS HTTPS', 'Open the game from an https:// link'); return; }
+    // iOS only shows the motion prompt from a tap (click), and only once per page load.
+    if (tiltNeedsAsk()) {
+      let res = 'denied';
+      try { res = await DeviceOrientationEvent.requestPermission(); } catch {}
+      if (res !== 'granted') { if (!quiet) flash('TILT BLOCKED', 'Allow Motion &amp; Orientation access for this site, then reload'); return; }
+    }
     if (!tiltListening) { addEventListener('deviceorientation', onOrientation); tiltListening = true; }
-    tiltNeutral = null;
+    tiltNeutral = null;   // the way you hold the phone now is straight ahead
+    clearTimeout(tiltCheck);
+    tiltCheck = setTimeout(() => { if (tiltOn && !tiltSeen) { setTilt(false); if (!quiet) flash('NO TILT SENSOR', 'This device isn\'t sending motion data'); } }, 1500);
   }
   tiltOn = on;
   try { localStorage.setItem('l5.tilt', on ? '1' : '0'); } catch {}
@@ -2817,8 +2839,16 @@ function tiltSteer() {
   const d = tiltRaw - tiltNeutral, m = Math.abs(d);
   return m < TILT_DEAD ? 0 : Math.sign(d) * Math.min(1, (m - TILT_DEAD) / (TILT_FULL - TILT_DEAD));
 }
-if (tiltSupported()) $('tiltBtn').classList.remove('hidden');
-$('tiltBtn').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); setTilt(!tiltOn); });
+if (tiltSupported()) {
+  $('tiltBtn').classList.remove('hidden');
+  // Android needs no prompt, so bring tilt back on if it was on last time. iOS has to ask again on a tap.
+  let was = false; try { was = localStorage.getItem('l5.tilt') === '1'; } catch {}
+  if (was && !tiltNeedsAsk()) setTilt(true, true);
+}
+// Toggle on click, not pointerdown: a touch pointerdown isn't a user gesture to Safari, so the iOS
+// permission prompt was refused silently and tilt never turned on.
+$('tiltBtn').addEventListener('pointerdown', (e) => e.stopPropagation());
+$('tiltBtn').addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); setTilt(!tiltOn); });
 function readSteer() {
   const k = (input.keyR ? 1 : 0) - (input.keyL ? 1 : 0);
   if (k) return k;
@@ -3347,7 +3377,7 @@ function startRace() {
   $('skip').textContent = game.sprintLaps ? `SKIP TO LAP ${game.totalLaps - game.sprintLaps} ▶` : 'SKIP TO TURN 4 ▶';
   if (game.sprintLaps) { $('hud').classList.add('cine', 'sprintIn'); $('cineBars').classList.add('on'); }   // a cutscene until you're on the bike
   { const f = tp(player.d, player.u); for (let i = 0; i < NSTREAK; i++) seedStreak(i, f.x, f.z, true); }
-  flash('PACE LAP', `${TEAMS[game.teamIdx].name} starts P3, outside of row 1 · ${game.sprintLaps ? `the last ${game.sprintLaps} laps` : `${game.totalLaps} laps`}`, 4);
+  flash('PACE LAP', `${TEAMS[game.teamIdx].name} starts P3, outside of row 1 · ${game.sprintLaps ? `the last ${game.sprintLaps} laps` : `${game.totalLaps} laps`}`, 7);
 }
 
 function cutToTurn4() {
@@ -3364,8 +3394,8 @@ function paceStep(dt) {
     r.power = 140; r.sprint = false;
   }
   const leadD = pace.d - 10;
-  if (!game.cutDone && game.sprintLaps && game.t > 4) {
-    // Sprint intro: a few seconds of the pace lap, then cut to the pack coming to the line for the green.
+  if (!game.cutDone && game.sprintLaps && game.t > 7) {   // after the PACE LAP card has had its time
+    // Sprint intro: seven seconds of the pace lap, then cut to the pack coming to the line for the green.
     const k = S + LINE - 30 - leadD; pace.d += k; for (const r of riders) { r.d += k; r.u = r.gridU; }
     game.cutDone = true;
     const c = tp(S + LINE + 24, -2.6), f = tp(S + LINE - 36, 4); cam.mode = 'race'; cam.raceLag = 9; cam.racePan = 5; cam.pos.set(c.x, 2.1, c.z); cam.look.set(f.x, 0.8, f.z);
@@ -4104,6 +4134,8 @@ function resize() { renderer.setSize(innerWidth, innerHeight, false); setFov(); 
 addEventListener('resize', resize); resize();
 setupWind('breezy');
 loop();
+// The stadium's first frame is drawn and the menu is filled in: fade the loading logo out to the menu.
+requestAnimationFrame(() => requestAnimationFrame(() => { const b = $('boot'); if (!b) return; b.classList.add('done'); setTimeout(() => b.remove(), 500); }));
 
 // Test hook (used by the headless check script; harmless in play)
 window.__l5 = { THREE, scene, buildRider, buildPerson, pull, get podium() { return podium; }, skipFinish, rideOn, music, TRACKS, ahead, finishRider, signalExchange, atPit, pitRel, Q, renderer, get pixelRatio() { return pixelRatio; }, cam, camera, exDist, EX, game, input, get order() { return order; }, get riders() { return riders; }, get player() { return player; }, wind, CFG, startRace, skipSprintIn, skipToLap, lapPos, raceLaps, pitLapPos, S, LINE,
