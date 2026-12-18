@@ -2596,9 +2596,9 @@ LENSES.push(new THREE.MeshStandardMaterial({ color: '#e4edf2', roughness: 0.05, 
 const strapMat = new THREE.MeshStandardMaterial({ color: 0x18181a, roughness: 0.8 });
 const pick1 = (a) => a[(Math.random() * a.length) | 0];
 // A team is four riders, and each one is their own person: skin, face, helmet, glasses, shoes, socks and
-// gloves. Within a team no two share a skin tone, a helmet or a pair of glasses, and no two riders in
+// gloves. Shoes are white or black, and the socks match them. Within a team no two share a skin tone, a helmet or a pair of glasses, and no two riders in
 // the whole field share the same skin, helmet, glasses and shoes.
-const SHOES = ['#f0f0ee', '#2a2a2a', '#9aa0a6', '#b3261e'], SOCKS = ['#f2f2f2', '#f2f2f2', '#1c1c1c'], GLOVES = ['#1a1a1a', '#1a1a1a', '#ededea', null];
+const SHOES = ['#f0f0ee', '#2a2a2a'], SOCK_OF = { '#f0f0ee': '#f2f2f2', '#2a2a2a': '#1c1c1c' }, GLOVES = ['#1a1a1a', '#1a1a1a', '#ededea', null];
 const usedLooks = new Set();
 // The women's field: how each rider wears her hair (see hairDo), and a few more shades of it.
 const DOS = ['pony', 'pony', 'pony', 'braid', 'braid', 'bun', 'tails', 'bob'], HAIRS_W = [...HAIRS, '#c9a35e', '#a5451f', '#e0c27a'];
@@ -2614,7 +2614,8 @@ function makeRoster(team) {
     const skins = sh(SKINS), hs = sh(helms), ls = sh([0, 2, 3, 4, null]);   // lens: an index into LENSES, or none
     const roster = skins.slice(0, 4).map((skin, i) => {
       const dark = skin === SKINS[3] || skin === SKINS[4];
-      return { skin, hair: dark ? pick1(HAIRS.slice(0, 3)) : pick1(woman ? HAIRS_W : HAIRS), eye: dark ? pick1(EYES.slice(0, 2)) : pick1(EYES), stubble: !woman && Math.random() < 0.3 ? 0.14 : 0, woman, do: woman ? dos[i] : null, helmet: hs[i], lens: ls[i], shoe: pick1(SHOES), sock: pick1(SOCKS), glove: pick1(GLOVES) };
+      const shoe = pick1(SHOES);
+      return { skin, hair: dark ? pick1(HAIRS.slice(0, 3)) : pick1(woman ? HAIRS_W : HAIRS), eye: dark ? pick1(EYES.slice(0, 2)) : pick1(EYES), stubble: !woman && Math.random() < 0.3 ? 0.14 : 0, woman, do: woman ? dos[i] : null, helmet: hs[i], lens: ls[i], shoe, sock: SOCK_OF[shoe], glove: pick1(GLOVES) };
     });
     const sigs = roster.map((L) => [L.skin, L.helmet, L.lens, L.shoe].join());
     if (sigs.some((k) => usedLooks.has(k))) continue;
