@@ -160,6 +160,9 @@
   .seg { display:flex; gap:6px; flex-wrap:wrap; }
   .seg button { flex:1; min-width:70px; padding:10px 6px; border-radius:10px; border:2px solid transparent; background:rgba(255,255,255,.07); color:var(--cream); font-weight:800; font-size:13px; cursor:pointer; }
   .seg button:hover { background:rgba(255,255,255,.12); }
+  .seg.over button { opacity:.38; }
+  .seg.over button.sel { border-style:dashed; background:rgba(255,255,255,.07); }
+  #fieldNote.warn { opacity:1 !important; color:#ffb347; }
   .seg button.sel { border-color:var(--cream); background:rgba(255,255,255,.16); }
   /* Race picker: the two full races side by side as big buttons, the three short modes in a row under them. */
   #raceLen { display:grid; grid-template-columns:repeat(6, 1fr); }
@@ -628,13 +631,13 @@ const CFG = {
   // takes it at a run. handLo..handHi (8-12 mph) is the window a runner can match. Faster and the
   // bike blows through: it skids down to handCrawl while the runner chases it. Off the runner's line
   // at up to handWide the runner comes across to the bike instead.
-  // Nothing slows the player for them. Blow through the pit lane over pitCrashV (18 mph) and pitCrashP
-  // of the time the bike goes down.
+  // Nothing slows the player for them. Blowing through the pit lane is a gamble on speed alone, sprinting
+  // or coasting: pitCrash is [speed in m/s, chance the bike goes down], lowest tier first (18, 24, 30 mph).
   // A running exchange is graded on speed and line. handFast (11 mph) and up is fast, handPace (9.5 mph)
   // and up is on pace, under that is the slow side of the window. Within handTight m of the runner's
   // right is a tight line. See gradeHandoff and LAUNCH for what each grade is worth out of the pit.
   handFast: 4.92, handPace: 4.25, handTight: 1.0,
-  handV: 4.5, handLo: 3.6, handHi: 5.4, handCrawl: 2.2, handWide: 7.2, pitCrashV: 8, pitCrashP: 0.25, runDecel: 1.8, skidDecel: 3.6, penaltySec: 2, exPenaltySec: 10, pitLen: 4.88, // a pit is 16 ft
+  handV: 4.5, handLo: 3.6, handHi: 5.4, handCrawl: 2.2, handWide: 7.2, pitCrash: [[8, 0.1], [10.7, 0.25], [13.4, 0.4]], runDecel: 1.8, skidDecel: 3.6, penaltySec: 2, exPenaltySec: 10, pitLen: 4.88, // a pit is 16 ft
   paceV: 9.5,
   pullK: 1.17, chaseK: 1.3,
   // Yellow flag: the leader rolls at no more than yellowV (just under 16 mph, a 60 s lap) and everyone follows:
@@ -1430,6 +1433,8 @@ function exchangeApproach(r, isAI) {
   return true;
 }
 
+// The chance the bike goes down blowing through the pit at v: the highest tier of CFG.pitCrash it is over.
+const pitCrashChance = (v) => CFG.pitCrash.reduce((p, [tv, tp]) => (v > tv ? tp : p), 0);
 function checkExchange(r, now) {
   if (!r.active || r.finished) return;
   if (r.exLap >= game.totalLaps) r.exLap = Infinity;       // that pass of the pit would come after the finish
@@ -1466,9 +1471,9 @@ function checkExchange(r, now) {
       // Gone by the runner too fast for them, or off their line. In the pit lane or slow enough, they
       // come after the bike. Flat out on the racing line is a miss (below).
       if (lane || r.v <= CFG.handWide) {
-        // Flat out into the pit lane (over pitCrashV) is a gamble: pitCrashP of the time the bike goes
-        // down. The exchange is still made, but the fresh rider has to pick it up off the cinders.
-        if (r.isPlayer && !game.sprintIn && r.v > CFG.pitCrashV && Math.random() < CFG.pitCrashP) { doHandoff(r, now, 1, 'hot'); return; }
+        // Too hot into the pit lane is a gamble, and the faster the bike the worse the odds (the tiers
+        // in CFG.pitCrash). The exchange is still made, but the fresh rider picks it up off the cinders.
+        if (r.isPlayer && !game.sprintIn && Math.random() < pitCrashChance(r.v)) { doHandoff(r, now, 1, 'hot'); return; }
         startChase(r, lined ? 'hot' : 'wide', now); return;
       }
     }
@@ -5222,20 +5227,25 @@ function setField(women) {
   const years = fieldYears(game.race), year = years.reduce((a, y) => (Math.abs(y - game.year) < Math.abs(a - game.year) ? y : a));
   game.year = year; fillYears(); setYear(year);
 }
-// The race buttons and the men's / women's toggle at the top of the menu. A full race names its field:
-// 100 laps is the women's race and 200 is the men's, so picking one moves the toggle. Last 5, Last 10
-// and Open track (data-v 0) can be either, and ride whichever field the toggle is on (the men's to start).
+// The race buttons and the men's / women's toggle at the top of the menu. The toggle is your pick
+// (game.fieldPick, the men's to start) and Last 5, Last 10 and Open track (data-v 0) ride it. A full
+// race names its own field: 100 laps is the women's race and 200 is the men's. Picking one overrides
+// the toggle without moving it. The toggle dims and says so, and your pick is back as soon as you
+// leave the full race.
 function syncMenu() {
-  const v = +$('raceLen').querySelector('.sel').dataset.v, short = v < 100, w = game.fieldPick === 'women';
-  if (!short && (v === 100) !== w) { game.fieldPick = v === 100 ? 'women' : 'men'; return syncMenu(); }   // a full race names its field
+  const v = +$('raceLen').querySelector('.sel').dataset.v, full = v >= 100, pick = game.fieldPick === 'women';
+  const w = full ? v === 100 : pick, over = full && w !== pick;
   for (const b of $('fieldSel').querySelectorAll('button')) b.classList.toggle('sel', b.dataset.v === game.fieldPick);
+  $('fieldSel').classList.toggle('over', over);
   setField(w);
-  $('fieldNote').textContent = !v ? `(open track with the ${w ? "women's" : "men's"} field)` : short ? `(the last ${v} of ${w ? 100 : 200} laps)`
+  $('fieldNote').textContent = over ? `(overridden: ${w ? "Women's 100 is the women's" : "Men's 200 is the men's"} race · your ${pick ? "Women's" : "Men's"} pick is back for Last 5, Last 10 and Open track)`
+    : !v ? `(open track with the ${w ? "women's" : "men's"} field)` : !full ? `(the last ${v} of ${w ? 100 : 200} laps)`
     : w ? '(100 laps, 25 miles · raced since 1988)' : '(200 laps, 50 miles · raced since 1951)';
+  $('fieldNote').classList.toggle('warn', over);
   goSub();
 }
 for (const id of ['raceLen', 'windSel']) for (const b of $(id).querySelectorAll('button')) b.onclick = () => { $(id).querySelectorAll('button').forEach((x) => x.classList.remove('sel')); b.classList.add('sel'); if (id === 'raceLen') syncMenu(); };
-// The toggle at the top. With a full race picked it moves that pick too: the women's is 100 laps, the men's 200.
+// Pressing the toggle is your word: with a full race picked it moves that race to match (the women's is 100 laps, the men's 200).
 for (const b of $('fieldSel').querySelectorAll('button')) b.onclick = () => {
   game.fieldPick = b.dataset.v;
   const cur = $('raceLen').querySelector('.sel');
@@ -6170,7 +6180,7 @@ requestAnimationFrame(() => requestAnimationFrame(() => window.__bootReady()));
 
 // Test hook (used by the headless check script; harmless in play)
 window.__l5 = { THREE, scene, paceCar, setPaceCar, PACE_CARS, setYear, yearField, fieldYears, rollGrid, buildMenu, L500, get TEAMS() { return TEAMS; }, tp, get mascot() { return mascot; }, buildRider, buildPerson, simStep, STEP, aiCrash, pitCrew, runnerGap, pull, get podium() { return podium; }, skipFinish, rideOn, music, TRACKS, ahead, finishRider, signalExchange, pickRider, atPit, pitRel, Q, renderer, get pixelRatio() { return pixelRatio; }, cam, camera, exDist, EX, game, input, get order() { return order; }, get riders() { return riders; }, get player() { return player; }, wind, CFG, startRace, skipSprintIn, skipToLap, lapPos, WAIT_U, gradeHandoff, LAUNCH, raceLaps, pitLapPos, S, LINE,
-  get player() { return player; }, game, CFG, input,
+  get player() { return player; }, game, CFG, input, pitCrashChance,
   get cine() { return cine; }, get wreckZone() { return wreckZone; }, bump, startWreck, slipChance, slipCheck,
   run(sec, fps = 60) { for (let i = 0; i < sec * fps; i++) stepFrame(1 / fps); },   // step frames by hand (headless checks)
   forceWreck() { const o = nearestAhead(player, 40)?.o || riders.find((r) => r !== player && r.active); startWreck(player, o); } };
