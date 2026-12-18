@@ -16,6 +16,7 @@ A browser bike-race sim of the men's Little 500 at Bill Armstrong Stadium. It is
 | Start, skip the pace lap | **TO THE LINE**, **SKIP TO TURN 4** | Enter |
 
 The bar at the bottom shows the **draft zone**: where the pocket behind the wheel ahead sits, so you can steer into it.
+Get into a rider's draft and you're pulled onto their wheel and held there: the bike matches their speed instead of riding past. Steering breaks the pull. Hit **SPRINT** and you swing out and go around.
 Music is a synthesized rave track generated live in the browser (nothing licensed or downloaded). The ♫ button mutes it.
 
 You pedal automatically at tempo (335 W), and you steer. A sprint pushes 860 W, and about 900 W on the burn. Your **energy bar** drains slowly in the wind, grows back slowly in a draft and drops fast in a sprint. Run it dry and you're **gassed**: no sprint and 15% less power until you recover (see Energy below).
