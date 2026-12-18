@@ -47,7 +47,14 @@
   #msg small { display:block; font-style:normal; font-size:clamp(12px,3.4vw,18px); font-weight:700; opacity:.92; margin-top:4px; letter-spacing:.01em; }
   #msg.show { opacity:1; }
   #sys { position:absolute; right:calc(var(--sr) + 8px); top:calc(var(--st) + 62px); display:flex; gap:6px; align-items:center; pointer-events:auto; }
-  #flag { width:44px; height:30px; border-radius:4px; box-shadow:0 2px 8px rgba(0,0,0,.5); border:1px solid rgba(255,255,255,.35); }
+  /* Flag status: a little flag on a pole in the colour the flag stand is showing. On a phone held upright it hangs under the pause button, clear of the draft bar. */
+  #flagPole { position:absolute; top:calc(100% + 7px); right:40px; width:34px; height:38px; filter:drop-shadow(0 0 1px rgba(0,0,0,.8)) drop-shadow(0 2px 4px rgba(0,0,0,.5)); pointer-events:none; }
+  .desk #flagPole { right:80px; }   /* the fullscreen button shifts pause one place left */
+  #flagPole::before { content:''; position:absolute; left:0; top:0; bottom:0; width:3px; border-radius:2px; background:linear-gradient(90deg, #f4f4f4, #9a9a9a); }
+  #flag { position:absolute; left:3px; right:0; top:2px; height:62%; background:#1fbf4a; clip-path:polygon(0 8%, 25% 0, 50% 8%, 75% 16%, 100% 8%, 100% 92%, 75% 100%, 50% 92%, 25% 84%, 0 92%); animation:flagWave 1.3s ease-in-out infinite alternate; }
+  #flag::after { content:''; position:absolute; inset:0; background:linear-gradient(90deg, rgba(0,0,0,.18), rgba(255,255,255,.22) 30%, rgba(0,0,0,.14) 62%, rgba(255,255,255,.12)); }
+  @keyframes flagWave { to { clip-path:polygon(0 8%, 25% 16%, 50% 8%, 75% 0, 100% 8%, 100% 92%, 75% 84%, 50% 92%, 25% 100%, 0 92%); } }
+  @media (prefers-reduced-motion: reduce) { #flag { animation:none; } }
   #sys button { width:34px; height:30px; border-radius:8px; border:1px solid var(--line); background:var(--hud); color:var(--cream); font-size:12px; font-weight:800; padding:0; cursor:pointer; }
   #sys button.off { opacity:.45; text-decoration:line-through; }
   #sys #bLine { width:auto; padding:0 9px; white-space:nowrap; }
@@ -154,7 +161,7 @@
   @media (max-height: 480px) {
     #top { padding-top:5px; } .box { padding:3px 8px 4px; } .box .v { font-size:16px; } #windTxt .v { font-size:13px; } #windArrow { width:28px; height:28px; }
     #mini { top:calc(var(--st) + 50px); width:90px; height:58px; } #exCount { top:calc(var(--st) + 112px); } #exCard { padding:10px 12px; } #exCard .note { margin-top:5px; }
-    #sys { top:calc(var(--st) + 50px); } #toggles { top:calc(var(--st) + 86px); gap:4px; } #toggles button { padding:5px 10px; font-size:11px; } #skip { bottom:calc(var(--sb) + 50px); }
+    #sys { top:calc(var(--st) + 50px); } #flagPole, .desk #flagPole { position:relative; top:auto; right:auto; height:30px; } #toggles { top:calc(var(--st) + 86px); gap:4px; } #toggles button { padding:5px 10px; font-size:11px; } #skip { bottom:calc(var(--sb) + 50px); }
     #draftWrap { top:calc(var(--st) + 10px); left:250px; right:170px; max-width:260px; }
     #speed { bottom:calc(var(--sb) + 12px); font-size:13px; }
     #laneZone { width:min(36vw, 300px); padding-top:14px; } #lane { height:50px; }
@@ -164,14 +171,14 @@
     .how { display:none; } .big { margin-top:10px; padding:11px; } h2 { margin:10px 0 6px; }
   }
   /* ---------- Narrow phones in portrait ---------- */
-  @media (max-width: 380px) { .box { padding:4px 7px 5px; } .box .v { font-size:17px; } #windTxt .v { font-size:13px; } #draftWrap { left:124px; right:10px; top:calc(var(--st) + 104px); } #sprint { width:100px; height:100px; } #sprint svg { width:118px; height:118px; } }
+  @media (max-width: 380px) { .box { padding:4px 7px 5px; } .box .v { font-size:17px; } #windTxt .v { font-size:13px; } #draftWrap { left:124px; right:10px; top:calc(var(--st) + 104px); } #flagPole, .desk #flagPole { position:relative; top:auto; right:auto; height:30px; } #sprint { width:100px; height:100px; } #sprint svg { width:118px; height:118px; } }
 
   /* ---------- Computer: bigger type, lane bar centred, keyboard hints ---------- */
   @media (min-width: 900px) and (min-height: 560px) {
     #top { gap:8px; padding:14px 16px 0; } .box { padding:8px 14px 9px; border-radius:11px; } .box .l { font-size:11px; } .box .v { font-size:28px; } .box .v small { font-size:15px; }
     #windArrow { width:44px; height:44px; } #windTxt .v { font-size:20px; } #gust { font-size:12px; }
     #mini { left:16px; top:calc(var(--st) + 92px); width:176px; height:113px; } #exCount { left:16px; top:calc(var(--st) + 213px); font-size:13px; padding:6px 12px; }
-    #sys { right:16px; top:calc(var(--st) + 92px); } #sys button { width:38px; height:34px; font-size:13px; } #flag { width:52px; height:34px; }
+    #sys { right:16px; top:calc(var(--st) + 92px); } #sys button { width:38px; height:34px; font-size:13px; } #flagPole, .desk #flagPole { position:relative; top:auto; right:auto; width:44px; height:36px; }
     #toggles { right:16px; top:calc(var(--st) + 138px); } #toggles button { font-size:13px; padding:8px 14px; } #skip { bottom:calc(var(--sb) + 160px); font-size:14px; padding:9px 16px; }
     #draftWrap { top:calc(var(--st) + 22px); left:0; right:0; max-width:420px; } #draftBar, #nrgBar { height:10px; } #draftTxt, #nrgTxt { font-size:14px; }
     #keys { display:block; }
@@ -222,7 +229,7 @@
   <canvas id="mini" width="224" height="144"></canvas>
   <div id="exCount">EXCH 0/10</div>
   <div id="draftWrap"><div id="draftBar"><div id="draftFill"></div></div><div id="draftTxt">IN THE WIND</div><div id="nrgBar"><div id="nrgFill"></div></div><div id="nrgTxt">ENERGY 100%</div></div>
-  <div id="sys"><div id="flag"></div><button id="bLine" class="hidden" title="Restart at the line (L)">⟲ LINE</button><button id="bPause" title="Pause (P)">❚❚</button><button id="bMute" title="Mute all sound (M)">♪</button><button id="bFull" class="deskOnly" title="Fullscreen (F)">⛶</button></div>
+  <div id="sys"><div id="flagPole" title="Flag status"><div id="flag"></div></div><button id="bLine" class="hidden" title="Restart at the line (L)">⟲ LINE</button><button id="bPause" title="Pause (P)">❚❚</button><button id="bMute" title="Mute all sound (M)">♪</button><button id="bFull" class="deskOnly" title="Fullscreen (F)">⛶</button></div>
   <div id="msg"></div>
   <div id="speed">0.0 <span>mph</span> · 0% <span>VO₂max</span></div>
   <button id="skip">SKIP TO TURN 4 ▶</button>
@@ -1702,7 +1709,7 @@ let standFlag;
   standFlag = makeFlag(o.x, 4.7, o.z + 0.3, 1.1, 0.8, '#1fbf4a', true);
   standFlag.stand = true;
 }
-function setStandFlag(color) { standFlag.m.material.color.set(color); $('flag').style.background = color === '#111111' ? 'repeating-conic-gradient(#111 0 25%, #fff 0 50%) 0 0/12px 12px' : color; }
+function setStandFlag(color) { standFlag.m.material.color.set(color); $('flag').style.background = color === '#111111' ? 'repeating-conic-gradient(#111 0 25%, #fff 0 50%) 0 0/10px 10px' : color; }
 
 // ---------- Pits: canopies, crew, waiting riders ----------
 const pitCrew = [];
