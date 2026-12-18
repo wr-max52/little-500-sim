@@ -4174,7 +4174,8 @@ const sfx = {
 // ---------- HUD ----------
 let msgT = 0;
 // Event text: what just happened and what to do. It always stays up 3 to 5 s, long enough to read.
-function flash(title, sub = '', sec = 3.5) { const m = $('msg'); m.innerHTML = `${title}${sub ? `<small>${sub}</small>` : ''}`; m.classList.add('show'); msgT = clamp(sec, 3, 5); }
+// hold: stay up for the full sec (the intro's cards), not the usual 3 to 5 s
+function flash(title, sub = '', sec = 3.5, hold = false) { const m = $('msg'); m.innerHTML = `${title}${sub ? `<small>${sub}</small>` : ''}`; m.classList.add('show'); msgT = hold ? sec : clamp(sec, 3, 5); }
 const fmt = (t) => { const m = Math.floor(t / 60), s = t - m * 60; return `${m}:${s.toFixed(1).padStart(4, '0')}`; };
 const fmtClock = (t) => (t < 600 ? fmt(t) : `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`);   // long races drop the tenths
 function positionOf(r) { return order.indexOf(r) + 1; }
@@ -4484,7 +4485,7 @@ function startRace() {
   buildPits();
   order = [...riders];
   pace.d = frontD + 10; pace.u = 4.1; pace.v = CFG.paceV; pace.exited = false; pace.exitT = 0; paceCar.visible = true;
-  game.state = 'pace'; game.t = 0; game.control = false; game.greenT = 0; game.endT = 0; game.cutDone = false;
+  game.state = 'pace'; game.t = 0; game.control = false; game.greenT = 0; game.endT = 0; game.cutDone = false; game.cutT = 0; game.lineMsg = false;
   game.winner = null; game.white = false; game.checkered = false; game.leadLap = 0; game.exClip = null; game.exHold = false; game.yellow = null; game.yellows = 0;
   music.final = false; if (music.track === FINAL_TRACK) music.pending = { track: 0, bar: 0 };
   game.lineSnap = null; $('bLine').classList.add('hidden'); hideExCard();
@@ -4496,13 +4497,13 @@ function startRace() {
   if (game.sprintLaps) { $('hud').classList.add('cine', 'sprintIn'); $('cineBars').classList.add('on'); }   // a cutscene until you're on the bike
   { const f = tp(player.d, player.u); for (let i = 0; i < NSTREAK; i++) seedStreak(i, f.x, f.z, true); }
   game.paceMsg = false; sfx.cheer(3);
-  flash('"RIDERS, MOUNT YOUR SCHWINN BICYCLES!"', game.women ? 'The call that starts the Little 500. The women have answered it since 1988' : 'The call that has started every Little 500 since 1951', 3.6);
+  flash('"RIDERS, MOUNT YOUR LITTLE 500 BICYCLES!"', game.women ? 'The call that starts the Little 500. The women have answered it since 1988' : 'The call that has started every Little 500 since 1951', 30, true);   // the intro's cards each hold until the next one replaces them
 }
 
 function cutToTurn4() {
-  if (game.cutDone) return; game.cutDone = true;
+  if (game.cutDone) return; game.cutDone = true; game.cutT = game.t;
   cam.mode = 'cut'; $('skip').classList.add('hidden');
-  flash('TURN 4', game.sprintLaps ? 'Pace car pulls off. Green flag at the line.' : 'Pace car pulls off. Take control at the line.', 3);
+  flash('TURN 4', game.sprintLaps ? 'Pace car pulls off. Green flag at the line.' : 'Pace car pulls off. Take control at the line.', 30, true);
 }
 
 function paceStep(dt) {
@@ -4513,20 +4514,25 @@ function paceStep(dt) {
     r.power = 140; r.sprint = false;
   }
   const leadD = pace.d - 10;
-  if (!game.paceMsg && game.t > 3.6) {   // after the call, the PACE LAP card gets its five seconds
+  if (!game.paceMsg && game.t > 5) {   // the call gets its five seconds, then the PACE LAP card gets five more
     game.paceMsg = true;
-    flash(`${raceName()} · PACE LAP`, `${TEAMS[game.teamIdx].name} starts P3, outside of row 1 · qualified ${fmtQ(game.quals[2])} · ${game.sprintLaps ? `the last ${game.sprintLaps} laps` : `${game.totalLaps} laps`}`, 5);
+    flash(`${raceName()} · PACE LAP`, `${TEAMS[game.teamIdx].name} starts P3, outside of row 1 · qualified ${fmtQ(game.quals[2])} · ${game.sprintLaps ? `the last ${game.sprintLaps} laps` : `${game.totalLaps} laps`}`, 30, true);
   }
-  if (!game.cutDone && game.sprintLaps && game.t > 8.6) {   // after the call and the PACE LAP card have had their time
+  if (!game.cutDone && game.sprintLaps && game.t > 10) {   // after the call and the PACE LAP card have had their time
     // Sprint intro: the call and five seconds of the pace lap, then cut to the pack coming to the line for the green.
     const k = S + LINE - 30 - leadD; pace.d += k; for (const r of riders) { r.d += k; r.u = r.gridU; }
     game.cutDone = true;
     const c = tp(S + LINE + 24, -2.6), f = tp(S + LINE - 36, 4); cam.mode = 'race'; cam.raceLag = 9; cam.racePan = 5; cam.pos.set(c.x, 2.1, c.z); cam.look.set(f.x, 0.8, f.z);
-    cutFlash(); flash('GREEN FLAG NEXT', `Lap 1 of ${game.totalLaps}`, 3);
+    cutFlash(); flash('GREEN FLAG NEXT', `Lap 1 of ${game.totalLaps}`, 30, true);   // holds until the green replaces it
   }
   if (!game.cutDone) {
-    if (game.t > 5.5 && cam.mode === 'track') cam.mode = 'heli';
+    if (game.t > 5 && cam.mode === 'track') cam.mode = 'heli';
     if (leadD > T3 + 38) cutToTurn4();
+  }
+  // The run from Turn 4 to the line is a long one: after the TURN 4 card, one more that holds until the green.
+  if (!game.sprintLaps && !game.lineMsg && game.cutT && game.t > game.cutT + 5) {
+    game.lineMsg = true;
+    flash('COMING TO THE GREEN', `${game.totalLaps} laps · ${game.reqEx} exchanges required · you take control at the line`, 30, true);
   }
   if (leadD >= S + LINE - 0.01) goGreen();
 }
