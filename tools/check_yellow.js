@@ -1,6 +1,6 @@
 // Yellow flag check: the field must roll round at the yellow pace and never grind to a stop.
-// It forces a run of yellows in a headless race and fails if any rider outside an exchange sits
-// under 2 mph for 1.5 s, if the leader on the road goes faster than yellowV, or if a rider who
+// It forces a run of yellows in a headless race (one crash alone stays green, so it calls
+// startYellow itself) and fails if any rider outside an exchange sits under 2 mph for 1.5 s, if the leader on the road goes faster than yellowV, or if a rider who
 // exchanges under yellow comes out of it ahead of anyone who was in front of them going in.
 //
 //   npm i --no-save playwright three@0.170.0     (anywhere on NODE_PATH; Chromium must be installed)
@@ -36,7 +36,7 @@ const threeDir = path.resolve(path.dirname(require.resolve('three')), '..');   /
       step();
       if (!g.yellow) {
         exch.clear();
-        if (g.t - lastY > 20 && !L.cine) { const c = L.order.filter((r) => !r.isPlayer && r.active && !r.armed); L.aiCrash(c[yellows % Math.min(6, c.length)]); yellows++; }
+        if (g.t - lastY > 20 && !L.cine) { const c = L.order.filter((r) => !r.isPlayer && r.active && !r.armed); L.aiCrash(c[yellows % Math.min(6, c.length)]); L.startYellow(); yellows++; }
         continue;
       }
       lastY = g.t; steps++;
