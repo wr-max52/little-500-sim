@@ -50,6 +50,7 @@
   #flag { width:44px; height:30px; border-radius:4px; box-shadow:0 2px 8px rgba(0,0,0,.5); border:1px solid rgba(255,255,255,.35); }
   #sys button { width:34px; height:30px; border-radius:8px; border:1px solid var(--line); background:var(--hud); color:var(--cream); font-size:12px; font-weight:800; padding:0; cursor:pointer; }
   #sys button.off { opacity:.45; text-decoration:line-through; }
+  #sys #bLine { width:auto; padding:0 9px; white-space:nowrap; }
   #speed { position:absolute; left:50%; transform:translateX(-50%); bottom:calc(var(--sb) + 134px); max-width:40vw; overflow:hidden; background:var(--hud); border:1px solid var(--line); border-radius:9px; padding:4px 12px; font-weight:800; font-variant-numeric:tabular-nums; font-size:15px; white-space:nowrap; }
   #speed span { opacity:.6; font-weight:600; }
 
@@ -121,7 +122,8 @@
   td { padding:6px 4px; border-bottom:1px solid rgba(255,255,255,.07); }
   tr.me td { background:rgba(255,255,255,.12); font-weight:800; }
   #exCard { position:fixed; z-index:3; left:50%; transform:translateX(-50%); bottom:calc(var(--sb) + 14px); width:min(520px, 94vw); background:rgba(16,14,14,.9); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); border:1px solid rgba(255,255,255,.15); border-radius:16px; padding:14px; box-shadow:0 18px 50px rgba(0,0,0,.65); pointer-events:auto; }
-  #exCard h3 { margin:0; font-size:20px; font-weight:900; }
+  #exCard h3 { margin:0; padding-right:34px; font-size:20px; font-weight:900; }
+  #exX { position:absolute; top:10px; right:10px; width:30px; height:30px; border-radius:8px; border:1px solid rgba(255,255,255,.25); background:rgba(255,255,255,.08); color:var(--cream); font-size:15px; font-weight:800; line-height:1; padding:0; cursor:pointer; }
   .note { font-size:11.5px; opacity:.65; margin-top:8px; line-height:1.4; }
 
   /* ---------- Phone in landscape: little height, so everything hugs the edges ---------- */
@@ -195,7 +197,7 @@
   </div>
   <canvas id="mini" width="224" height="144"></canvas>
   <div id="draftWrap"><div id="draftBar"><div id="draftFill"></div></div><div id="draftTxt">IN THE WIND</div><div id="nrgBar"><div id="nrgFill"></div></div><div id="nrgTxt">ENERGY 100%</div></div>
-  <div id="sys"><div id="flag"></div><button id="bPause" title="Pause (P)">❚❚</button><button id="bMute" title="Mute all sound (M)">♪</button><button id="bFull" class="deskOnly" title="Fullscreen (F)">⛶</button></div>
+  <div id="sys"><div id="flag"></div><button id="bLine" class="hidden" title="Restart at the line (L)">⟲ LINE</button><button id="bPause" title="Pause (P)">❚❚</button><button id="bMute" title="Mute all sound (M)">♪</button><button id="bFull" class="deskOnly" title="Fullscreen (F)">⛶</button></div>
   <div id="msg"></div>
   <div id="speed">0.0 <span>mph</span> · 0% <span>VO₂max</span></div>
   <button id="skip">SKIP TO TURN 4 ▶</button>
@@ -203,7 +205,7 @@
   <div id="steerHint"><span id="hintL">◀</span><span id="hintR">▶</span></div>
   <div id="controls">
     <div id="laneZone"><div id="laneLbl"><span>◀ INSIDE</span><span>OUTSIDE ▶</span></div><canvas id="lane" width="640" height="132"></canvas></div>
-    <div id="keys" class="deskOnly"><kbd>←</kbd><kbd>→</kbd> steer <kbd>Space</kbd> sprint <kbd>↓</kbd> brake <kbd>E</kbd> signal at your pit <kbd>P</kbd> pause <kbd>M</kbd> mute <kbd>F</kbd> fullscreen <kbd>R</kbd> restart</div>
+    <div id="keys" class="deskOnly"><kbd>←</kbd><kbd>→</kbd> steer <kbd>Space</kbd> sprint <kbd>↓</kbd> brake <kbd>E</kbd> signal at your pit <kbd>P</kbd> pause <kbd>M</kbd> mute <kbd>F</kbd> fullscreen <kbd>R</kbd> restart <kbd>L</kbd> back to the line</div>
     <div id="btns"><div id="signal" class="hidden">SIGNAL<small>your pit</small></div><div id="brake">BRAKE<small>hold</small></div>
     <div id="sprint"><svg viewBox="0 0 130 130"><circle cx="65" cy="65" r="60" fill="none" stroke="rgba(0,0,0,.45)" stroke-width="8"/><circle id="stamRing" cx="65" cy="65" r="60" fill="none" stroke="#ffe066" stroke-width="8" stroke-linecap="round" stroke-dasharray="377" stroke-dashoffset="0"/></svg><span id="sprintLbl">SPRINT</span><small id="stamTxt">30s</small></div></div>
   </div>
@@ -233,7 +235,7 @@
     <div class="seg" id="windSel"><button data-v="calm">Calm</button><button data-v="breezy" class="sel">Breezy</button><button data-v="gusty">Gusty</button></div>
     <button class="big" id="go">TO THE LINE <small class="deskOnly">Enter ↵</small></button>
     <ul class="how">
-      <li class="deskOnly"><b>Keyboard:</b> ← → (or A / D) steer, Space toggles the sprint, ↓ (or S) brakes, E signals for an exchange, P pauses, M mutes, F goes fullscreen, R restarts, Enter starts.</li>
+      <li class="deskOnly"><b>Keyboard:</b> ← → (or A / D) steer, Space toggles the sprint, ↓ (or S) brakes, E signals for an exchange, P pauses, M mutes, F goes fullscreen, R restarts, L takes you back to the green flag, Enter starts.</li>
       <li><b>You auto-pedal. You steer.</b> Hold or tap the <b>left or right side</b> of the screen, slide your finger left and right, or turn on <b>tilt</b> and tip your phone. On a keyboard, use ← →.</li>
       <li>Steer in behind a wheel and its wake turns green: you're in the draft. You get pulled onto the wheel and held there. Steer to peel off, or sprint to swing out and go around.</li>
       <li><b>Energy:</b> the bar drains slowly while you ride in the wind and grows back slowly on a wheel. <b>SPRINT is a toggle</b> (or press Space). It burns the bar fast, about 22 s from full to empty. Run it dry and you're gassed: no sprint and weaker legs until you recover on a wheel.</li>
@@ -2324,7 +2326,7 @@ let muted = false;
 function setPaused(v) { if (game.state !== 'pace' && game.state !== 'race') v = false; game.paused = v; $('pause').classList.toggle('hidden', !v); if (v) { touches.clear(); input.braking = false; } if (actx) v ? actx.suspend() : actx.resume(); }
 function toggleMute() { muted = !muted; $('bMute').classList.toggle('off', muted); if (sfx.master) sfx.master.gain.value = muted ? 0 : 0.7; }
 function toggleFull() { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.().catch(() => {}); }
-for (const [id, fn] of [['bPause', () => setPaused(!game.paused)], ['bMute', toggleMute], ['bFull', toggleFull]]) $(id).addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); fn(); });
+for (const [id, fn] of [['bLine', restartAtLine], ['bPause', () => setPaused(!game.paused)], ['bMute', toggleMute], ['bFull', toggleFull]]) $(id).addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); fn(); });
 $('pause').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); setPaused(false); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) setPaused(true); });
 addEventListener('keydown', (e) => {
@@ -2333,6 +2335,7 @@ addEventListener('keydown', (e) => {
   else if (e.code === 'KeyM') toggleMute();
   else if (e.code === 'KeyF') toggleFull();
   else if (e.code === 'KeyR' && (game.state === 'race' || game.state === 'pace')) { setPaused(false); startRace(); }
+  else if (e.code === 'KeyL') restartAtLine();
   else if (e.code === 'Enter') { if (game.state === 'menu') $('go').click(); else if (game.state === 'results') $('again')?.click(); else if (game.state === 'pace') $('skip').click(); }
 });
 const buzz = (ms) => { try { navigator.vibrate?.(ms); } catch {} };
@@ -2647,9 +2650,10 @@ function startRace() {
   order = [...riders];
   pace.d = frontD + 10; pace.u = 4.1; pace.v = CFG.paceV; pace.exited = false; pace.exitT = 0; paceCar.visible = true;
   game.state = 'pace'; game.t = 0; game.control = false; game.greenT = 0; game.endT = 0; game.exchangedAllT = 0; game.cutDone = false;
+  game.lineSnap = null; $('bLine').classList.add('hidden'); hideExCard();
   cam.mode = 'track'; { const f = tp(frontD + 8, -9); cam.pos.set(f.x, 1.4, f.z); }
   setStandFlag('#ffcc33');
-  $('menu').classList.add('hidden'); $('results').classList.add('hidden'); $('exCard').classList.add('hidden');
+  $('menu').classList.add('hidden'); $('results').classList.add('hidden');
   $('hud').classList.remove('hidden'); $('skip').classList.remove('hidden');
   { const f = tp(player.d, player.u); for (let i = 0; i < NSTREAK; i++) seedStreak(i, f.x, f.z, true); }
   flash('PACE LAP', `${TEAMS[game.teamIdx].name} starts P3, outside of row 1`, 4);
@@ -2681,8 +2685,52 @@ function goGreen() {
   setStandFlag('#1fbf4a'); sfx.horn(); sfx.cheer(3); buzz([40, 30, 40]);
   for (const r of riders) { r.v = CFG.paceV; r.lastLaps = raceLaps(r.d); r.lapCross = [game.t]; if (!r.isPlayer && Math.random() < 0.25) { r.sprint = true; r.ai.attack = rand(1.5, 3); } }
   game.control = true;
+  game.lineSnap = snapLine(); $('bLine').classList.remove('hidden');
   flash('GREEN FLAG!', 'Steer: hold a side, slide, or tilt · tap SPRINT', 2.6);
 }
+
+// Restart at the line: the moment the pack takes the green flag is saved, and you can go back to it
+// with the same field, grid, pits and wind. Riders keep their plain values (position, speed, energy,
+// AI temperament); models, wakes and pit tents are rebuilt.
+function snapLine() {
+  const riderSnap = (r) => {
+    const o = {};
+    for (const [k, v] of Object.entries(r)) if (v === null || typeof v !== 'object') o[k] = v;
+    return { ...o, team: r.team, jerseyTeam: r.jerseyTeam, ai: { ...r.ai }, lapCross: [...r.lapCross] };
+  };
+  return { t: game.t, nSet: N_SET, windKind: game.windKind, wind: { ...wind, ph: [...wind.ph] }, pace: { ...pace }, riders: riders.map(riderSnap) };
+}
+function restartAtLine() {
+  const s = game.lineSnap;
+  if (!s || (game.state !== 'race' && game.state !== 'results')) return;
+  setPaused(false);
+  clearRiders(); hideExCard();
+  N_SET = s.nSet; game.windKind = s.windKind; Object.assign(wind, s.wind, { ph: [...s.wind.ph] });
+  for (const o of s.riders) {
+    const r = new Rider(o.team, o.grid, o.isPlayer);
+    Object.assign(r, o, { ai: { ...o.ai }, lapCross: [...o.lapCross] });
+    r.model = buildRider(r.jerseyTeam, r.num); scene.add(r.model.root);
+    r.wake = buildWake();
+    riders.push(r);
+    if (r.isPlayer) player = r;
+  }
+  buildPits();
+  order = [...riders];
+  Object.assign(pace, s.pace);
+  game.state = 'race'; game.t = s.t; game.greenT = s.t; game.control = true; game.endT = 0; game.exchangedAllT = 0; game.cutDone = true;
+  acc = 0; input.steer = 0; input.braking = false; touches.clear();
+  cam.mode = 'cut'; cam.shake = 0;
+  setStandFlag('#1fbf4a');
+  $('menu').classList.add('hidden'); $('results').classList.add('hidden');
+  $('hud').classList.remove('hidden'); $('skip').classList.add('hidden'); $('bLine').classList.remove('hidden');
+  { const f = tp(player.d, player.u); for (let i = 0; i < NSTREAK; i++) seedStreak(i, f.x, f.z, true); }
+  sfx.whoosh(); buzz(30);
+  flash('BACK AT THE LINE', 'Green flag · same field, same wind', 2.2);
+}
+
+// The exchange card closes itself after a few seconds, or with its ✕.
+let exCardTimer = 0;
+function hideExCard() { clearTimeout(exCardTimer); $('exCard').classList.add('hidden'); }
 
 function onPlayerExchange(r, now) {
   const laps = r.lapCross;
@@ -2693,7 +2741,7 @@ function onPlayerExchange(r, now) {
   const h = r.handoff;
   const mph = (h.vh * MPS_TO_MPH).toFixed(1);
   const verdict = h.pen ? `<span class="down">PENALTY +${h.pen}s</span>` : h.vh < 1.5 ? '<span class="flat">SAFE BUT SLOW</span>' : '<span class="up">CLEAN</span>';
-  $('exCard').innerHTML = `<h3>EXCHANGE · ${verdict}</h3>
+  $('exCard').innerHTML = `<button id="exX" title="Close">✕</button><h3>EXCHANGE · ${verdict}</h3>
     <div class="stat">
       <div><div class="l">AVG LAP</div><div class="v">${avg ? avg.toFixed(2) + 's' : '–'}</div></div>
       <div><div class="l">POSITION</div><div class="v">P${pos} <span class="${delta > 0 ? 'up' : delta < 0 ? 'down' : 'flat'}">${delta > 0 ? '▲' + delta : delta < 0 ? '▼' + -delta : '±0'}</span></div></div>
@@ -2702,6 +2750,8 @@ function onPlayerExchange(r, now) {
     </div>
     <div class="note">Started P3. ${h.pen ? `Your rider needed ${h.stopDist.toFixed(1)} m to stop but only had ${Math.max(0, h.avail).toFixed(1)} m before the end of the next pit.` : 'Your outgoing rider stopped inside the next pit.'} Your teammate is rolling out. Standings once every team has exchanged…</div>`;
   $('exCard').classList.remove('hidden');
+  $('exX').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); hideExCard(); });
+  clearTimeout(exCardTimer); exCardTimer = setTimeout(hideExCard, 5000);
   cam.mode = 'side'; sfx.cheer(2); buzz(30);
   setTimeout(() => { if (game.state === 'race') cam.mode = 'chase'; }, 3500);
 }
@@ -2710,7 +2760,7 @@ function onPlayerExchange(r, now) {
 function forfeit(p) {
   game.state = 'results'; game.control = false;
   hideWreckFx();
-  $('hud').classList.add('hidden'); $('exCard').classList.add('hidden'); $('msg').classList.remove('show'); msgT = 0;
+  $('hud').classList.add('hidden'); hideExCard(); $('msg').classList.remove('show'); msgT = 0;
   const laps = p.lapCross, times = []; for (let i = 1; i < laps.length; i++) times.push(laps[i] - laps[i - 1]);
   const avg = times.length ? times.reduce((a, b) => a + b, 0) / times.length : 0;
   $('resPanel').innerHTML = `<h1 class="down">YOU FORGOT TO EXCHANGE</h1>
@@ -2722,9 +2772,10 @@ function forfeit(p) {
       <div><div class="l">TOP SPEED</div><div class="v">${(p.topV * MPS_TO_MPH).toFixed(1)} mph</div></div>
     </div>
     <div class="note">Signal, burn, swing outside into the pit lane, then hold BRAKE and hand off under 16 mph inside your pit box.</div>
-    <button class="big" id="again">RIDE IT AGAIN</button><button class="ghost" id="toMenu">Change team / settings</button>`;
+    <button class="big" id="again">RIDE IT AGAIN</button><button class="ghost" id="lineAgain">⟲ Restart at the line <small class="deskOnly">L</small></button><button class="ghost" id="toMenu">Change team / settings</button>`;
   $('results').classList.remove('hidden');
   $('again').onclick = () => startRace();
+  $('lineAgain').onclick = restartAtLine;
   $('toMenu').onclick = () => { $('results').classList.add('hidden'); $('menu').classList.remove('hidden'); };
   buzz([80, 60, 80, 60, 200]);
 }
@@ -2732,7 +2783,7 @@ function forfeit(p) {
 function finish() {
   game.state = 'results'; game.control = false; rollGrid(); drawPitMap();
   hideWreckFx();
-  $('hud').classList.add('hidden'); $('exCard').classList.add('hidden');
+  $('hud').classList.add('hidden'); hideExCard();
   const ranked = [...riders].sort((a, b) => (b.d - b.penalty * 10) - (a.d - a.penalty * 10));
   const p = player, pos = ranked.indexOf(p) + 1, delta = p.startPos - pos;
   const laps = p.lapCross, times = []; for (let i = 1; i < laps.length; i++) times.push(laps[i] - laps[i - 1]);
@@ -2754,9 +2805,10 @@ function finish() {
     </div>
     <table>${rows}</table>
     <div class="note">Order after every team's first exchange, with penalties counted as time. Wind: ${game.windKind}.${p.wrecks ? ` You went down ${p.wrecks === 1 ? 'once' : p.wrecks + ' times'} and chased back on.` : ' No crashes, clean set.'}</div>
-    <button class="big" id="again">RIDE IT AGAIN</button><button class="ghost" id="toMenu">Change team / settings</button>`;
+    <button class="big" id="again">RIDE IT AGAIN</button><button class="ghost" id="lineAgain">⟲ Restart at the line <small class="deskOnly">L</small></button><button class="ghost" id="toMenu">Change team / settings</button>`;
   $('results').classList.remove('hidden');
   $('again').onclick = () => startRace();
+  $('lineAgain').onclick = restartAtLine;
   $('toMenu').onclick = () => { $('results').classList.add('hidden'); $('menu').classList.remove('hidden'); };
 }
 
