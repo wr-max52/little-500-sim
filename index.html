@@ -47,7 +47,14 @@
   #msg small { display:block; font-style:normal; font-size:clamp(12px,3.4vw,18px); font-weight:700; opacity:.92; margin-top:4px; letter-spacing:.01em; }
   #msg.show { opacity:1; }
   #sys { position:absolute; right:calc(var(--sr) + 8px); top:calc(var(--st) + 62px); display:flex; gap:6px; align-items:center; pointer-events:auto; }
-  #flag { width:44px; height:30px; border-radius:4px; box-shadow:0 2px 8px rgba(0,0,0,.5); border:1px solid rgba(255,255,255,.35); }
+  /* Flag status: a little flag on a pole in the colour the flag stand is showing. On a phone held upright it hangs under the pause button, clear of the draft bar. */
+  #flagPole { position:absolute; top:calc(100% + 7px); right:40px; width:34px; height:38px; filter:drop-shadow(0 0 1px rgba(0,0,0,.8)) drop-shadow(0 2px 4px rgba(0,0,0,.5)); pointer-events:none; }
+  .desk #flagPole { right:80px; }   /* the fullscreen button shifts pause one place left */
+  #flagPole::before { content:''; position:absolute; left:0; top:0; bottom:0; width:3px; border-radius:2px; background:linear-gradient(90deg, #f4f4f4, #9a9a9a); }
+  #flag { position:absolute; left:3px; right:0; top:2px; height:62%; background:#1fbf4a; clip-path:polygon(0 8%, 25% 0, 50% 8%, 75% 16%, 100% 8%, 100% 92%, 75% 100%, 50% 92%, 25% 84%, 0 92%); animation:flagWave 1.3s ease-in-out infinite alternate; }
+  #flag::after { content:''; position:absolute; inset:0; background:linear-gradient(90deg, rgba(0,0,0,.18), rgba(255,255,255,.22) 30%, rgba(0,0,0,.14) 62%, rgba(255,255,255,.12)); }
+  @keyframes flagWave { to { clip-path:polygon(0 8%, 25% 16%, 50% 8%, 75% 0, 100% 8%, 100% 92%, 75% 84%, 50% 92%, 25% 100%, 0 92%); } }
+  @media (prefers-reduced-motion: reduce) { #flag { animation:none; } }
   #sys button { width:34px; height:30px; border-radius:8px; border:1px solid var(--line); background:var(--hud); color:var(--cream); font-size:12px; font-weight:800; padding:0; cursor:pointer; }
   #sys button.off { opacity:.45; text-decoration:line-through; }
   #sys #bLine { width:auto; padding:0 9px; white-space:nowrap; }
@@ -154,7 +161,7 @@
   @media (max-height: 480px) {
     #top { padding-top:5px; } .box { padding:3px 8px 4px; } .box .v { font-size:16px; } #windTxt .v { font-size:13px; } #windArrow { width:28px; height:28px; }
     #mini { top:calc(var(--st) + 50px); width:90px; height:58px; } #exCount { top:calc(var(--st) + 112px); } #exCard { padding:10px 12px; } #exCard .note { margin-top:5px; }
-    #sys { top:calc(var(--st) + 50px); } #toggles { top:calc(var(--st) + 86px); gap:4px; } #toggles button { padding:5px 10px; font-size:11px; } #skip { bottom:calc(var(--sb) + 50px); }
+    #sys { top:calc(var(--st) + 50px); } #flagPole, .desk #flagPole { position:relative; top:auto; right:auto; height:30px; } #toggles { top:calc(var(--st) + 86px); gap:4px; } #toggles button { padding:5px 10px; font-size:11px; } #skip { bottom:calc(var(--sb) + 50px); }
     #draftWrap { top:calc(var(--st) + 10px); left:250px; right:170px; max-width:260px; }
     #speed { bottom:calc(var(--sb) + 12px); font-size:13px; }
     #laneZone { width:min(36vw, 300px); padding-top:14px; } #lane { height:50px; }
@@ -164,14 +171,14 @@
     .how { display:none; } .big { margin-top:10px; padding:11px; } h2 { margin:10px 0 6px; }
   }
   /* ---------- Narrow phones in portrait ---------- */
-  @media (max-width: 380px) { .box { padding:4px 7px 5px; } .box .v { font-size:17px; } #windTxt .v { font-size:13px; } #draftWrap { left:124px; right:10px; top:calc(var(--st) + 104px); } #sprint { width:100px; height:100px; } #sprint svg { width:118px; height:118px; } }
+  @media (max-width: 380px) { .box { padding:4px 7px 5px; } .box .v { font-size:17px; } #windTxt .v { font-size:13px; } #draftWrap { left:124px; right:10px; top:calc(var(--st) + 104px); } #flagPole, .desk #flagPole { position:relative; top:auto; right:auto; height:30px; } #sprint { width:100px; height:100px; } #sprint svg { width:118px; height:118px; } }
 
   /* ---------- Computer: bigger type, lane bar centred, keyboard hints ---------- */
   @media (min-width: 900px) and (min-height: 560px) {
     #top { gap:8px; padding:14px 16px 0; } .box { padding:8px 14px 9px; border-radius:11px; } .box .l { font-size:11px; } .box .v { font-size:28px; } .box .v small { font-size:15px; }
     #windArrow { width:44px; height:44px; } #windTxt .v { font-size:20px; } #gust { font-size:12px; }
     #mini { left:16px; top:calc(var(--st) + 92px); width:176px; height:113px; } #exCount { left:16px; top:calc(var(--st) + 213px); font-size:13px; padding:6px 12px; }
-    #sys { right:16px; top:calc(var(--st) + 92px); } #sys button { width:38px; height:34px; font-size:13px; } #flag { width:52px; height:34px; }
+    #sys { right:16px; top:calc(var(--st) + 92px); } #sys button { width:38px; height:34px; font-size:13px; } #flagPole, .desk #flagPole { position:relative; top:auto; right:auto; width:44px; height:36px; }
     #toggles { right:16px; top:calc(var(--st) + 138px); } #toggles button { font-size:13px; padding:8px 14px; } #skip { bottom:calc(var(--sb) + 160px); font-size:14px; padding:9px 16px; }
     #draftWrap { top:calc(var(--st) + 22px); left:0; right:0; max-width:420px; } #draftBar, #nrgBar { height:10px; } #draftTxt, #nrgTxt { font-size:14px; }
     #keys { display:block; }
@@ -223,7 +230,7 @@
   <canvas id="mini" width="224" height="144"></canvas>
   <div id="exCount">EXCH 0/10</div>
   <div id="draftWrap"><div id="draftBar"><div id="draftFill"></div></div><div id="draftTxt">IN THE WIND</div><div id="nrgBar"><div id="nrgFill"></div></div><div id="nrgTxt">ENERGY 100%</div></div>
-  <div id="sys"><div id="flag"></div><button id="bLine" class="hidden" title="Restart at the line (L)">⟲ LINE</button><button id="bPause" title="Pause (P)">❚❚</button><button id="bMute" title="Mute all sound (M)">♪</button><button id="bFull" class="deskOnly" title="Fullscreen (F)">⛶</button></div>
+  <div id="sys"><div id="flagPole" title="Flag status"><div id="flag"></div></div><button id="bLine" class="hidden" title="Restart at the line (L)">⟲ LINE</button><button id="bPause" title="Pause (P)">❚❚</button><button id="bMute" title="Mute all sound (M)">♪</button><button id="bFull" class="deskOnly" title="Fullscreen (F)">⛶</button></div>
   <div id="msg"></div>
   <div id="speed">0.0 <span>mph</span> · 0% <span>VO₂max</span></div>
   <button id="skip">SKIP TO TURN 4 ▶</button>
@@ -260,8 +267,6 @@
     </div>
     <div class="col"><h2>RACE LENGTH <span style="opacity:.6">(the real race is 200 laps, about 2 hours)</span></h2>
     <div class="seg" id="raceLen"><button data-v="5">Last 5 laps</button><button data-v="10">Last 10 laps</button><button data-v="200" class="sel">Full 200</button></div>
-    <h2>RIVALS EXCHANGE EVERY</h2>
-    <div class="seg" id="setLen"><button data-v="4">4 laps</button><button data-v="6" class="sel">6 laps</button><button data-v="10">10 laps</button></div>
     <h2>WIND</h2>
     <div class="seg" id="windSel"><button data-v="calm">Calm</button><button data-v="breezy" class="sel">Breezy</button><button data-v="gusty">Gusty</button></div>
     <button class="big" id="go">TO THE LINE <small class="deskOnly">Enter ↵</small></button>
@@ -427,7 +432,6 @@ function updateWind(t, dt) {
 }
 
 // ---------- Riders & physics ----------
-let N_SET = 6;
 class Rider {
   constructor(team, grid, isPlayer) {
     this.team = team; this.grid = grid; this.isPlayer = isPlayer;
@@ -435,7 +439,7 @@ class Rider {
     this.power = 0; this.brake = 0; this.sprint = false; this.energy = CFG.wPrime; this.effortW = 0; this.gassed = false; this.signalT = 0;
     this.draft = 0; this.draftFrom = null; this.push = 0;
     this.vaAlong = 0; this.vaLat = 0; this.shift = 0;
-    this.f = {}; this.exLap = N_SET; this.armed = false; this.exCount = 0; this.lapsLed = 0; this.cheerT = 0; this.set = null; this.finished = false; this.finishT = 0; this.finLaps = 0; this.penalty = 0; this.handoff = null;
+    this.f = {}; this.exLap = Infinity; this.armed = false; this.exCount = 0; this.lapsLed = 0; this.cheerT = 0; this.set = null; this.finished = false; this.finishT = 0; this.finLaps = 0; this.penalty = 0; this.handoff = null;
     this.pit = 0; this.active = false; this.st = 0; this.phase = rand(0, 6.28); this.lean = 0; this.touchT = 0; this.skid = 0;
     this.lapCross = []; this.lastLaps = -99; this.topV = 0; this.draftTime = 0; this.windTime = 0; this.sprintUsed = 0;
     this.wobble = 0; this.safeT = 0; this.crashed = false; this.crash = null; this.pileUp = false; this.bumps = { side: { t: -9, with: null }, rear: { t: -9, with: null } }; this.wrecks = 0;
@@ -868,7 +872,7 @@ function doHandoff(r, now) {
   r.exCount++; r.armed = false; r.freshT = 25; r.brake = 0; r.ease = 0; r.onWheel = null; r.lock = null;
   r.misses = 0; r.signalT = 0; r._lastPhase = null; r._hotWarned = false; r.wobble = 0;
   r.handoff = { vh, pen, t: now, posBefore, stopDist, avail };
-  r.exLap = r.isPlayer ? Infinity : nextExLap(r.exLap);    // rivals ride another set; the player calls their own
+  r.exLap = r.isPlayer ? Infinity : nextExLap(r.exLap, r);    // rivals ride another set; the player calls their own
   r.v = Math.max(vh * 0.85, 3);                            // fresh rider was already running
   r.energy = CFG.wPrime; r.effortW = 0; r.gassed = false; r.sprint = false;   // fresh rider: full bar, sprint ready
   r.targetU = 3; r.ai.lead = 0; r.ai.attack = 0; r.ai.bridging = false; r.ai.chase = false;
@@ -878,8 +882,13 @@ function doHandoff(r, now) {
   r.model.setLook(r.exCount % 2);
   if (r.isPlayer) { $('msg').classList.remove('show'); msgT = 0; onPlayerExchange(r, done); }
 }
-// Rivals exchange every N_SET laps, give or take one, and stop when the finish is too close to bother.
-function nextExLap(from) { const n = from + Math.max(2, N_SET - (Math.random() < 0.5 ? 1 : 0)); return n > game.totalLaps - 2 ? Infinity : n; }
+// Rivals ride sets of 5 to 10 laps, picked fresh each time, and stop when the finish is too close to
+// bother. A team that still owes an exchange takes the last lap it can instead, if that set is 5+ laps.
+function nextExLap(from, r) {
+  const n = from + 5 + Math.floor(Math.random() * 6), last = game.totalLaps - 2;
+  if (n <= last) return n;
+  return r.exCount < game.reqEx && last - from >= 5 ? last : Infinity;
+}
 // A set is one rider's turn on the bike. This is where it started, for the summary at the next exchange.
 function newSet(r, pos) { return { t0: game.t, d0: r.d, pos0: pos, i0: r.lapCross.length, draft0: r.draftTime, wind0: r.windTime, sprint0: r.sprintUsed }; }
 const lapTimes = (c) => { const t = []; for (let i = 1; i < c.length; i++) t.push(c[i] - c[i - 1]); return t; };
@@ -1702,7 +1711,7 @@ let standFlag;
   standFlag = makeFlag(o.x, 4.7, o.z + 0.3, 1.1, 0.8, '#1fbf4a', true);
   standFlag.stand = true;
 }
-function setStandFlag(color) { standFlag.m.material.color.set(color); $('flag').style.background = color === '#111111' ? 'repeating-conic-gradient(#111 0 25%, #fff 0 50%) 0 0/12px 12px' : color; }
+function setStandFlag(color) { standFlag.m.material.color.set(color); $('flag').style.background = color === '#111111' ? 'repeating-conic-gradient(#111 0 25%, #fff 0 50%) 0 0/10px 10px' : color; }
 
 // ---------- Pits: canopies, crew, waiting riders ----------
 const pitCrew = [];
@@ -3120,7 +3129,7 @@ function buildMenu() {
     el.appendChild(d);
   });
   drawPitMap();
-  for (const id of ['raceLen', 'setLen', 'windSel']) for (const b of $(id).querySelectorAll('button')) b.onclick = () => { $(id).querySelectorAll('button').forEach((x) => x.classList.remove('sel')); b.classList.add('sel'); };
+  for (const id of ['raceLen', 'windSel']) for (const b of $(id).querySelectorAll('button')) b.onclick = () => { $(id).querySelectorAll('button').forEach((x) => x.classList.remove('sel')); b.classList.add('sel'); };
 }
 rollGrid();
 buildMenu();
@@ -3131,7 +3140,6 @@ function clearRiders() { hideWreckFx(); for (const r of riders) { scene.remove(r
 
 function startRace() {
   clearFinish();
-  N_SET = +$('setLen').querySelector('.sel').dataset.v;
   // The race is always 200 laps. "Last 5" and "Last 10" join it at the end (see startSprint).
   { const v = +$('raceLen').querySelector('.sel').dataset.v; game.sprintLaps = v < 200 ? v : 0; }
   game.totalLaps = 200; game.reqEx = 10;   // one exchange per 20 laps
@@ -3155,7 +3163,7 @@ function startRace() {
   gridTeams.forEach((team, i) => {
     const r = new Rider(team, i, i === 2);
     r.pit = pits[i];
-    r.exLap = r.isPlayer ? Infinity : nextExLap(0);   // the player calls their own
+    r.exLap = r.isPlayer ? Infinity : nextExLap(0, r);   // the player calls their own
     const row = Math.floor(i / 3), col = i % 3;
     r.gridD = -row * 3.8; r.gridU = i === 9 ? lanes[0] : lanes[col];
     r.d = frontD + r.gridD; r.u = r.gridU; r.targetU = r.u; r.v = CFG.paceV;
@@ -3311,14 +3319,14 @@ function snapLine() {
     for (const [k, v] of Object.entries(r)) if (v === null || typeof v !== 'object') o[k] = v;
     return { ...o, team: r.team, jerseyTeam: r.jerseyTeam, ai: { ...r.ai }, set: { ...r.set }, lapCross: [...r.lapCross] };
   };
-  return { t: game.t, greenT: game.greenT, leadLap: game.leadLap, nSet: N_SET, windKind: game.windKind, wind: { ...wind, ph: [...wind.ph] }, pace: { ...pace }, riders: riders.map(riderSnap) };
+  return { t: game.t, greenT: game.greenT, leadLap: game.leadLap, windKind: game.windKind, wind: { ...wind, ph: [...wind.ph] }, pace: { ...pace }, riders: riders.map(riderSnap) };
 }
 function restartAtLine() {
   const s = game.lineSnap;
   if (!s || (game.state !== 'race' && game.state !== 'results')) return;
   setPaused(false);
   clearFinish(); clearRiders(); hideExCard();
-  N_SET = s.nSet; game.windKind = s.windKind; Object.assign(wind, s.wind, { ph: [...s.wind.ph] });
+  game.windKind = s.windKind; Object.assign(wind, s.wind, { ph: [...s.wind.ph] });
   for (const o of s.riders) {
     const r = new Rider(o.team, o.grid, o.isPlayer);
     Object.assign(r, o, { ai: { ...o.ai }, set: { ...o.set }, lapCross: [...o.lapCross] });
