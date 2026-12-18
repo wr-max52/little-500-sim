@@ -224,9 +224,17 @@
   .slamB.show .wb2 { animation:slam .45s .3s cubic-bezier(.2,1.6,.4,1) both; }
   @keyframes slam { from { transform:scale(2.4) skewX(-10deg); opacity:0; } to { transform:scale(1) skewX(-10deg); opacity:1; } }
   .slamB .wb3 { margin-top:10px; font-size:12px; font-weight:700; opacity:.7; letter-spacing:.14em; text-shadow:0 2px 6px #000; }
+  /* Loading screen: just the logo, over everything, until the stadium and the menu are ready */
+  #boot { position:fixed; inset:0; z-index:10; display:flex; align-items:center; justify-content:center; background:radial-gradient(ellipse at 50% 45%, #2a0505 0%, #000 72%); transition:opacity .45s ease; }
+  #boot.done { opacity:0; pointer-events:none; }
+  #boot .logo { margin:0; font-size:clamp(46px,15vw,112px); line-height:1; font-weight:900; font-style:italic; letter-spacing:-.01em; color:var(--cream); white-space:nowrap; text-shadow:0 4px 30px rgba(0,0,0,.6); animation:bootPulse 1.4s ease-in-out infinite alternate; }
+  #boot .logo b { color:#ff3b3b; }
+  @keyframes bootPulse { from { opacity:.72; } to { opacity:1; } }
+  @media (prefers-reduced-motion: reduce) { #boot .logo { animation:none; } }
 </style>
 </head>
 <body>
+<div id="boot" role="status" aria-label="Little 500 Sim is loading"><div class="logo">LITTLE <b>500</b></div></div>
 <canvas id="c"></canvas>
 
 <div id="hud" class="hidden">
@@ -310,6 +318,7 @@
   var why = '';
   function show() {
     if (window.__l5) return;
+    var boot = document.getElementById('boot'); if (boot) boot.parentNode.removeChild(boot);   // drop the logo so the error shows
     var el = document.getElementById('bootErr'); if (!el) return;
     el.textContent = 'The game could not start in this browser. ' + (why || 'The 3D engine did not load.') + ' Try reloading, turning off content blockers for this page, or another browser (Chrome, Edge, Firefox or Safari, up to date).';
     el.classList.remove('hidden');
@@ -1495,7 +1504,7 @@ const CYL = new THREE.CapsuleGeometry(1, 5, 4, 12);
 const SPH = new THREE.SphereGeometry(1, 16, 12);
 const UPV = new THREE.Vector3(0, 1, 0);
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _t = new THREE.Vector3();
-function mkLimb(parent, mat, r, shadow = true) { const m = new THREE.Mesh(CYL, mat); m.userData.r = r; m.castShadow = shadow; parent.add(m); return m; }
+function mkLimb(parent, mat, r, shadow = true, geo = CYL) { const m = new THREE.Mesh(geo, mat); m.userData.r = r; m.castShadow = shadow; parent.add(m); return m; }
 function mkBall(parent, mat, r, shadow = true) { const m = new THREE.Mesh(SPH, mat); m.scale.setScalar(r); m.castShadow = shadow; parent.add(m); return m; }
 function place(m, a, b, rx = null, rz = null) {
   _t.subVectors(b, a); const len = _t.length() || 1e-4;
@@ -1539,27 +1548,160 @@ function jerseyMat(team, num) {
   }
   return matCache.get(k);
 }
-// Road helmet: an ellipsoid with vent slots running front to back.
-const HELM = new THREE.SphereGeometry(1, 20, 12); HELM.rotateZ(Math.PI / 2); HELM.scale(0.15, 0.105, 0.122);
-const ventTex = canvasTex(128, 64, (x, w, h) => { x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.fillStyle = '#17181a'; for (const u of [0.5, 0.42, 0.58, 0.34, 0.66]) { x.beginPath(); x.roundRect(u * w - 2.6, h * 0.2, 5.2, h * 0.62, 2.6); x.fill(); } x.fillRect(0, 0, w * 0.12, h); x.fillRect(w * 0.88, 0, w * 0.12, h); });
+// Limb shapes. Each is a lathed profile one unit long (joint a at the bottom, b at the top) whose radius
+// is a multiple of the limb's own r, so a thigh tapers to the knee and a calf swells and thins to the ankle.
+// `back` pushes the swell to one side (the calf muscle, the chest).
+function limbGeo(prof, back = 0) {
+  const N = 16, pts = [], e = 0.1;
+  const rad = (t) => { let i = 0; while (i < prof.length - 2 && t > prof[i + 1][0]) i++; const [t0, k0] = prof[i], [t1, k1] = prof[i + 1]; return lerp(k0, k1, sstep(t0, t1, t)); };
+  for (let i = 0; i <= N; i++) { const t = i / N; let k = rad(t); if (t < e) k *= Math.sqrt(1 - ((e - t) / e) ** 2); if (t > 1 - e) k *= Math.sqrt(1 - ((t - 1 + e) / e) ** 2); pts.push(new THREE.Vector2(Math.max(k, 0.02), t - 0.5)); }
+  const g = new THREE.LatheGeometry(pts, 14);
+  if (back) { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const t = p.getY(i) + 0.5; p.setX(i, p.getX(i) + back * Math.max(rad(t) - 0.75, 0) * Math.sin(Math.PI * t)); } }
+  return g;
+}
+const LIMB = {
+  thigh: limbGeo([[0, 1.12], [0.25, 1.2], [0.7, 0.92], [1, 0.74]]),
+  shin: limbGeo([[0, 0.98], [0.28, 1.16], [0.62, 0.8], [1, 0.6]], 0.5),
+  upper: limbGeo([[0, 0.9], [0.3, 1.02], [1, 0.8]]),
+  fore: limbGeo([[0, 0.92], [0.25, 1], [1, 0.62]]),
+  torso: limbGeo([[0, 0.9], [0.28, 0.8], [0.7, 1], [0.88, 0.97], [1, 0.84]]),
+  foot: limbGeo([[0, 0.85], [0.35, 1], [1, 0.72]]),
+};
+const shadeHex = (hex, k) => '#' + new THREE.Color(hex).multiplyScalar(k).getHexString();
+// A limb in two colours: `top` from joint a down to `split` (a sleeve, a pair of shorts), `low` below it (skin).
+function splitMat(top, low, split, band = null) {
+  const k = 'split' + top + low + split + band;
+  if (!matCache.has(k)) {
+    const t = canvasTex(8, 128, (x, w, h) => { x.fillStyle = low; x.fillRect(0, 0, w, h); const y = Math.round(h * (1 - split)); x.fillStyle = top; x.fillRect(0, y, w, h - y); if (band) { x.fillStyle = band; x.fillRect(0, y, w, 6); } });
+    matCache.set(k, new THREE.MeshStandardMaterial({ map: t, roughness: 0.62 }));
+  }
+  return matCache.get(k);
+}
+
+// ---------- Heads ----------
+// A head faces +x: a skull that narrows to the jaw, with a nose and ears, and the face painted on.
+function smoothSeam(g, cols) {   // a deformed sphere needs new normals; this welds them across its seam
+  g.computeVertexNormals(); const n = g.attributes.normal;
+  for (let r = 0; r * (cols + 1) < n.count; r++) { const i = r * (cols + 1), j = i + cols; _a.set(n.getX(i) + n.getX(j), n.getY(i) + n.getY(j), n.getZ(i) + n.getZ(j)).normalize(); n.setXYZ(i, _a.x, _a.y, _a.z); n.setXYZ(j, _a.x, _a.y, _a.z); }
+  return g;
+}
+const HEAD = (() => {
+  const g = new THREE.SphereGeometry(1, 28, 20), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    let x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    if (y < 0) { const t = -y; z *= 1 - 0.26 * t ** 1.6; x = x > 0 ? x * (1 - 0.06 * t * t) : x * (1 - 0.5 * t ** 1.5); }
+    else if (x < 0) x *= 1.07;
+    if (x > 0.55) x = 0.55 + (x - 0.55) * 0.82;          // flatter across the face
+    p.setXYZ(i, x * 0.1, y * 0.116, z * 0.084);
+  }
+  return smoothSeam(g, 28);
+})();
+const NOSE = (() => { const g = new THREE.SphereGeometry(1, 8, 6), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i), k = y > 0 ? 1 - 0.55 * y : 1; p.setXYZ(i, p.getX(i) * 0.0135 * k, y * 0.023, p.getZ(i) * 0.0115 * k); } g.computeVertexNormals(); return g; })();
+const EAR = new THREE.SphereGeometry(1, 8, 6); EAR.scale(0.013, 0.024, 0.008);
+const HAIRS = ['#2a1d14', '#4a3524', '#16120f', '#8a6a3c', '#6b3f22', '#c9a35e'];
+const EYES = ['#3b2414', '#4a3018', '#5b4a2a', '#3f5870', '#4d6a55'];
+const HAIRCAP = [0.37, 0.41, 0.45].map((k) => { const g = new THREE.SphereGeometry(1, 18, 9, 0, Math.PI * 2, 0, Math.PI * k); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i); p.setXYZ(i, x * (x > 0.3 ? 0.112 : 0.106), y * (0.124 + 0.006 * Math.sin(x * 9 + p.getZ(i) * 7)), p.getZ(i) * 0.09); } g.computeVertexNormals(); return g; });
+function faceMat(skin, hair, eye, stubble = 0) {
+  const k = 'face' + skin + hair + eye + stubble;
+  if (!matCache.has(k)) {
+    const t = canvasTex(512, 256, (x, w, h) => {
+      const cx = w / 2, ey = 123, dx = 34, dk = (a) => `rgba(40,18,10,${a})`;
+      const lum = (() => { const c = new THREE.Color(skin); return c.r * 0.3 + c.g * 0.59 + c.b * 0.11; })();
+      x.fillStyle = skin; x.fillRect(0, 0, w, h);
+      let g = x.createLinearGradient(0, 168, 0, h); g.addColorStop(0, dk(0)); g.addColorStop(1, dk(0.3)); x.fillStyle = g; x.fillRect(0, 168, w, h);   // under the jaw
+      for (const s of [-1, 1]) {                                     // cheek hollows and eye sockets
+        g = x.createRadialGradient(cx + s * 62, 158, 2, cx + s * 62, 158, 30); g.addColorStop(0, dk(0.13)); g.addColorStop(1, dk(0)); x.fillStyle = g; x.fillRect(0, 0, w, h);
+        g = x.createRadialGradient(cx + s * dx, ey - 3, 2, cx + s * dx, ey - 3, 21); g.addColorStop(0, dk(0.22)); g.addColorStop(1, dk(0)); x.fillStyle = g; x.fillRect(0, 0, w, h);
+      }
+      if (stubble) { x.fillStyle = `rgba(30,22,18,${stubble})`; x.beginPath(); x.moveTo(cx - 92, 138); x.quadraticCurveTo(cx - 60, 160, cx - 24, 160); x.lineTo(cx + 24, 160); x.quadraticCurveTo(cx + 60, 160, cx + 92, 138); x.lineTo(cx + 100, 215); x.lineTo(cx - 100, 215); x.fill(); }
+      x.lineCap = 'round';
+      for (const s of [-1, 1]) {
+        const ex = cx + s * dx;
+        x.fillStyle = '#ece5db'; x.beginPath(); x.ellipse(ex, ey, 12, 5.6, 0, 0, 7); x.fill();
+        x.save(); x.beginPath(); x.ellipse(ex, ey, 12, 5.6, 0, 0, 7); x.clip();
+        x.fillStyle = eye; x.beginPath(); x.arc(ex, ey - 0.8, 5.9, 0, 7); x.fill();
+        x.fillStyle = '#0d0b0a'; x.beginPath(); x.arc(ex, ey - 0.8, 2.7, 0, 7); x.fill();
+        x.fillStyle = 'rgba(0,0,0,.26)'; x.fillRect(ex - 13, ey - 7, 26, 3.6);                      // shadow of the lid
+        x.restore();
+        x.fillStyle = 'rgba(255,255,255,.85)'; x.fillRect(ex + 1.6, ey - 3.4, 1.8, 1.8);
+        x.strokeStyle = '#1a120e'; x.lineWidth = 2.4; x.beginPath(); x.ellipse(ex, ey + 0.3, 12.6, 6.3, 0, Math.PI * 1.04, Math.PI * 1.96); x.stroke();
+        x.strokeStyle = dk(0.3); x.lineWidth = 1.1; x.beginPath(); x.ellipse(ex, ey, 12, 5.9, 0, Math.PI * 0.12, Math.PI * 0.88); x.stroke();
+        x.strokeStyle = shadeHex(hair, lum < 0.35 ? 0.5 : 0.62); x.lineWidth = 5.2;                 // brows, set low and level
+        x.beginPath(); x.moveTo(cx + s * 18, ey - 12.5); x.quadraticCurveTo(cx + s * 35, ey - 18, cx + s * 51, ey - 12.5); x.stroke();
+        x.strokeStyle = dk(0.1); x.lineWidth = 3; x.beginPath(); x.moveTo(cx + s * 11, ey - 4); x.lineTo(cx + s * 9, 144); x.stroke();   // sides of the nose
+        x.fillStyle = dk(0.42); x.beginPath(); x.ellipse(cx + s * 6, 152.5, 3, 1.7, 0, 0, 7); x.fill();   // nostrils
+      }
+      x.fillStyle = 'rgba(150,62,58,.42)'; x.beginPath(); x.ellipse(cx, 172, 18, 5, 0, 0, 7); x.fill();        // lips
+      x.strokeStyle = dk(0.68); x.lineWidth = 2.3; x.beginPath(); x.moveTo(cx - 18, 171); x.quadraticCurveTo(cx, 173.2, cx + 18, 171); x.stroke();
+      x.strokeStyle = dk(0.18); x.lineWidth = 2.4; x.beginPath(); x.moveTo(cx - 9, 180.5); x.quadraticCurveTo(cx, 182.5, cx + 9, 180.5); x.stroke();
+      // Hair: over the top, down past the temples as sideburns, round the back to the nape
+      x.fillStyle = hair; x.shadowColor = hair; x.shadowBlur = 5;
+      x.beginPath(); x.moveTo(-10, -10); x.lineTo(w + 10, -10); x.lineTo(w + 10, 166); x.lineTo(w - 96, 166);
+      x.quadraticCurveTo(w - 118, 150, w - 130, 122); x.lineTo(w - 142, 140); x.lineTo(w - 153, 138); x.quadraticCurveTo(w - 158, 100, w - 190, 80);
+      x.quadraticCurveTo(cx, 66, 190, 80); x.quadraticCurveTo(158, 100, 153, 138); x.lineTo(142, 140); x.lineTo(130, 122); x.quadraticCurveTo(118, 150, 96, 166); x.lineTo(-10, 166); x.fill();
+      x.shadowBlur = 0;
+    });
+    matCache.set(k, new THREE.MeshStandardMaterial({ map: t, roughness: 0.62 }));
+  }
+  return matCache.get(k);
+}
+// Road helmet: a long shell, cut level at the brow, with vent slots running front to back.
+const HELM = (() => {
+  const g = new THREE.SphereGeometry(1, 22, 14); g.rotateZ(Math.PI / 2); const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    let x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    if (x < 0) { y *= 1 - 0.22 * x * x; z *= 1 - 0.2 * x * x; x *= 1.14; }
+    y = Math.max(y, -0.3 + 0.16 * Math.min(x, 0));       // cut flat, a touch lower at the back
+    p.setXYZ(i, x * 0.128, y * 0.093, z * 0.105);
+  }
+  g.computeVertexNormals(); return g;
+})();
+const ventTex = canvasTex(128, 64, (x, w, h) => { x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.fillStyle = '#17181a'; for (const u of [0.5, 0.42, 0.58, 0.34, 0.66]) { x.beginPath(); x.roundRect(u * w - 2.6, h * 0.2, 5.2, h * 0.62, 2.6); x.fill(); } });
 function helmMat(color) { const k = 'helm' + color; if (!matCache.has(k)) matCache.set(k, new THREE.MeshStandardMaterial({ color, map: ventTex, roughness: 0.28 })); return matCache.get(k); }
-const shadeMat = new THREE.MeshStandardMaterial({ color: 0x0c0d10, roughness: 0.08, metalness: 0.6 });
-const SHADES = new THREE.BoxGeometry(0.03, 0.036, 0.15);
+// Wraparound sunglasses: one curved lens that thins toward the temples.
+const SHADES = (() => {
+  const g = new THREE.CylinderGeometry(1, 1, 1, 16, 1, true, Math.PI / 2 - 1.35, 2.7), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), side = Math.abs(z); p.setXYZ(i, x * 0.101 + 0.002, (y * (1 - 0.6 * side * side) - 0.1 * (1 - side)) * 0.05, z * 0.088); }
+  g.computeVertexNormals(); return g;
+})();
+const LENSES = ['#0c0d10', '#0c0d10', '#2a1206', '#08182c'].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.1, metalness: 0.65, side: THREE.DoubleSide }));
+const strapMat = new THREE.MeshStandardMaterial({ color: 0x18181a, roughness: 0.8 });
+const pick1 = (a) => a[(Math.random() * a.length) | 0];
+function buildHead(parent, skin, { helmet = null, shades = false } = {}) {
+  const g = new THREE.Group(); parent.add(g);
+  const skull = new THREE.Mesh(HEAD, null); skull.castShadow = true;
+  const nose = new THREE.Mesh(NOSE, null); nose.position.set(0.0925, -0.02, 0); nose.rotation.z = -0.2;
+  const ears = [-1, 1].map((s) => { const e = new THREE.Mesh(EAR, null); e.position.set(-0.006, -0.012, s * 0.08); e.rotation.y = s * 0.35; return e; });
+  g.add(skull, nose, ...ears);
+  let helm = null, hair = null;
+  if (helmet) {
+    helm = new THREE.Mesh(HELM, helmMat(helmet)); helm.castShadow = true; helm.position.set(-0.01, 0.07, 0); helm.rotation.z = -0.05; g.add(helm);
+    for (const s of [-1, 1]) { const st = mkLimb(g, strapMat, 0.003, false); place(st, _a.set(0.012, 0.04, s * 0.085), _b.set(0.022, -0.1, s * 0.056), 0.0045, 0.0015); }
+  } else { hair = new THREE.Mesh(pick1(HAIRCAP), null); hair.position.set(-0.004, 0.004, 0); hair.rotation.z = 0.5; g.add(hair); }
+  if (shades) { const sh = new THREE.Mesh(SHADES, pick1(LENSES)); sh.position.set(0, 0.016, 0); g.add(sh); }
+  function setSkin(sk) {
+    const hc = sk === SKINS[3] || sk === SKINS[4] ? pick1(HAIRS.slice(0, 3)) : pick1(HAIRS), dark = sk === SKINS[3] || sk === SKINS[4];
+    skull.material = faceMat(sk, hc, dark ? pick1(EYES.slice(0, 2)) : pick1(EYES), Math.random() < 0.3 ? 0.14 : 0);
+    nose.material = ears[0].material = ears[1].material = mat(sk, { roughness: 0.62 });
+    if (hair) hair.material = mat(hc, { roughness: 0.92 });
+  }
+  setSkin(skin);
+  return { g, helm, setSkin };
+}
 
 // Standing / running person (pit crew, waiting rider, outgoing rider). Faces +x.
 function buildPerson(shirtMat, skin, { helmet = null, shorts = '#151515', sleeve = null } = {}) {
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
-  const sk = mat(skin), sh = mat(shorts), shoe = mat('#e9e9e6', { roughness: 0.5 }), arm = sleeve ? mat(sleeve) : shirtMat;
+  const sk = mat(skin), sh = mat(shorts), shoe = mat('#e9e9e6', { roughness: 0.5 }), yoke = sleeve ? mat(sleeve) : shirtMat;
+  const leg = splitMat(shorts, skin, helmet ? 0.82 : 0.7), arm = splitMat(sleeve || '#' + shirtMat.color.getHexString(), skin, 0.5);
+  const two = (m, r, geo) => [mkLimb(body, m, r, true, geo), mkLimb(body, m, r, true, geo)];
   const P = {
-    thigh: [mkLimb(body, sh, 0.078), mkLimb(body, sh, 0.078)], shin: [mkLimb(body, sk, 0.052), mkLimb(body, sk, 0.052)],
-    foot: [mkLimb(body, shoe, 0.05), mkLimb(body, shoe, 0.05)],
-    hips: mkLimb(body, sh, 0.1), torso: mkLimb(body, shirtMat, 0.15), yoke: mkLimb(body, arm, 0.068),
-    ua: [mkLimb(body, arm, 0.055), mkLimb(body, arm, 0.055)], fa: [mkLimb(body, sk, 0.042), mkLimb(body, sk, 0.042)],
-    neck: mkLimb(body, sk, 0.045), head: mkBall(body, sk, 0.105), helm: null,
+    thigh: two(leg, 0.078, LIMB.thigh), shin: two(sk, 0.05, LIMB.shin), foot: two(shoe, 0.05, LIMB.foot),
+    hips: mkLimb(body, sh, 0.098), torso: mkLimb(body, shirtMat, 0.15, true, LIMB.torso), yoke: mkLimb(body, yoke, 0.052),
+    ua: two(arm, 0.049, LIMB.upper), fa: two(sk, 0.04, LIMB.fore), hand: [mkBall(body, sk, 0.034), mkBall(body, sk, 0.034)],
+    neck: mkLimb(body, sk, 0.043), head: buildHead(body, skin, { helmet }),
   };
   P.torso.userData.cap = 0.05;
-  if (helmet) { P.helm = new THREE.Mesh(HELM, helmMat(helmet)); P.helm.castShadow = true; body.add(P.helm); }
-  else { P.hair = new THREE.Mesh(new THREE.SphereGeometry(0.111, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.55), mat(['#2a1d14', '#4a3524', '#16120f', '#8a6a3c'][(Math.random() * 4) | 0], { roughness: 0.9 })); body.add(P.hair); }
   const H = new THREE.Vector3(), K = new THREE.Vector3(), A = new THREE.Vector3(), Sh = new THREE.Vector3(), E = new THREE.Vector3(), Hd = new THREE.Vector3();
   function anim(mode, ph, amp = 1) {
     const run = mode === 'run', cheer = mode === 'cheer';   // cheer: arms in the air, bouncing on the spot
@@ -1573,25 +1715,24 @@ function buildPerson(shirtMat, skin, { helmet = null, shorts = '#151515', sleeve
       const z = side * 0.1;
       place(P.thigh[i], _a.set(H.x, H.y, z), _b.set(K.x, K.y, z));
       place(P.shin[i], _a.set(K.x, K.y, z), _b.set(A.x, A.y, z));
-      place(P.foot[i], _a.set(A.x - 0.03, A.y - 0.04, z), _b.set(A.x + 0.15, A.y - 0.05, z));
+      place(P.foot[i], _a.set(A.x - 0.03, A.y - 0.04, z), _b.set(A.x + 0.15, A.y - 0.05, z), 0.036, 0.046);
     }
     place(P.hips, _a.set(H.x, H.y, -0.07), _b.set(H.x, H.y, 0.07));
     const lean = run ? 0.16 * amp : 0.02;
     Sh.set(H.x + lean, H.y + 0.52, 0);
-    place(P.torso, _a.set(H.x, H.y, 0), _b.copy(Sh), 0.115, 0.185);
-    place(P.yoke, _a.set(Sh.x, Sh.y - 0.02, -0.17), _b.set(Sh.x, Sh.y - 0.02, 0.17));
+    place(P.torso, _a.set(H.x, H.y, 0), _b.copy(Sh), 0.108, 0.176);
+    place(P.yoke, _a.set(Sh.x, Sh.y - 0.025, -0.15), _b.set(Sh.x, Sh.y - 0.025, 0.15));
     for (let i = 0; i < 2; i++) {
       const side = i ? 1 : -1, p = ph + i * Math.PI + Math.PI;
       const hx = Sh.x + (run ? Math.sin(p) * 0.28 * amp : cheer ? 0.07 + Math.sin(p) * 0.07 : 0.03), hy = cheer ? Sh.y + 0.5 + Math.sin(ph * 2 + i) * 0.05 : Sh.y - (run ? 0.42 : 0.56);
       ik(Sh.x, Sh.y, hx, hy, 0.3, 0.3, cheer ? 1 : -1, E, Hd);
-      const z = side * 0.215;
-      place(P.ua[i], _a.set(Sh.x, Sh.y - 0.02, z), _b.set(E.x, E.y, z));
+      const z = side * 0.192;
+      place(P.ua[i], _a.set(Sh.x, Sh.y - 0.035, z), _b.set(E.x, E.y, z));
       place(P.fa[i], _a.set(E.x, E.y, z), _b.set(Hd.x, Hd.y, z));
+      P.hand[i].position.set(Hd.x, Hd.y - (cheer ? -0.02 : 0.02), z); P.hand[i].scale.set(0.03, 0.04, 0.02);
     }
-    place(P.neck, _a.set(Sh.x + 0.01, Sh.y + 0.02, 0), _b.set(Sh.x + 0.04, Sh.y + 0.1, 0));
-    P.head.position.set(Sh.x + 0.05, Sh.y + 0.18, 0);
-    if (P.helm) { P.helm.position.copy(P.head.position); P.helm.position.y += 0.045; P.helm.position.x -= 0.01; P.helm.rotation.z = -0.12; }
-    if (P.hair) { P.hair.position.copy(P.head.position); P.hair.rotation.z = 0.35; }
+    place(P.neck, _a.set(Sh.x + 0.01, Sh.y + 0.02, 0), _b.set(Sh.x + 0.035, Sh.y + 0.1, 0));
+    P.head.g.position.set(Sh.x + 0.045, Sh.y + 0.19, 0); P.head.g.rotation.z = run ? -0.08 * amp : cheer ? 0.12 : 0;
   }
   anim('stand', 0);
   return { root, anim };
@@ -1656,21 +1797,26 @@ function buildRider(team, num) {
   const body = new THREE.Group(); body.position.copy(PIV); lean.add(body);
   const bodyIn = new THREE.Group(); bodyIn.position.copy(PIV).negate(); body.add(bodyIn);
   const skin = SKINS[(Math.random() * SKINS.length) | 0];
-  const jm = jerseyMat(t, num), sleeve = mat(t.color, { roughness: 0.62 }), shorts = mat('#141414', { roughness: 0.55 }), sk = mat(skin, { roughness: 0.6 }), sock = mat('#f2f2f2'), shoe = mat(Math.random() < 0.5 ? '#f0f0ee' : '#2a2a2a', { roughness: 0.4 }), glove = mat('#1a1a1a');
+  const jm = jerseyMat(t, num), sleeve = mat(t.color, { roughness: 0.62 }), shorts = mat('#141414', { roughness: 0.55 }), sock = mat('#f2f2f2'), shoe = mat(Math.random() < 0.5 ? '#f0f0ee' : '#2a2a2a', { roughness: 0.4 }), glove = mat('#1a1a1a');
+  const looks = [darkText(t.accent) ? t.accent : '#f5f5f5', '#f5f5f5'];
+  const two = (m, r, geo) => [mkLimb(bodyIn, m, r, true, geo), mkLimb(bodyIn, m, r, true, geo)];
   const B = {
-    thigh: [mkLimb(bodyIn, shorts, 0.08), mkLimb(bodyIn, shorts, 0.08)], shin: [mkLimb(bodyIn, sk, 0.052), mkLimb(bodyIn, sk, 0.052)],
-    sock: [mkLimb(bodyIn, sock, 0.046), mkLimb(bodyIn, sock, 0.046)], foot: [mkLimb(bodyIn, shoe, 0.045), mkLimb(bodyIn, shoe, 0.045)],
-    hips: mkLimb(bodyIn, shorts, 0.105), torso: mkLimb(bodyIn, jm, 0.15), yoke: mkLimb(bodyIn, sleeve, 0.07),
-    ua: [mkLimb(bodyIn, sleeve, 0.056), mkLimb(bodyIn, sleeve, 0.056)], fa: [mkLimb(bodyIn, sk, 0.041), mkLimb(bodyIn, sk, 0.041)],
-    hand: [mkBall(bodyIn, glove, 0.045), mkBall(bodyIn, glove, 0.045)],
-    neck: mkLimb(bodyIn, sk, 0.045), head: mkBall(bodyIn, sk, 0.1),
+    thigh: two(null, 0.08, LIMB.thigh), shin: two(null, 0.05, LIMB.shin), sock: two(sock, 0.036), foot: two(shoe, 0.045, LIMB.foot),
+    hips: mkLimb(bodyIn, shorts, 0.1), torso: mkLimb(bodyIn, jm, 0.15, true, LIMB.torso), yoke: mkLimb(bodyIn, sleeve, 0.052),
+    ua: two(null, 0.049, LIMB.upper), fa: two(null, 0.04, LIMB.fore), hand: [mkBall(bodyIn, glove, 0.038), mkBall(bodyIn, glove, 0.038)],
+    neck: mkLimb(bodyIn, null, 0.043), head: buildHead(bodyIn, skin, { helmet: looks[0], shades: true }),
   };
   B.torso.userData.cap = 0.05;
-  const looks = [darkText(t.accent) ? t.accent : '#f5f5f5', '#f5f5f5'];
-  const helm = new THREE.Mesh(HELM, helmMat(looks[0])); helm.castShadow = true; bodyIn.add(helm);
-  const shades = new THREE.Mesh(SHADES, shadeMat); bodyIn.add(shades);
+  const helm = B.head.helm;
   const H = V(0, 0), K = V(0, 0), A = V(0, 0), Sh = V(0, 0), E = V(0, 0), Hd = V(0, 0);
-  function setLook(i) { helm.material = helmMat(looks[i] === looks[0] && i === 1 ? '#222222' : looks[i]); B.head.material = B.neck.material = mat(SKINS[(Math.random() * SKINS.length) | 0], { roughness: 0.6 }); }
+  // Bib shorts to just above the knee and short sleeves, each with a cuff in the team's accent.
+  function setSkin(sk) {
+    const m = mat(sk, { roughness: 0.6 }), leg = splitMat('#141414', sk, 0.8, t.accent), arm = splitMat(t.color, sk, 0.55, t.accent);
+    for (let i = 0; i < 2; i++) { B.thigh[i].material = leg; B.ua[i].material = arm; B.shin[i].material = B.fa[i].material = m; }
+    B.neck.material = m; B.head.setSkin(sk);
+  }
+  setSkin(skin);
+  function setLook(i) { helm.material = helmMat(looks[i] === looks[0] && i === 1 ? '#222222' : looks[i]); setSkin(SKINS[(Math.random() * SKINS.length) | 0]); }
   // st: 0 seated → 1 standing sprint. signal: left arm up (exchange signal).
   function pose(phase, st, signal, gassed, braking, cheer) {
     cranks.rotation.z = -phase;
@@ -1684,13 +1830,13 @@ function buildRider(team, num) {
       place(B.thigh[i], _a.set(H.x, H.y, z * 0.85), _b.set(K.x, K.y, z));
       place(B.shin[i], _a.set(K.x, K.y, z), _b.set(A.x, A.y, z));
       place(B.sock[i], _a.set(A.x, A.y + 0.08, z), _b.set(A.x, A.y + 0.01, z));
-      place(B.foot[i], _a.set(px - 0.08, py + 0.025, z), _b.set(px + 0.1, py + 0.01, z));
+      place(B.foot[i], _a.set(px - 0.08, py + 0.025, z), _b.set(px + 0.1, py + 0.01, z), 0.033, 0.043);
     }
     place(B.hips, _a.set(H.x, H.y, -0.075), _b.set(H.x, H.y, 0.075));
     const ang = cheer ? 1.2 : lerp(0.72, 0.5, st) - (braking ? -0.15 : 0);   // cheer: sitting up, no hands
     Sh.set(H.x + Math.cos(ang) * 0.55, H.y + Math.sin(ang) * 0.55, 0);
-    place(B.torso, _a.set(H.x, H.y, 0), _b.copy(Sh), 0.118, 0.185);
-    place(B.yoke, _a.set(Sh.x - 0.01, Sh.y - 0.015, -0.165), _b.set(Sh.x - 0.01, Sh.y - 0.015, 0.165));
+    place(B.torso, _a.set(H.x, H.y, 0), _b.copy(Sh), 0.108, 0.176);
+    place(B.yoke, _a.set(Sh.x - 0.01, Sh.y - 0.02, -0.15), _b.set(Sh.x - 0.01, Sh.y - 0.02, 0.15));
     for (let i = 0; i < 2; i++) {
       const z = i ? 0.2 : -0.2;
       let hx = lerp(0.535, 0.575, st), hy = lerp(0.895, 0.86, st);
@@ -1698,22 +1844,20 @@ function buildRider(team, num) {
       if (up) { hx = Sh.x + (cheer ? 0.05 + 0.05 * Math.sin(phase * 2 + i * 2.2) : 0.1); hy = Sh.y + 0.55; }
       ik(Sh.x, Sh.y, hx, hy, 0.3, 0.32, up ? 1 : -1, E, Hd);
       const zz = cheer ? z * 1.8 : up ? -0.32 : z;
-      place(B.ua[i], _a.set(Sh.x, Sh.y - 0.01, z * 0.98), _b.set(E.x, E.y, (z + zz) / 2));
+      place(B.ua[i], _a.set(Sh.x, Sh.y - 0.02, z * 0.94), _b.set(E.x, E.y, (z + zz) / 2));
       place(B.fa[i], _a.set(E.x, E.y, (z + zz) / 2), _b.set(Hd.x, Hd.y, zz));
       B.hand[i].position.set(Hd.x + 0.01, Hd.y, zz);
     }
     const hd = gassed ? -0.03 : 0;
-    place(B.neck, _a.set(Sh.x + 0.02, Sh.y + 0.01, 0), _b.set(Sh.x + 0.09, Sh.y + 0.06 + hd, 0));
-    B.head.position.set(Sh.x + 0.135, Sh.y + 0.105 + hd, 0);
-    helm.position.set(B.head.position.x - 0.012, B.head.position.y + 0.042, 0); helm.rotation.z = -0.32;
-    shades.position.set(B.head.position.x + 0.088, B.head.position.y - 0.005, 0); shades.rotation.z = -0.25;
+    place(B.neck, _a.set(Sh.x + 0.02, Sh.y + 0.01, 0), _b.set(Sh.x + 0.09, Sh.y + 0.065 + hd, 0));
+    B.head.g.position.set(Sh.x + 0.135, Sh.y + 0.125 + hd, 0); B.head.g.rotation.z = cheer ? 0.1 : gassed ? -0.42 : -0.24;
   }
   // Thrown off the bike: arms and legs splay and flail (k = 1 in the air, near 0 lying still).
   function flail(t, k) {
     H.set(-0.13, 0.85, 0);
     const ta = 1.15 + Math.sin(t * 6.1) * 0.3 * k;
     Sh.set(H.x + Math.cos(ta) * 0.55, H.y + Math.sin(ta) * 0.55, 0);
-    place(B.torso, _a.set(H.x, H.y, 0), _b.copy(Sh), 0.118, 0.185);
+    place(B.torso, _a.set(H.x, H.y, 0), _b.copy(Sh), 0.108, 0.176);
     for (let i = 0; i < 2; i++) {
       const side = i ? 1 : -1;
       const a = -1.6 + side * 0.22 + Math.sin(t * 8.3 + i * 2.1) * 0.75 * k;
@@ -1722,7 +1866,7 @@ function buildRider(team, num) {
       place(B.thigh[i], _a.set(H.x, H.y, zH), _b.set(K.x, K.y, zK));
       place(B.shin[i], _a.set(K.x, K.y, zK), _b.set(A.x, A.y, zF));
       place(B.sock[i], _a.set(lerp(K.x, A.x, 0.8), lerp(K.y, A.y, 0.8), zF), _b.set(A.x, A.y, zF));
-      place(B.foot[i], _a.set(A.x - 0.04, A.y, zF), _b.set(A.x + 0.16, A.y - 0.02, zF));
+      place(B.foot[i], _a.set(A.x - 0.04, A.y, zF), _b.set(A.x + 0.16, A.y - 0.02, zF), 0.033, 0.043);
     }
     for (let i = 0; i < 2; i++) {
       const side = i ? 1 : -1;
@@ -1734,12 +1878,10 @@ function buildRider(team, num) {
       B.hand[i].position.set(Hd.x, Hd.y, zH);
     }
     place(B.hips, _a.set(H.x, H.y, -0.075), _b.set(H.x, H.y, 0.075));
-    place(B.yoke, _a.set(Sh.x, Sh.y, -0.165), _b.set(Sh.x, Sh.y, 0.165));
+    place(B.yoke, _a.set(Sh.x, Sh.y, -0.158), _b.set(Sh.x, Sh.y, 0.158));
     const cx = Math.cos(ta), sy = Math.sin(ta);
     place(B.neck, _a.set(Sh.x + cx * 0.02, Sh.y + sy * 0.02, 0), _b.set(Sh.x + cx * 0.1, Sh.y + sy * 0.1, 0));
-    B.head.position.set(Sh.x + cx * 0.16, Sh.y + sy * 0.16, 0);
-    helm.position.set(Sh.x + cx * 0.19, Sh.y + sy * 0.19, 0); helm.rotation.z = ta - Math.PI / 2;
-    shades.position.set(B.head.position.x + sy * 0.088, B.head.position.y - cx * 0.088, 0); shades.rotation.z = ta - 1.0;
+    B.head.g.position.set(Sh.x + cx * 0.19, Sh.y + sy * 0.19, 0); B.head.g.rotation.z = ta - Math.PI / 2;
   }
   pose(0, 0, false, false, false);
   return { root, lean, wheels, pose, flail, setLook, B, helm, body };
@@ -2790,8 +2932,8 @@ function updateCamera(dt, target) {
     _cp.set(_cl.x - f.rx * 9 - f.hx * 3, 3.2, _cl.z - f.rz * 9 - f.hz * 3);
     cam.pos.lerp(_cp, 1 - Math.exp(-dt * 2.5)); cam.look.lerp(_t.set(_cl.x + f.hx * 2, 0.9, _cl.z + f.hz * 2), 1 - Math.exp(-dt * 4));
   } else if (cam.mode === 'race') {
-    // Race shot: a fixed camera on the infield edge, panning as the leaders come past.
-    cam.look.lerp(_t.set(_cl.x - f.hx * 9, 0.8, _cl.z - f.hz * 9), 1 - Math.exp(-dt * 5));
+    // Race shot: a fixed camera at the trackside, panning as the leaders come past.
+    { const lag = cam.raceLag ?? 9; cam.look.lerp(_t.set(_cl.x - f.hx * lag, 0.8, _cl.z - f.hz * lag), 1 - Math.exp(-dt * (cam.racePan ?? 5))); }
   } else if (cam.mode === 'exch') {
     // Exchange clip: a fixed camera on the apron just past the pit, panning with the bike.
     if (game.exClip) cam.pos.copy(game.exClip.cam);
@@ -2848,7 +2990,9 @@ const TILT_DEAD = 0.04, TILT_FULL = 0.3;
 let tiltOn = false, tiltRaw = null, tiltNeutral = null, tiltListening = false;
 const tiltSupported = () => typeof window.DeviceOrientationEvent !== 'undefined' && matchMedia('(pointer: coarse)').matches;
 function screenRight() {
-  const a = (screen.orientation && screen.orientation.angle) ?? window.orientation ?? 0;
+  // window.orientation is the long-standing value on iOS (Chrome derives it from screen.orientation.angle,
+  // so the two agree there); fall back to screen.orientation where it's gone (Firefox).
+  const a = typeof window.orientation === 'number' ? window.orientation : (screen.orientation && screen.orientation.angle) || 0;
   const ang = ((a % 360) + 360) % 360;
   if (ang === 90) return [0, -1, 0]; if (ang === 270) return [0, 1, 0]; if (ang === 180) return [-1, 0, 0];
   return [1, 0, 0];
@@ -2858,13 +3002,24 @@ function onOrientation(e) {
   const b = (e.beta * Math.PI) / 180, g = (e.gamma * Math.PI) / 180;
   const up = [-Math.sin(g) * Math.cos(b), Math.sin(b), Math.cos(g) * Math.cos(b)], r = screenRight();
   tiltRaw = -(up[0] * r[0] + up[1] * r[1] + up[2] * r[2]);
+  tiltSeen = true;
   if (tiltNeutral === null) tiltNeutral = tiltRaw;
 }
-async function setTilt(on) {
+let tiltSeen = false, tiltCheck = 0;
+const tiltNeedsAsk = () => typeof window.DeviceOrientationEvent?.requestPermission === 'function';   // iOS 13+
+async function setTilt(on, quiet = false) {
   if (on) {
-    try { const D = window.DeviceOrientationEvent; if (D && typeof D.requestPermission === 'function' && (await D.requestPermission()) !== 'granted') return; } catch { return; }
+    if (!window.isSecureContext) { if (!quiet) flash('TILT NEEDS HTTPS', 'Open the game from an https:// link'); return; }
+    // iOS only shows the motion prompt from a tap (click), and only once per page load.
+    if (tiltNeedsAsk()) {
+      let res = 'denied';
+      try { res = await DeviceOrientationEvent.requestPermission(); } catch {}
+      if (res !== 'granted') { if (!quiet) flash('TILT BLOCKED', 'Allow Motion &amp; Orientation access for this site, then reload'); return; }
+    }
     if (!tiltListening) { addEventListener('deviceorientation', onOrientation); tiltListening = true; }
-    tiltNeutral = null;
+    tiltNeutral = null;   // the way you hold the phone now is straight ahead
+    clearTimeout(tiltCheck);
+    tiltCheck = setTimeout(() => { if (tiltOn && !tiltSeen) { setTilt(false); if (!quiet) flash('NO TILT SENSOR', 'This device isn\'t sending motion data'); } }, 1500);
   }
   tiltOn = on;
   try { localStorage.setItem('l5.tilt', on ? '1' : '0'); } catch {}
@@ -2875,8 +3030,16 @@ function tiltSteer() {
   const d = tiltRaw - tiltNeutral, m = Math.abs(d);
   return m < TILT_DEAD ? 0 : Math.sign(d) * Math.min(1, (m - TILT_DEAD) / (TILT_FULL - TILT_DEAD));
 }
-if (tiltSupported()) $('tiltBtn').classList.remove('hidden');
-$('tiltBtn').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); setTilt(!tiltOn); });
+if (tiltSupported()) {
+  $('tiltBtn').classList.remove('hidden');
+  // Android needs no prompt, so bring tilt back on if it was on last time. iOS has to ask again on a tap.
+  let was = false; try { was = localStorage.getItem('l5.tilt') === '1'; } catch {}
+  if (was && !tiltNeedsAsk()) setTilt(true, true);
+}
+// Toggle on click, not pointerdown: a touch pointerdown isn't a user gesture to Safari, so the iOS
+// permission prompt was refused silently and tilt never turned on.
+$('tiltBtn').addEventListener('pointerdown', (e) => e.stopPropagation());
+$('tiltBtn').addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); setTilt(!tiltOn); });
 function readSteer() {
   const k = (input.keyR ? 1 : 0) - (input.keyL ? 1 : 0);
   if (k) return k;
@@ -3429,7 +3592,7 @@ function startRace() {
   if (game.sprintLaps) { $('hud').classList.add('cine', 'sprintIn'); $('cineBars').classList.add('on'); }   // a cutscene until you're on the bike
   { const f = tp(player.d, player.u); for (let i = 0; i < NSTREAK; i++) seedStreak(i, f.x, f.z, true); }
   game.paceMsg = false; sfx.cheer(3);
-  flash('"RIDERS, MOUNT YOUR SCHWINN BICYCLES!"', 'The call that has started every Little 500 since 1951', 3.8);
+  flash('"RIDERS, MOUNT YOUR SCHWINN BICYCLES!"', 'The call that has started every Little 500 since 1951', 3.6);
 }
 
 function cutToTurn4() {
@@ -3446,15 +3609,15 @@ function paceStep(dt) {
     r.power = 140; r.sprint = false;
   }
   const leadD = pace.d - 10;
-  if (!game.paceMsg && game.t > 3.9 && !game.sprintLaps) {
+  if (!game.paceMsg && game.t > 3.6) {   // after the call, the PACE LAP card gets its seven seconds
     game.paceMsg = true;
-    flash('PACE LAP', `${TEAMS[game.teamIdx].name} starts P3, outside of row 1 · qualified ${fmtQ(game.quals[2])} · ${game.totalLaps} laps`, 4);
+    flash('PACE LAP', `${TEAMS[game.teamIdx].name} starts P3, outside of row 1 · qualified ${fmtQ(game.quals[2])} · ${game.sprintLaps ? `the last ${game.sprintLaps} laps` : `${game.totalLaps} laps`}`, 7);
   }
-  if (!game.cutDone && game.sprintLaps && game.t > 4) {
-    // Sprint intro: a few seconds of the pace lap, then cut to the pack coming to the line for the green.
+  if (!game.cutDone && game.sprintLaps && game.t > 10.6) {   // after the call and the PACE LAP card have had their time
+    // Sprint intro: the call and seven seconds of the pace lap, then cut to the pack coming to the line for the green.
     const k = S + LINE - 30 - leadD; pace.d += k; for (const r of riders) { r.d += k; r.u = r.gridU; }
     game.cutDone = true;
-    const c = tp(S + LINE + 24, -2.6), f = tp(S + LINE - 36, 4); cam.mode = 'race'; cam.pos.set(c.x, 2.1, c.z); cam.look.set(f.x, 0.8, f.z);
+    const c = tp(S + LINE + 24, -2.6), f = tp(S + LINE - 36, 4); cam.mode = 'race'; cam.raceLag = 9; cam.racePan = 5; cam.pos.set(c.x, 2.1, c.z); cam.look.set(f.x, 0.8, f.z);
     cutFlash(); flash('GREEN FLAG NEXT', 'Lap 1 of 200', 2.4);
   }
   if (!game.cutDone) {
@@ -3516,8 +3679,9 @@ function startSprint() {
   game.control = false; input.steer = 0; input.braking = false; touches.clear(); acc = 0;
   const o = tp(pD + 13, W + 2.2);
   game.sprintIn = { rt: 0, shot: 0, pit: new THREE.Vector3(o.x, 1.9, o.z) };
-  // Shot 1: the race, from the infield edge up the track. The leaders come at the camera and sweep past.
-  { const c = tp(p.d + 36, -2.6), f = tp(p.d - 9, p.u); cam.mode = 'race'; cam.pos.set(c.x, 2.1, c.z); cam.look.set(f.x, 0.8, f.z); cam.shake = 0; }
+  // Shot 1: the race, from low by the outside wall looking up the track. Your rider comes at the camera and
+  // sweeps past, then the chase. (From the infield edge a corner marshal stands in the way in the turns.)
+  { const c = tp(p.d + 26, W - 0.7), f = tp(p.d - 2, p.u); cam.mode = 'race'; cam.raceLag = 2; cam.racePan = 9; cam.pos.set(c.x, 1.3, c.z); cam.look.set(f.x, 0.8, f.z); cam.shake = 0; }
   $('hud').classList.add('cine', 'sprintIn'); $('cineBars').classList.add('on');
   { const f = tp(p.d, p.u); for (let i = 0; i < NSTREAK; i++) seedStreak(i, f.x, f.z, true); }
   cutFlash();
@@ -4191,9 +4355,11 @@ function resize() { renderer.setSize(innerWidth, innerHeight, false); setFov(); 
 addEventListener('resize', resize); resize();
 setupWind('breezy');
 loop();
+// The stadium's first frame is drawn and the menu is filled in: fade the loading logo out to the menu.
+requestAnimationFrame(() => requestAnimationFrame(() => { const b = $('boot'); if (!b) return; b.classList.add('done'); setTimeout(() => b.remove(), 500); }));
 
 // Test hook (used by the headless check script; harmless in play)
-window.__l5 = { simStep, STEP, aiCrash, pull, get podium() { return podium; }, skipFinish, rideOn, music, TRACKS, ahead, finishRider, signalExchange, atPit, pitRel, Q, renderer, get pixelRatio() { return pixelRatio; }, cam, camera, exDist, EX, game, input, get order() { return order; }, get riders() { return riders; }, get player() { return player; }, wind, CFG, startRace, skipSprintIn, skipToLap, lapPos, raceLaps, pitLapPos, S, LINE,
+window.__l5 = { THREE, scene, buildRider, buildPerson, simStep, STEP, aiCrash, pull, get podium() { return podium; }, skipFinish, rideOn, music, TRACKS, ahead, finishRider, signalExchange, atPit, pitRel, Q, renderer, get pixelRatio() { return pixelRatio; }, cam, camera, exDist, EX, game, input, get order() { return order; }, get riders() { return riders; }, get player() { return player; }, wind, CFG, startRace, skipSprintIn, skipToLap, lapPos, raceLaps, pitLapPos, S, LINE,
   get cine() { return cine; }, get wreckZone() { return wreckZone; }, bump, startWreck,
   run(sec, fps = 60) { for (let i = 0; i < sec * fps; i++) stepFrame(1 / fps); },   // step frames by hand (headless checks)
   forceWreck() { const o = nearestAhead(player, 40)?.o || riders.find((r) => r !== player && r.active); startWreck(player, o); } };

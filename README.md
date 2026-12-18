@@ -8,7 +8,7 @@ A browser bike-race sim of the men's Little 500 at Bill Armstrong Stadium. It is
 
 | | Phone | Desktop |
 |---|---|---|
-| Steer | Hold or tap the **left / right side** of the screen, **slide** your finger left and right, or turn on **TILT** and tip the phone | ← → or A / D |
+| Steer | Hold or tap the **left / right side** of the screen, **slide** your finger left and right, or turn on **TILT** (allow motion access when the phone asks) and tip the phone | ← → or A / D |
 | Sprint on / off | Tap **SPRINT** (it's a toggle) | Space |
 | Brake (coaster-brake skid) | Hold **BRAKE**, the button above SPRINT. It works any time and pulses as you come into your pit | Hold ↓ or S |
 | Signal for an exchange | Tap **SIGNAL**. It shows above BRAKE as you ride past your pit | E |
