@@ -1589,6 +1589,263 @@ function buildPits() {
   }
 }
 
+// ---------- Race-day infield ----------
+// What fills the infield on race day: the mechanics' tent with bikes up on work stands, timing and
+// scoring by the line, the medical tent and its ambulance, TV camera towers, the winners' podium,
+// water tents, carts, photographers and corner marshals. Everything static is merged into one
+// vertex-coloured mesh, the lettering shares one texture and the people are three instanced meshes,
+// so the whole infield costs a handful of draw calls.
+// Placed in track coordinates (s along, u out from the inside edge, so u < 0 is infield). Two lanes
+// stay empty: the pace car's way off the track (it cuts in through Turn 3, then runs u = -16 round
+// Turn 4 and up the front straight) and the intro camera on the back straight (u = -8, looking out).
+{
+  let sink = [];
+  const folk = [], sq = { pos: [], uv: [] };
+  const _c = new THREE.Color(), _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _d = new THREE.Vector3();
+  const CRIMSON = '#8f0a0a', CREAM = '#f3eee0', WHITE = '#f4f2ea', ALU = '#c9ccd0', DARK = '#1b1c20';
+  const OFFICIAL = ['#f4f2ea', '#f4f2ea', '#9b1010', '#b61d1d'], MECH = ['#2f4d8a', '#3a66a8', '#6b7078'], MEDIC = ['#1d3557', '#f4f2ea'], PRESS = ['#2a6bb0', '#3d4a3f', '#55595e', '#c9b796'];
+  const pick = (a) => a[(Math.random() * a.length) | 0];
+  const tint = (g, hex) => { _c.set(hex); return flat(g, _c.r, _c.g, _c.b); };
+  // A frame at track coordinates: local x runs along the track, local +z faces it from the infield.
+  const I = { m: new THREE.Matrix4(), yaw: 0 };
+  const at = (s, u, turn = 0) => { const o = tp(s, u), yaw = Math.atan2(-o.hz, o.hx) + turn; return { m: new THREE.Matrix4().makeRotationY(yaw).setPosition(o.x, 0, o.z), yaw }; };
+  const put = (F, g, hex) => { if (hex) tint(g, hex); sink.push(g.applyMatrix4(F.m)); };
+  const box = (F, hex, w, h, d, x, y, z) => { const g = new THREE.BoxGeometry(w, h, d); g.translate(x, y, z); put(F, g, hex); };
+  const cyl = (F, hex, r, h, x, y, z, seg = 6, rTop = r) => { const g = new THREE.CylinderGeometry(rTop, r, h, seg); g.translate(x, y, z); put(F, g, hex); };
+  const rod = (F, hex, a, b, r = 0.025) => {
+    _d.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]); const len = _d.length();
+    const g = new THREE.CylinderGeometry(r, r, len, 5); g.applyQuaternion(_q.setFromUnitVectors(UPV, _d.normalize()));
+    g.translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); put(F, g, hex);
+  };
+  const hoop = (F, hex, R, r, x, y, z, flatOn = false, ry = 0) => { const g = new THREE.TorusGeometry(R, r, 5, 18); if (flatOn) g.rotateX(Math.PI / 2); if (ry) g.rotateY(ry); g.translate(x, y, z); put(F, g, hex); };
+  const tyre = (F, x, y, z, axisZ = true) => { const g = new THREE.CylinderGeometry(y, y, 0.2, 10); if (axisZ) g.rotateX(Math.PI / 2); else g.rotateZ(Math.PI / 2); g.translate(x, y, z); put(F, g, '#17181a'); };
+  const person = (F, x, z, yaw, shirt, y = 0) => { _v.set(x, y, z).applyMatrix4(F.m); folk.push({ x: _v.x, y: _v.y, z: _v.z, yaw: F.yaw + yaw, shirt }); };
+  const people = (F, n, x0, x1, z0, z1, shirts, yaw = null) => { for (let i = Math.max(1, Math.round(n * Q.crowd)); i > 0; i--) person(F, rand(x0, x1), rand(z0, z1), yaw == null ? rand(0, 6.28) : yaw + rand(-0.5, 0.5), pick(shirts)); };
+  const flagAt = (F, x, z, color) => { _v.set(x, 0, z).applyMatrix4(F.m); makeFlag(_v.x, 5.2, _v.z, 1.7, 1.05, color); };
+
+  // Lettering: one row of the atlas per label, 16:1.
+  const LABELS = [['LITTLE 500 MECHANICS', '#141414', CREAM], ['TIMING & SCORING', CRIMSON, CREAM], ['MEDICAL', '#f7f6f1', '#c01818'], ['MEDIA', '#1d3557', '#ffffff'], ['IU STUDENT FOUNDATION', CRIMSON, CREAM], ['RIDERS COUNCIL', CREAM, CRIMSON], ['WATER', '#1f6fb5', '#ffffff']];
+  const atlas = canvasTex(1024, 64 * LABELS.length, (x, w) => LABELS.forEach(([txt, bg, fg], i) => {
+    const y = i * 64; x.fillStyle = bg; x.fillRect(0, y, w, 64);
+    x.fillStyle = fg; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '800 46px "Helvetica Neue", Arial, sans-serif'; x.fillText(txt, w / 2, y + 35, w - 180);
+    if (txt === 'MEDICAL') for (const cx of [90, w - 90]) { x.fillRect(cx - 22, y + 24, 44, 16); x.fillRect(cx - 8, y + 10, 16, 44); }
+    x.fillStyle = 'rgba(0,0,0,.25)'; x.fillRect(0, y + 62, w, 2);
+  }));
+  // A lettered panel facing local +z (face = 1) or -z (face = -1), centred at (x, y, z).
+  const sign = (F, row, w, x, y, z, face = 1) => {
+    const h = w / 16, xl = x - (face * w) / 2, xr = x + (face * w) / 2, v1 = 1 - row / LABELS.length, v0 = v1 - 1 / LABELS.length;
+    const P = [[xl, y - h / 2], [xr, y - h / 2], [xr, y + h / 2], [xl, y + h / 2]].map(([px, py]) => new THREE.Vector3(px, py, z).applyMatrix4(F.m));
+    const UV = [[0, v0], [1, v0], [1, v1], [0, v1]];
+    for (const k of [0, 1, 2, 0, 2, 3]) { sq.pos.push(P[k].x, P[k].y, P[k].z); sq.uv.push(...UV[k]); }
+  };
+
+  // A frame tent: pyramid roof, valance, legs, an optional back wall and its name on both sides.
+  const tent = (F, w, d, hex, { eave = 2.4, peak = 1.1, back = false, label = -1 } = {}) => {
+    const r = CANOPY.toNonIndexed(); r.scale(w + 0.3, peak, d + 0.3); r.translate(0, eave, 0); r.computeVertexNormals(); put(F, r, hex);
+    box(F, hex, w, 0.3, d, 0, eave - 0.15, 0);
+    const xs = w > 5 ? [-(w / 2 - 0.06), 0, w / 2 - 0.06] : [-(w / 2 - 0.06), w / 2 - 0.06];
+    for (const x of xs) for (const sz of [-1, 1]) cyl(F, ALU, 0.03, eave - 0.3, x, (eave - 0.3) / 2, sz * (d / 2 - 0.06));
+    if (back) box(F, '#eeece4', w - 0.1, eave - 0.3, 0.04, 0, (eave - 0.3) / 2, -d / 2 + 0.05);
+    if (label >= 0) { const sw = Math.min(w - 0.3, 4.6); sign(F, label, sw, 0, eave - 0.15, d / 2 + 0.012, 1); sign(F, label, sw, 0, eave - 0.15, -d / 2 - 0.012, -1); }
+  };
+  const table = (F, hex, w, d, x, z, h = 0.76, skirt = null) => {
+    box(F, hex, w, 0.05, d, x, h, z);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) cyl(F, ALU, 0.02, h, x + sx * (w / 2 - 0.08), h / 2, z + sz * (d / 2 - 0.08), 5);
+    if (skirt) box(F, skirt, w, h - 0.06, 0.03, x, (h - 0.06) / 2 + 0.03, z + d / 2);
+  };
+  const jug = (F, x, y, z) => { cyl(F, '#e8751a', 0.17, 0.44, x, y + 0.22, z, 10); cyl(F, '#f4f2ea', 0.175, 0.05, x, y + 0.46, z, 10); };
+
+  // The spec bike, simplified to hoops and tubes, built once and stamped wherever a spare is needed.
+  const bikeGeo = (() => {
+    const keep = sink; sink = [];
+    for (const x of [-0.5, 0.5]) { hoop(I, '#1b1b1b', 0.337, 0.02, x, 0.34, 0); hoop(I, '#cfd3d8', 0.305, 0.011, x, 0.34, 0); }
+    const RA = [-0.5, 0.34, 0], FA = [0.5, 0.34, 0], BB = [-0.07, 0.28, 0], ST = [-0.2, 0.84, 0], HT = [0.39, 0.83, 0], HB = [0.43, 0.68, 0], F = '#16171a';
+    rod(I, F, BB, ST, 0.017); rod(I, F, ST, HT, 0.016); rod(I, F, BB, HB, 0.018); rod(I, F, HB, HT, 0.02);
+    rod(I, F, BB, RA, 0.012); rod(I, F, [-0.215, 0.8, 0], RA, 0.011); rod(I, F, HB, FA, 0.013);
+    rod(I, '#cfd3d8', ST, [-0.235, 0.92, 0], 0.012); box(I, '#151515', 0.26, 0.04, 0.12, -0.22, 0.94, 0);
+    rod(I, '#cfd3d8', HT, [0.45, 0.875, 0], 0.014); rod(I, '#0e0e0e', [0.45, 0.875, -0.2], [0.45, 0.875, 0.2], 0.013);
+    for (const z of [-0.2, 0.2]) { rod(I, '#0e0e0e', [0.45, 0.875, z], [0.58, 0.84, z], 0.013); rod(I, '#0e0e0e', [0.58, 0.84, z], [0.5, 0.735, z], 0.013); }
+    rod(I, '#cfd3d8', [-0.07, 0.28, 0.07], [0.07, 0.17, 0.07], 0.012);
+    const g = mergeGeos(sink); sink = keep; return g;
+  })();
+  const bike = (F, x, y, z, ry = 0) => { const g = bikeGeo.clone(); if (ry) g.rotateY(ry); g.translate(x, y, z); put(F, g); };
+  // Repair stand: a tripod and a post with the bike clamped by its seatpost, wheels off the ground.
+  const workStand = (F, x, z) => {
+    for (let i = 0; i < 3; i++) { const a = i * 2.094 + 0.5; rod(F, '#2a2d33', [x, 0.5, z], [x + Math.cos(a) * 0.5, 0.02, z + Math.sin(a) * 0.5], 0.02); }
+    rod(F, '#2a2d33', [x, 0.4, z], [x, 1.52, z], 0.028); rod(F, '#b61d1d', [x, 1.5, z], [x, 1.5, z + 0.34], 0.03);
+    bike(F, x + 0.22, 0.6, z + 0.34);
+  };
+  // Spare bikes hung by the saddle on a rail.
+  const bikeRack = (F, n = 6) => {
+    const hw = n * 0.3 + 0.2;
+    rod(F, ALU, [-hw, 0.9, 0], [hw, 0.9, 0], 0.025);
+    for (const sx of [-hw, hw]) for (const sz of [-0.5, 0.5]) rod(F, ALU, [sx, 0.9, 0], [sx, 0, sz], 0.022);
+    for (let i = 0; i < n; i++) bike(F, -hw + 0.5 + i * 0.6, 0.02, 0.22, Math.PI / 2);
+  };
+  const cart = (F, hex) => {
+    box(F, hex, 2.3, 0.45, 1.15, 0, 0.55, 0); box(F, hex, 0.5, 0.4, 1.1, 0.85, 0.97, 0);
+    box(F, '#222326', 0.5, 0.12, 1.0, -0.05, 0.84, 0); box(F, '#222326', 0.1, 0.45, 1.0, -0.33, 1.1, 0);
+    box(F, WHITE, 1.9, 0.06, 1.2, 0.05, 1.88, 0);
+    for (const sx of [-0.8, 0.9]) for (const sz of [-0.55, 0.55]) { cyl(F, '#2a2d33', 0.02, 1.1, sx, 1.32, sz, 5); tyre(F, sx * 0.95, 0.22, sz); }
+  };
+  const ambulance = (F) => {
+    box(F, '#f7f6f1', 3.5, 2.1, 2.15, -0.95, 1.55, 0); box(F, '#f7f6f1', 1.5, 1.45, 2.0, 1.5, 1.22, 0); box(F, '#f7f6f1', 1.0, 0.8, 1.95, 2.7, 0.9, 0);
+    box(F, '#1e2a36', 0.05, 0.6, 1.7, 2.26, 1.55, 0); for (const sz of [-1, 1]) box(F, '#1e2a36', 0.9, 0.5, 0.04, 1.6, 1.55, sz * 1.0);
+    box(F, '#e2572b', 3.52, 0.24, 2.17, -0.95, 1.05, 0); box(F, '#e2572b', 2.52, 0.16, 2.02, 1.95, 1.0, 0);
+    for (const sz of [-1.08, 1.08]) { box(F, '#c01818', 0.62, 0.18, 0.02, -0.95, 1.95, sz); box(F, '#c01818', 0.18, 0.62, 0.02, -0.95, 1.95, sz); }
+    box(F, '#c01818', 0.3, 0.14, 1.4, 1.1, 2.03, 0); box(F, '#55595e', 0.2, 0.25, 2.0, 3.25, 0.55, 0);
+    for (const sx of [-1.7, 2.1]) for (const sz of [-0.95, 0.95]) tyre(F, sx, 0.4, sz);
+  };
+  // Scaffold tower with a TV camera and its operator on the deck.
+  const tower = (F, h = 3.6) => {
+    const top = h + 1.05, C = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+    C.forEach(([x, z], i) => {
+      const [nx, nz] = C[(i + 1) % 4];
+      rod(F, ALU, [x, 0, z], [x, top, z], 0.035);
+      for (const y of [h / 2, h - 0.06, top]) rod(F, ALU, [x, y, z], [nx, y, nz], 0.028);
+      rod(F, ALU, [x, 0.05, z], [nx, h / 2, nz], 0.02); rod(F, ALU, [nx, h / 2, nz], [x, h - 0.06, z], 0.02);
+    });
+    box(F, '#b79a6a', 2.1, 0.08, 2.1, 0, h, 0);
+    box(F, CRIMSON, 2.06, 0.85, 0.04, 0, h + 0.5, 1.0); for (const sx of [-1, 1]) box(F, CRIMSON, 0.04, 0.85, 2.06, sx, h + 0.5, 0);
+    for (let i = 0; i < 3; i++) { const a = i * 2.094 + 1.57; rod(F, DARK, [0, h + 1.35, 0.55], [Math.cos(a) * 0.35, h + 0.04, 0.55 + Math.sin(a) * 0.35], 0.018); }
+    box(F, '#1a1a1c', 0.3, 0.3, 0.5, 0, h + 1.5, 0.6);
+    const lens = new THREE.CylinderGeometry(0.09, 0.11, 0.36, 8); lens.rotateX(Math.PI / 2); lens.translate(0, h + 1.5, 1.0); put(F, lens, '#0c0c0d');
+    person(F, 0, 0.05, 0, DARK, h + 0.04);
+  };
+  const speaker = (F, x, z) => {
+    cyl(F, DARK, 0.025, 1.9, x, 0.95, z, 5);
+    for (let i = 0; i < 3; i++) { const a = i * 2.094; rod(F, DARK, [x, 0.7, z], [x + Math.cos(a) * 0.5, 0.02, z + Math.sin(a) * 0.5], 0.015); }
+    box(F, '#141414', 0.5, 0.8, 0.42, x, 2.25, z); box(F, '#2e3035', 0.4, 0.4, 0.02, x, 2.15, z + 0.22);
+  };
+
+  // --- Front straight: the busy side, in front of the main grandstand ---
+  { // Mechanics' tent: three bikes up on stands, a bench, spare wheels, and a rack of spare bikes beside it
+    const F = at(19, -8.6);
+    tent(F, 9, 5, WHITE, { eave: 2.6, peak: 1.3, back: true, label: 0 });
+    for (const x of [-2.9, 0, 2.9]) { workStand(F, x, 0.6); person(F, x + 0.25, 0.05, rand(-0.3, 0.3), pick(MECH)); }
+    table(F, '#8a8d90', 3.2, 0.7, -2.3, -1.9, 0.9); box(F, '#b61d1d', 0.6, 0.3, 0.32, -3.2, 1.08, -1.9); box(F, '#2a2d33', 0.5, 0.22, 0.3, -1.6, 1.04, -1.9);
+    person(F, -2.4, -1.25, Math.PI, pick(MECH));
+    for (let i = 0; i < 5; i++) { hoop(F, '#1b1b1b', 0.337, 0.02, 1.2 + i * 0.55, 0.36, -2.25 + (i % 2) * 0.07); hoop(F, '#cfd3d8', 0.305, 0.011, 1.2 + i * 0.55, 0.36, -2.25 + (i % 2) * 0.07); }
+    for (let i = 0; i < 4; i++) hoop(F, '#1b1b1b', 0.33, 0.03, 3.9, 0.04 + i * 0.06, 1.7, true);
+    cyl(F, '#b61d1d', 0.025, 0.62, -4.0, 0.31, 1.6, 6); box(F, DARK, 0.3, 0.03, 0.1, -4.0, 0.02, 1.6);
+    flagAt(F, -5.3, 2.3, CRIMSON);
+    bikeRack(at(10.3, -8.2));
+    people(at(10.3, -6.6), 2, -1.5, 1.5, -0.3, 0.3, MECH, Math.PI);
+  }
+  { // Timing and scoring, just before the line
+    const F = at(37, -7.4);
+    tent(F, 7, 4, WHITE, { label: 1 });
+    table(F, CREAM, 5.8, 0.8, 0, 1.2, 0.76, CRIMSON);
+    for (let x = -2.4; x <= 2.4; x += 1.2) { box(F, '#2b2d31', 0.34, 0.02, 0.24, x, 0.8, 1.2); box(F, '#2b2d31', 0.34, 0.22, 0.02, x, 0.91, 1.07); person(F, x + rand(-0.15, 0.15), 0.45, rand(-0.2, 0.2), pick(OFFICIAL)); }
+    cyl(F, ALU, 0.03, 2.2, 4.3, 1.1, 1.9, 6); box(F, '#141414', 1.0, 0.65, 0.06, 4.3, 2.1, 1.9);
+    speaker(F, -4.6, 3.3); flagAt(F, 4.9, -1.6, CREAM);
+    people(at(46.2, -6.4), 4, -2.2, 2.2, -0.8, 0.8, OFFICIAL, 0);    // officials behind the starter's stand
+  }
+  tower(at(53.5, -6.6));
+  speaker(at(60, -4.3), 0, 0);
+  { // Winners' podium with its backdrop and the trophy table
+    const F = at(66.5, -9.4);
+    for (const [x, h] of [[0, 0.9], [-1.5, 0.6], [1.5, 0.4]]) { box(F, WHITE, 1.5, h, 1.2, x, h / 2, 0); box(F, CRIMSON, 1.42, h - 0.12, 0.02, x, h / 2 - 0.02, 0.61); }
+    box(F, CREAM, 7, 2.8, 0.05, 0, 1.9, -1.42); for (const sx of [-3.55, 3.55]) cyl(F, ALU, 0.05, 3.4, sx, 1.7, -1.42, 6);
+    const bt = canvasTex(1024, 512, (x, w, h) => {
+      x.fillStyle = CREAM; x.fillRect(0, 0, w, h); x.textAlign = 'center'; x.textBaseline = 'middle';
+      for (let j = 0; j < 4; j++) for (let i = -1; i < 4; i++) {
+        const cx = i * 290 + (j % 2 ? 205 : 60) + 80, cy = j * 128 + 64, alt = (i + j) % 2;
+        x.fillStyle = alt ? '#141414' : CRIMSON; x.font = alt ? '800 34px "Helvetica Neue", Arial, sans-serif' : 'italic 900 52px Georgia, "Times New Roman", serif';
+        x.fillText(alt ? 'IU STUDENT FOUNDATION' : 'Little 500', cx, cy, 250);
+      }
+      x.strokeStyle = CRIMSON; x.lineWidth = 14; x.strokeRect(7, 7, w - 14, h - 14);
+    });
+    const bp = new THREE.Mesh(new THREE.PlaneGeometry(7, 2.8), new THREE.MeshStandardMaterial({ map: bt, roughness: 0.8 }));
+    bp.geometry.translate(0, 1.9, -1.39); bp.geometry.applyMatrix4(F.m); bp.receiveShadow = true; scene.add(bp);
+    table(F, WHITE, 1.2, 0.7, 3.4, 0.2, 0.76, CRIMSON);
+    cyl(F, '#3a2a1c', 0.2, 0.22, 3.4, 0.9, 0.2, 10); cyl(F, '#d9b441', 0.06, 0.2, 3.4, 1.11, 0.2, 8); cyl(F, '#d9b441', 0.07, 0.42, 3.4, 1.42, 0.2, 10, 0.19);
+    flagAt(F, -4.4, -1.2, CRIMSON); flagAt(F, 4.6, -1.2, CRIMSON);
+    people(F, 3, 2.4, 4.6, 0.9, 1.6, OFFICIAL, 0);
+  }
+  { // Water for the riders
+    const F = at(79, -8);
+    tent(F, 3, 3, CRIMSON, { label: 6 }); table(F, WHITE, 2.2, 0.7, 0, 0.9, 0.76, WHITE);
+    jug(F, -0.6, 0.79, 0.9); jug(F, 0.5, 0.79, 0.9); box(F, '#d9dde2', 0.7, 0.42, 0.42, 0.9, 0.23, -0.6);
+    people(F, 3, -1.2, 1.2, -0.3, 0.3, SHIRTS, 0);
+  }
+  cart(at(29, -12.2, 0.25), '#2f6b3a');
+  for (const s of [40.5, 43, 49.5, 51, 57.5, 72, 74]) person(at(s, -3.1 - rand(0, 0.5)), 0, 0, rand(-0.7, 0.7), pick(PRESS));   // photographers on the inside
+
+  // --- Turns 1 and 2: medical, and the student foundation's row of tents ---
+  {
+    const F = at(T1 + 28, -10);
+    tent(F, 6, 4, WHITE, { back: true, label: 2 });
+    box(F, '#d8dde3', 1.9, 0.08, 0.65, -1.4, 0.55, -0.4); for (const sx of [-0.8, 0.8]) for (const sz of [-0.25, 0.25]) cyl(F, ALU, 0.02, 0.52, -1.4 + sx, 0.26, -0.4 + sz, 5);
+    table(F, WHITE, 1.6, 0.7, 1.7, -1.0); box(F, '#c01818', 0.45, 0.3, 0.3, 1.5, 0.94, -1.0);
+    people(F, 3, -2, 2.4, 0.4, 1.6, MEDIC);
+    ambulance(at(T1 + 40, -10.6));
+    cart(at(T1 + 49.5, -7, 0.2), WHITE);
+  }
+  [[60, CRIMSON, 4], [66.6, CREAM, 5], [73.2, WHITE, 6]].forEach(([ds, hex, label]) => {
+    const F = at(T1 + ds, -8.2);
+    tent(F, 3, 3, hex, { label }); table(F, WHITE, 2.2, 0.7, 0, 0.9, 0.76, label === 6 ? WHITE : CRIMSON);
+    if (label === 6) { jug(F, -0.6, 0.79, 0.9); jug(F, 0.5, 0.79, 0.9); }
+    people(F, 4, -1.6, 1.6, -0.6, 2.4, label === 6 ? SHIRTS : OFFICIAL);
+  });
+  flagAt(at(T1 + 56.5, -8.2), 0, 0, CREAM);
+  tower(at(T1 + 90, -6.2));
+
+  // --- Back straight: media and hospitality, set back behind the intro camera ---
+  {
+    const F = at(T2 + 28, -12.4);
+    tent(F, 6, 4, WHITE, { back: true, label: 3 });
+    table(F, '#8a8d90', 4, 0.7, 0, -0.6); for (const x of [-1.3, 0, 1.3]) { box(F, '#2b2d31', 0.34, 0.02, 0.24, x, 0.8, -0.6); box(F, '#2b2d31', 0.34, 0.22, 0.02, x, 0.91, -0.73); }
+    people(F, 4, -2.4, 2.4, 0.2, 1.4, PRESS);
+    tower(at(T2 + 40, -11.2));
+    [[49, CRIMSON, 4], [55.6, CREAM, 5]].forEach(([ds, hex, label]) => { const G = at(T2 + ds, -12); tent(G, 3, 3, hex, { label }); table(G, WHITE, 2.2, 0.7, 0, 0.9, 0.76, CRIMSON); people(G, 4, -1.6, 1.6, -0.6, 1.2, OFFICIAL); });
+    flagAt(at(T2 + 45.5, -12), 0, 0, CRIMSON);
+    cart(at(T2 + 63.5, -11.6, -0.2), '#2f6b3a');
+    bikeRack(at(T2 + 71, -11.4), 5);
+    people(at(T2 + 71, -10), 2, -1.4, 1.4, -0.3, 0.3, MECH, Math.PI);
+  }
+
+  // --- Turn 4: water and a cart, outside the pace car's lane ---
+  [[74, CRIMSON, 4], [80.6, WHITE, 6]].forEach(([ds, hex, label]) => {
+    const F = at(T3 + ds, -7.6);
+    tent(F, 3, 3, hex, { label }); table(F, WHITE, 2.2, 0.7, 0, 0.9, 0.76, label === 6 ? WHITE : CRIMSON);
+    if (label === 6) { jug(F, -0.6, 0.79, 0.9); jug(F, 0.5, 0.79, 0.9); }
+    people(F, 3, -1.5, 1.5, -0.5, 0.4, label === 6 ? SHIRTS : OFFICIAL);
+  });
+  cart(at(T3 + 92, -8, 0.15), WHITE);
+  // Corner marshals in yellow on the inside of every turn (none where the pace car crosses in Turn 3)
+  for (const s of [T1 + 18, T1 + 57.3, T1 + 100, T3 + 66, T3 + 101]) person(at(s, -2.9), 0, 0, rand(-0.3, 0.3), '#f2d21f');
+
+  const props = new THREE.Mesh(mergeGeos(sink), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82 }));
+  props.castShadow = props.receiveShadow = true; scene.add(props);
+  const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(sq.pos, 3)); sg.setAttribute('uv', new THREE.Float32BufferAttribute(sq.uv, 2)); sg.computeVertexNormals();
+  scene.add(new THREE.Mesh(sg, new THREE.MeshStandardMaterial({ map: atlas, roughness: 0.8 })));
+
+  // People on their feet: shirt and arms, trousers and shoes, head and hands, tinted per person.
+  const part = (g, x, y, z) => { g.translate(x, y, z); return g; };
+  const torso = new THREE.CylinderGeometry(0.2, 0.16, 0.58, 7, 1, true); torso.scale(1, 1, 0.62);
+  const sh = new THREE.SphereGeometry(0.2, 7, 4, 0, Math.PI * 2, 0, Math.PI / 2); sh.scale(1, 0.38, 0.62);
+  const arm = (sx) => { const g = new THREE.CylinderGeometry(0.05, 0.045, 0.56, 6); g.rotateZ(sx * 0.1); return part(g, sx * 0.25, 1.12, 0); };
+  const shirtGeo = flat(mergeGeos([part(torso, 0, 1.11, 0), part(sh, 0, 1.4, 0), arm(-1), arm(1)]), 1);
+  const leg = (sx) => flat(part(new THREE.BoxGeometry(0.14, 0.78, 0.16), sx * 0.09, 0.45, 0), 1);
+  const shoe = (sx) => flat(part(new THREE.BoxGeometry(0.13, 0.07, 0.26), sx * 0.09, 0.035, 0.04), 0.5);
+  const legsGeo = mergeGeos([leg(-1), leg(1), shoe(-1), shoe(1)]);
+  const head = paint(part(new THREE.SphereGeometry(0.105, 8, 6), 0, 1.585, 0), (x, y, z, o) => { o[0] = o[1] = o[2] = y > 1.64 || (z < -0.02 && y > 1.565) ? 0.22 : 1; });
+  const hand = (sx) => flat(part(new THREE.SphereGeometry(0.05, 6, 4), sx * 0.28, 0.82, 0), 1);
+  const headGeo = mergeGeos([head, hand(-1), hand(1)]);
+  const n = folk.length, PANTS = ['#2b3a55', '#3a3a3a', '#c8b48a', '#1c1c1f', '#4a5d7a'];
+  const shirts = new THREE.InstancedMesh(shirtGeo, crowdMat, n), legs = new THREE.InstancedMesh(legsGeo, crowdMat, n), heads = new THREE.InstancedMesh(headGeo, crowdMat, n);
+  const m = new THREE.Matrix4(), sc = new THREE.Vector3();
+  folk.forEach((p, i) => {
+    m.compose(_v.set(p.x, p.y, p.z), _q.setFromAxisAngle(UPV, p.yaw), sc.set(rand(0.95, 1.1), rand(0.94, 1.07), 1));
+    shirts.setMatrixAt(i, m); legs.setMatrixAt(i, m); heads.setMatrixAt(i, m);
+    shirts.setColorAt(i, _c.set(p.shirt).multiplyScalar(rand(0.85, 1)));
+    legs.setColorAt(i, _c.set(pick(PANTS)));
+    heads.setColorAt(i, _c.set(pick(SKINS)).multiplyScalar(rand(0.85, 1)));
+  });
+  shirts.castShadow = legs.castShadow = true; scene.add(shirts, legs, heads);
+}
+
 // Outgoing riders hopping off and running it out
 const walkers = [];
 function spawnWalker(r, vh) {
