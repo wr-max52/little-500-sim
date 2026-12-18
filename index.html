@@ -276,6 +276,8 @@ const CFG = {
   // Wheel magnet: how deep a draft grabs you, from how far back, the gap you're held at and how
   // much steering breaks the pull.
   magnetDraft: 0.08, magnetRange: 8, wheelGap: 0.5, magnetBreak: 0.25,
+  // Bots: the gap they hold behind another bot and behind you, and the room they leave beside you.
+  botGap: 0.6, botGapPlayer: 1.0, botRoom: 1.5, pullOff: 0.45,   // pullOff: metres you move right before the bot on your wheel comes through
   bikeLen: 1.8, width: 0.62, latSpeed: 3.0,
   turnMu: 0.55,
   handoffMax: 7.2, runDecel: 1.8, skidDecel: 3.6, penaltySec: 2, pitLen: 4.88, // a pit is 16 ft
@@ -511,9 +513,15 @@ function holdWheel(r) {
   }
   if (c < CFG.bikeLen - 0.05 && Math.abs(o.u - r.u) >= CFG.width) return;   // alongside them, not behind
   if (!r.sprint) r.targetU = clamp(center, 0.4, RACE_U_MAX);
-  // Sit a little off the wheel and match their speed: work out the push that closes to that gap,
-  // and give it no more power than that needs.
-  const vDes = o.v + clamp((c - CFG.bikeLen - CFG.wheelGap) * 1.2, -1.5, 2.5);
+  keepGap(r, o, CFG.wheelGap);
+  if (!r.sprint) r.onWheel = o;
+}
+
+// Sit `gap` metres off o's wheel and match their speed: work out the push that closes to that gap,
+// and give the rider no more power than that needs.
+function keepGap(r, o, gap) {
+  const c = o.d - r.d;
+  const vDes = o.v + clamp((c - CFG.bikeLen - gap) * 1.2, -1.5, 2.5);
   const aDes = (vDes - r.v) * 4;
   const Fres = CFG.Crr * CFG.mass * CFG.g - 0.5 * CFG.rho * CFG.CdA * Math.hypot(r.vaAlong, r.vaLat) * r.vaAlong * (1 - r.draft) * (1 - r.push);
   const need = (CFG.mass * aDes + Fres) * Math.max(r.v, 1.2);
@@ -521,7 +529,33 @@ function holdWheel(r) {
     r.power = Math.max(need, 0);
     if (need < 0) r.ease = Math.min(3, -need / (CFG.mass * Math.max(r.v, 1.2)));   // soft-pedal harder than coasting
   }
-  if (!r.sprint) r.onWheel = o;
+}
+
+// Bots hold wheels the same way: behind a rider in their lane they sit off the wheel instead of
+// leaning on it, and they leave a bit more behind the player.
+function aiHoldWheel(r) {
+  if (r.pileUp) return;
+  let best = null, bc = 1e9;
+  for (const o of riders) {
+    if (o === r || !o.active) continue;
+    const c = o.d - r.d;
+    if (c > CFG.bikeLen - 0.4 && c < CFG.magnetRange && c < bc && Math.abs(o.u - r.u) < CFG.width + 0.15) { bc = c; best = o; }
+  }
+  if (best) keepGap(r, best, best.isPlayer ? CFG.botGapPlayer : CFG.botGap);
+}
+
+// Bots riding alongside the player keep a clear lane between the bikes, and move over further
+// when the player steers their way, so pulling off a wheel doesn't put you into someone.
+function giveRoom(r) {
+  const P = player;
+  if (!P || !P.active || P.exchanged || r.pileUp || Math.abs(P.d - r.d) > CFG.bikeLen + 0.15) return;
+  const side = r.u >= P.u ? 1 : -1, room = CFG.botRoom + (P.uDot * side > 0.3 ? 1.6 : 0);   // far enough that they move at full speed
+  const cur = (r.targetU - P.u) * side;
+  if (cur < room) {
+    let tgt = P.u + side * room;
+    if (tgt < 0.6 || tgt > RACE_U_MAX) tgt = clamp(tgt, 0.6, RACE_U_MAX);
+    r.targetU = tgt;
+  }
 }
 
 // ---------- AI ----------
@@ -533,6 +567,7 @@ function nearestAhead(r, maxC = 30) {
 
 function aiControl(r, dt) {
   const A = r.ai, sl = lapPos(r.d);
+  r.ease = 0;
   if (r.armed && exchangeApproach(r, true)) return;
   // Got passed by the player on a sprint? Answer it: chase their wheel and empty the whole tank.
   const P = player;
@@ -543,14 +578,29 @@ function aiControl(r, dt) {
       if (P.isPlayer) flash(`${r.team.short} RESPONDS`, 'They\'re emptying the tank to chase you', 1.6);
     }
     A.pBehind = !isAhead;
+    // On the player's wheel when they swing off to the right? That's the elbow flick: stop
+    // following, hold the line and come through, with a jump if there's anything in the legs.
+    const cP = P.d - r.d, onP = cP > CFG.bikeLen - 0.2 && cP < CFG.bikeLen + 3;
+    if (onP && Math.abs(P.u - r.u) < CFG.width + 0.15) { A.onP = true; A.pOff = 0; }
+    else if (!onP) A.onP = false;
+    if (A.onP && !P.sprint && A.attack <= 0 && !A.chase) {
+      A.pOff = P.uDot > 0.5 ? (A.pOff || 0) + P.uDot * dt : Math.max(0, (A.pOff || 0) - dt);
+      if (A.pOff > CFG.pullOff) {
+        A.onP = false; A.pOff = 0; A.bridging = false; A.soft = false; A.lead = 0;
+        A.attack = rand(4, 7); r.targetU = clamp(Math.min(r.u, P.u - CFG.botRoom), 0.6, RACE_U_MAX);
+        r.sprint = !r.gassed && nrg(r) > 0.2;
+        flash(`${r.team.short} COMES THROUGH`, 'You swung off, they take the front', 1.6);
+      }
+    }
   }
   if (A.chase) {
     if (r.gassed || r.energy <= 0) A.chase = false;
     else {
       r.sprint = true;
       const c = P.d - r.d;   // tuck into the player's wake (it slides with the crosswind)
-      r.targetU = clamp(P.u + Math.max(Math.min(c, 2.4) - 0.6, 0) * P.shift + (c < 1.6 ? (r.u < P.u ? -0.8 : 0.8) : 0), 0.6, RACE_U_MAX);
+      r.targetU = clamp(P.u + Math.max(Math.min(c, 2.4) - 0.6, 0) * P.shift + (c < CFG.bikeLen + 0.15 ? (r.u < P.u ? -CFG.botRoom : CFG.botRoom) : 0), 0.6, RACE_U_MAX);
       r.power = A.sprintW; r.brake = 0;
+      giveRoom(r); r.demandW = r.power; aiHoldWheel(r);
       return;
     }
   }
@@ -592,6 +642,7 @@ function aiControl(r, dt) {
   r.power = r.sprint ? A.sprintW : A.soft ? A.tempo * 0.82 : A.tempo;
   if (r.exchanged && r.freshT > 0) { r.freshT -= dt; r.power *= 1.05; }
   r.brake = 0;
+  giveRoom(r); r.demandW = r.power; aiHoldWheel(r);
 }
 
 // ---------- Exchange ----------
@@ -2445,7 +2496,7 @@ function simStep(dt) {
       r.demandW = r.power;
       holdWheel(r);
       if (r.draft > 0.12) r.draftTime += dt; else r.windTime += dt;
-    } else { aiControl(r, dt); r.demandW = r.power; }
+    } else { r.demandW = null; aiControl(r, dt); if (r.demandW == null) r.demandW = r.power; }
     integrate(r, dt);
   }
   resolveCollisions();
