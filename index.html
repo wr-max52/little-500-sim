@@ -892,6 +892,14 @@ const EX = { signal: 430, burn: 270, swing: 110, coast: 55 };
 // The waiting rider stands on the inside of the pit lane and the bike comes in on their right, between
 // them and the wall. Within WAIT_HIT of them is a collision; EX_U is the line the bots ride in on.
 const WAIT_U = PIT_U + 0.45, WAIT_HIT = 0.5, EX_U = W - 0.8;
+// From the race tape: the fresh rider waits RUN.back m short of the box, crouched and looking back up
+// the track. About a second out they start running (RUN.a m/s², up to RUN.max m/s), still looking back,
+// timed to come up level with the saddle at the bike's own speed. The incoming rider steps off on the
+// wall side and the fresh rider takes the bars at a run: the bike changes hands once they're level.
+const RUN = { back: 1.5, a: 4.5, max: 8, level: 0.6, match: 0.7 };
+const waitingOf = (r) => pitCrew.find((c) => c.rider === r)?.waiting;
+// How far the fresh rider is ahead of the saddle (- behind), or null when they aren't out.
+function runnerGap(r) { const wt = waitingOf(r); return wt && wt.root.visible ? wrapD(wt.cur.s - r.d) - 0.3 : null; }
 // Exchange spot: the first pass of your pit after completing exLap laps.
 const pitD = (r) => LINE + (r.exLap + 1) * S + pitLapPos(r.pit);
 function exDist(r) { return pitD(r) - r.d; }
@@ -950,7 +958,11 @@ function checkExchange(r, now) {
     const off = r.u - WAIT_U;                              // + is to the right of the waiting rider
     if (Math.abs(off) < WAIT_HIT) doHandoff(r, now, off < 0 ? -1 : 1);   // rode into them: down you go, but the bike changes hands
     else if (off < 0) { if (r.isPlayer && !r._sideWarned) { r._sideWarned = true; flash('WRONG SIDE', 'Pass to the right of your rider, by the wall'); } }
-    else if (r.v <= CFG.handoffMax) doHandoff(r, now);
+    else if (r.v <= CFG.handoffMax) {   // the bike changes hands once the runner is level with the saddle
+      const g = runnerGap(r);
+      const wt = waitingOf(r);
+      if (g === null || (g < RUN.level && wt.v > r.v - RUN.match) || dist < -CFG.pitLen + 0.4) doHandoff(r, now);
+    }
     else if (r.isPlayer && !r._hotWarned) { r._hotWarned = true; flash('TOO HOT', 'Under 16 mph to hand off'); }
   }
 }
@@ -999,7 +1011,7 @@ function doHandoff(r, now, hit = 0) {
   r.targetU = 3; r.ai.lead = 0; r.ai.attack = 0; r.ai.bridging = false; r.ai.chase = false;
   r.set = newSet(r, posBefore);
   if (!hit) spawnWalker(r, vh);
-  const crew = pitCrew.find((c) => c.rider === r); if (crew?.waiting) crew.waiting.root.visible = false;
+  const wt = waitingOf(r); if (wt) wt.root.visible = false;
   r.model.setLook(r.exCount % 2);
   if (hit) {
     crashRider(r, hit);
@@ -1703,13 +1715,14 @@ function buildPerson(shirtMat, skin, { helmet = null, shorts = '#151515', sleeve
   };
   P.torso.userData.cap = 0.05;
   const H = new THREE.Vector3(), K = new THREE.Vector3(), A = new THREE.Vector3(), Sh = new THREE.Vector3(), E = new THREE.Vector3(), Hd = new THREE.Vector3();
-  function anim(mode, ph, amp = 1) {
-    const run = mode === 'run', cheer = mode === 'cheer';   // cheer: arms in the air, bouncing on the spot
+  // look: head turned (rad, + to the left). ready: crouched, weight forward, set to run.
+  function anim(mode, ph, amp = 1, look = 0) {
+    const run = mode === 'run', cheer = mode === 'cheer', ready = mode === 'ready';   // cheer: arms in the air, bouncing on the spot
     const bob = run ? Math.abs(Math.sin(ph)) * 0.05 * amp : cheer ? Math.abs(Math.sin(ph)) * 0.04 * amp : 0;
-    H.set(0, 0.92 + bob, 0);
+    H.set(ready ? -0.04 : 0, ready ? 0.8 : 0.92 + bob, 0);
     for (let i = 0; i < 2; i++) {
       const side = i ? 1 : -1, p = ph + i * Math.PI;
-      const fx = run ? Math.sin(p) * 0.38 * amp : 0.02 * side;
+      const fx = run ? Math.sin(p) * 0.38 * amp : ready ? (i ? 0.16 : -0.14) : 0.02 * side;
       const fy = run ? 0.09 + Math.max(0, -Math.cos(p)) * 0.2 * amp : 0.08;
       ik(H.x, H.y, fx, fy, 0.44, 0.44, 1, K, A);
       const z = side * 0.1;
@@ -1718,13 +1731,13 @@ function buildPerson(shirtMat, skin, { helmet = null, shorts = '#151515', sleeve
       place(P.foot[i], _a.set(A.x - 0.03, A.y - 0.04, z), _b.set(A.x + 0.15, A.y - 0.05, z), 0.036, 0.046);
     }
     place(P.hips, _a.set(H.x, H.y, -0.07), _b.set(H.x, H.y, 0.07));
-    const lean = run ? 0.16 * amp : 0.02;
+    const lean = run ? 0.16 * amp : ready ? 0.2 : 0.02;
     Sh.set(H.x + lean, H.y + 0.52, 0);
     place(P.torso, _a.set(H.x, H.y, 0), _b.copy(Sh), 0.108, 0.176);
     place(P.yoke, _a.set(Sh.x, Sh.y - 0.025, -0.15), _b.set(Sh.x, Sh.y - 0.025, 0.15));
     for (let i = 0; i < 2; i++) {
       const side = i ? 1 : -1, p = ph + i * Math.PI + Math.PI;
-      const hx = Sh.x + (run ? Math.sin(p) * 0.28 * amp : cheer ? 0.07 + Math.sin(p) * 0.07 : 0.03), hy = cheer ? Sh.y + 0.5 + Math.sin(ph * 2 + i) * 0.05 : Sh.y - (run ? 0.42 : 0.56);
+      const hx = Sh.x + (run ? Math.sin(p) * 0.28 * amp : cheer ? 0.07 + Math.sin(p) * 0.07 : ready ? 0.2 : 0.03), hy = cheer ? Sh.y + 0.5 + Math.sin(ph * 2 + i) * 0.05 : Sh.y - (run ? 0.42 : ready ? 0.46 : 0.56);
       ik(Sh.x, Sh.y, hx, hy, 0.3, 0.3, cheer ? 1 : -1, E, Hd);
       const z = side * 0.192;
       place(P.ua[i], _a.set(Sh.x, Sh.y - 0.035, z), _b.set(E.x, E.y, z));
@@ -1732,7 +1745,7 @@ function buildPerson(shirtMat, skin, { helmet = null, shorts = '#151515', sleeve
       P.hand[i].position.set(Hd.x, Hd.y - (cheer ? -0.02 : 0.02), z); P.hand[i].scale.set(0.03, 0.04, 0.02);
     }
     place(P.neck, _a.set(Sh.x + 0.01, Sh.y + 0.02, 0), _b.set(Sh.x + 0.035, Sh.y + 0.1, 0));
-    P.head.g.position.set(Sh.x + 0.045, Sh.y + 0.19, 0); P.head.g.rotation.z = run ? -0.08 * amp : cheer ? 0.12 : 0;
+    P.head.g.position.set(Sh.x + 0.045, Sh.y + 0.19, 0); P.head.g.rotation.z = run ? -0.08 * amp : cheer ? 0.12 : ready ? -0.15 : 0; P.head.g.rotation.y = look;
   }
   anim('stand', 0);
   return { root, anim };
@@ -2013,8 +2026,8 @@ function buildPits() {
       p.root.position.set(o.x, 0.02, o.z); p.root.rotation.y = Math.atan2(-o.hz, o.hx) - Math.PI / 2 + rand(-0.4, 0.4); group.add(p.root); crew.push(p);
     }
     const waiting = buildPerson(jerseyMat(team, r.num), SKINS[(Math.random() * SKINS.length) | 0], { helmet: '#f5f5f5', sleeve: team.color });
-    const o = tp(sc + 0.3, W + 0.6); waiting.root.position.set(o.x, 0.03, o.z); waiting.root.rotation.y = Math.atan2(-o.hz, o.hx); group.add(waiting.root);
-    waiting.cur = { s: sc + 0.3, u: W + 0.6 }; waiting.ph = 0;
+    const o = tp(sc - RUN.back, W + 0.6); waiting.root.position.set(o.x, 0.03, o.z); waiting.root.rotation.y = Math.atan2(-o.hz, o.hx); group.add(waiting.root);
+    waiting.cur = { s: sc - RUN.back, u: W + 0.6 }; waiting.ph = 0; waiting.v = 0;
     pitCrew.push({ group, crew, waiting, team, rider: r });
   }
 }
@@ -4192,20 +4205,38 @@ function render(dt) {
   for (const c of pitCrew) {
     const r = c.rider, wt = c.waiting;
     if (!wt) continue;
-    if (!wt.root.visible) {   // the next rider steps up to the line once the team's exchange is on
+    if (!wt.root.visible) {   // the next rider steps up once the team's exchange is on
       if (!(r.armed && exDist(r) < 260 && exDist(r) > 30)) continue;
-      wt.cur.s = pitS(r.pit) + 0.3; wt.cur.u = W + 0.6; wt.root.visible = true;
+      wt.cur.s = pitS(r.pit) - RUN.back; wt.cur.u = W + 0.6; wt.v = 0; wt.root.visible = true;
     }
-    let moving = false;
+    let vCmd = 0, ready = false, look = 0;
     if (r && r.armed) {
-      // Out to the inside of the pit lane, leaving the wall side open for the bike, then running as it arrives.
+      // Out to the inside of the pit lane, leaving the wall side open for the bike.
       const gap = exDist(r);
-      if (gap < 80 && gap > -6) { wt.cur.u = lerp(wt.cur.u, WAIT_U, 1 - Math.exp(-dt * 2)); }
-      else if (gap > 80) { wt.cur.s = pitS(r.pit) + 0.3; wt.cur.u = lerp(wt.cur.u, W + 0.6, 1 - Math.exp(-dt * 2)); }   // missed it: back to the wall for the next pass
-      if (gap < 1.5 && gap > -6) { wt.cur.s += Math.max(r.v * 0.75, 2) * dt; moving = true; }
+      if (gap > 80) {   // missed it (or not round yet): walk back to the spot for the next pass
+        wt.cur.u = lerp(wt.cur.u, W + 0.6, 1 - Math.exp(-dt * 2));
+        const back = wrapD(pitS(r.pit) - RUN.back - wt.cur.s); if (Math.abs(back) > 0.1) { wt.cur.s += Math.sign(back) * Math.min(Math.abs(back), 1.4 * dt); vCmd = -1; }
+      } else {
+        wt.cur.u = lerp(wt.cur.u, WAIT_U, 1 - Math.exp(-dt * 2));
+        // How far the runner is ahead of the bike. Run so the gap closes to nothing just as the runner
+        // gets up to the bike's speed: the closing speed is what a RUN.a stop from the gap would allow.
+        const g = wrapD(wt.cur.s - r.d) - 0.3;
+        // Planned on the speed the bike will have when it gets to them (it may still be skidding down),
+        // and on half their acceleration, so they're already moving when the plan says go.
+        const vb = g > 0 ? Math.min(r.v, r.isPlayer && !game.sprintIn ? CFG.handoffMax : r.ai.hv + 0.4) : r.v;
+        if (gap < 30 && g > -3) vCmd = Math.min(RUN.max, g > 0 ? Math.max(0, vb - Math.sqrt(RUN.a * g)) : r.v + Math.min(2, -g * 2));
+        ready = gap < 60;
+        look = gap < 60 ? clamp(g / 3, 0, 1) : 0;   // eyes on the bike until it's level
+        // Alongside: reach for the bars.
+        if (g < 1.5 && wt.v > 1) wt.cur.u = lerp(wt.cur.u, WAIT_U + 0.25, 1 - Math.exp(-dt * 6));
+      }
     }
-    const f = tp(wt.cur.s, wt.cur.u); wt.root.position.set(f.x, 0.03, f.z); wt.root.rotation.y = Math.atan2(-f.hz, f.hx);
-    wt.ph += dt * 7; wt.anim(moving ? 'run' : 'stand', wt.ph, 0.7);
+    if (vCmd >= 0) { wt.v += clamp(vCmd - wt.v, -RUN.a * 1.5 * dt, RUN.a * dt); wt.cur.s += wt.v * dt; }
+    const running = wt.v > 0.4 || vCmd < 0, still = ready && !running;
+    // Waiting: half turned toward the bike coming in on their right, over the shoulder.
+    const f = tp(wt.cur.s, wt.cur.u); wt.root.position.set(f.x, 0.03, f.z); wt.root.rotation.y = Math.atan2(-f.hz, f.hx) + (vCmd < 0 ? Math.PI : still ? 0.6 : 0);
+    wt.ph += dt * (running ? 2 + Math.max(wt.v, 1.4) * 2.2 : 7);
+    wt.anim(running ? 'run' : still ? 'ready' : 'stand', wt.ph, running ? clamp(Math.max(wt.v, 1.4) / 4, 0.35, 1) : 0.7, still ? 0.9 : look * 1.1);
   }
   // Wind FX, crash debris
   updateFlags(dt); updateStreaks(dt); updateDust(dt); updateSpray(dt); updateTrees(); updateDebris(dt);
@@ -4360,7 +4391,7 @@ loop();
 requestAnimationFrame(() => requestAnimationFrame(() => { const b = $('boot'); if (!b) return; b.classList.add('done'); setTimeout(() => b.remove(), 500); }));
 
 // Test hook (used by the headless check script; harmless in play)
-window.__l5 = { THREE, scene, buildRider, buildPerson, simStep, STEP, aiCrash, pull, get podium() { return podium; }, skipFinish, rideOn, music, TRACKS, ahead, finishRider, signalExchange, atPit, pitRel, Q, renderer, get pixelRatio() { return pixelRatio; }, cam, camera, exDist, EX, game, input, get order() { return order; }, get riders() { return riders; }, get player() { return player; }, wind, CFG, startRace, skipSprintIn, skipToLap, lapPos, raceLaps, pitLapPos, S, LINE,
+window.__l5 = { THREE, scene, buildRider, buildPerson, simStep, STEP, aiCrash, pitCrew, runnerGap, pull, get podium() { return podium; }, skipFinish, rideOn, music, TRACKS, ahead, finishRider, signalExchange, atPit, pitRel, Q, renderer, get pixelRatio() { return pixelRatio; }, cam, camera, exDist, EX, game, input, get order() { return order; }, get riders() { return riders; }, get player() { return player; }, wind, CFG, startRace, skipSprintIn, skipToLap, lapPos, raceLaps, pitLapPos, S, LINE,
   get cine() { return cine; }, get wreckZone() { return wreckZone; }, bump, startWreck,
   run(sec, fps = 60) { for (let i = 0; i < sec * fps; i++) stepFrame(1 / fps); },   // step frames by hand (headless checks)
   forceWreck() { const o = nearestAhead(player, 40)?.o || riders.find((r) => r !== player && r.active); startWreck(player, o); } };
