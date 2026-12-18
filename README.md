@@ -169,6 +169,8 @@ Each of a team's four riders has a build (Sprinter, Lap Eater, Workhorse, Wild A
 - **Endurance** scales critical power (span 0.04). Tempo power is the same for everyone, so a Lap Eater rides the same speed in the wind but the bar drains slower.
 - **Recovery** scales the refill below critical power, on the bike and in the pit (span 0.25), so the three resting riders fill at different speeds.
 
+`tools/check_stats.js` rides each build headless and checks all of this: an all-75 rider is exactly the stock rider, and each build is better at what its top stat names. Run it with `node tools/check_stats.js` (it needs `playwright` and `three@0.170.0`, like `tools/check_yellow.js`).
+
 ## Seeing the wind and the draft
 
 - Each rider leaves a wake on the track that trails along the apparent wind. The wake you're drafting turns green when it's working and yellow at the edge.
