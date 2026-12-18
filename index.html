@@ -153,6 +153,19 @@
   #exX { position:absolute; top:8px; right:8px; width:32px; height:32px; border-radius:50%; border:1px solid var(--line); background:rgba(255,255,255,.08); color:var(--cream); font-size:14px; font-weight:800; cursor:pointer; padding:0; }
   #exCount { position:absolute; left:calc(var(--sl) + 8px); top:calc(var(--st) + 140px); background:var(--hud); border:1px solid var(--line); border-radius:9px; padding:4px 9px; font-size:11px; font-weight:800; letter-spacing:.06em; white-space:nowrap; }
   #exCount.short { color:var(--warn); }
+  /* Gap board: like the broadcast's ticker, the leaders and you with the gap to the leader */
+  #gaps { position:absolute; left:calc(var(--sl) + 8px); top:calc(var(--st) + 168px); background:var(--hud); border:1px solid var(--line); border-radius:9px; padding:4px 8px 5px; font-size:10px; font-weight:800; line-height:1.5; min-width:104px; pointer-events:none; }
+  #gaps .h { font-size:8px; letter-spacing:.12em; opacity:.6; margin-bottom:1px; }
+  #gaps .h.y { color:#ffd000; opacity:1; }
+  #gaps .g { display:flex; align-items:center; gap:5px; white-space:nowrap; }
+  #gaps .g i { width:7px; height:7px; border-radius:2px; flex:none; }
+  #gaps .g span { margin-left:auto; padding-left:8px; opacity:.75; font-variant-numeric:tabular-nums; }
+  #gaps .g.me { color:#ffe066; }
+  #gaps .sep { height:1px; background:var(--line); margin:2px 0; }
+  #quals { display:grid; grid-template-columns:auto 1fr 1fr 1fr; gap:3px 10px; font-size:12px; font-weight:700; margin-top:4px; }
+  #quals .row { opacity:.55; font-size:11px; }
+  #quals .me { color:#ffe066; }
+  #quals b { opacity:.6; }
   #toggles .row { display:flex; gap:6px; }
   #trackName { font-size:11px; font-weight:800; letter-spacing:.04em; text-shadow:0 1px 4px #000; opacity:0; transition:opacity .5s; white-space:nowrap; }
   #trackName.show { opacity:.9; }
@@ -160,7 +173,7 @@
   /* ---------- Phone in landscape: little height, so everything hugs the edges ---------- */
   @media (max-height: 480px) {
     #top { padding-top:5px; } .box { padding:3px 8px 4px; } .box .v { font-size:16px; } #windTxt .v { font-size:13px; } #windArrow { width:28px; height:28px; }
-    #mini { top:calc(var(--st) + 50px); width:90px; height:58px; } #exCount { top:calc(var(--st) + 112px); } #exCard { padding:10px 12px; } #exCard .note { margin-top:5px; }
+    #mini { top:calc(var(--st) + 50px); width:90px; height:58px; } #exCount { top:calc(var(--st) + 112px); } #gaps { top:calc(var(--st) + 138px); } #exCard { padding:10px 12px; } #exCard .note { margin-top:5px; }
     #sys { top:calc(var(--st) + 50px); } #flagPole, .desk #flagPole { position:relative; top:auto; right:auto; height:30px; } #toggles { top:calc(var(--st) + 86px); gap:4px; } #toggles button { padding:5px 10px; font-size:11px; } #skip { bottom:calc(var(--sb) + 50px); }
     #draftWrap { top:calc(var(--st) + 10px); left:250px; right:170px; max-width:260px; }
     #speed { bottom:calc(var(--sb) + 12px); font-size:13px; }
@@ -177,7 +190,7 @@
   @media (min-width: 900px) and (min-height: 560px) {
     #top { gap:8px; padding:14px 16px 0; } .box { padding:8px 14px 9px; border-radius:11px; } .box .l { font-size:11px; } .box .v { font-size:28px; } .box .v small { font-size:15px; }
     #windArrow { width:44px; height:44px; } #windTxt .v { font-size:20px; } #gust { font-size:12px; }
-    #mini { left:16px; top:calc(var(--st) + 92px); width:176px; height:113px; } #exCount { left:16px; top:calc(var(--st) + 213px); font-size:13px; padding:6px 12px; }
+    #mini { left:16px; top:calc(var(--st) + 92px); width:176px; height:113px; } #exCount { left:16px; top:calc(var(--st) + 213px); font-size:13px; padding:6px 12px; } #gaps { left:16px; top:calc(var(--st) + 250px); font-size:12px; min-width:150px; padding:6px 12px 7px; } #gaps .h { font-size:10px; }
     #sys { right:16px; top:calc(var(--st) + 92px); } #sys button { width:38px; height:34px; font-size:13px; } #flagPole, .desk #flagPole { position:relative; top:auto; right:auto; width:44px; height:36px; }
     #toggles { right:16px; top:calc(var(--st) + 138px); } #toggles button { font-size:13px; padding:8px 14px; } #skip { bottom:calc(var(--sb) + 160px); font-size:14px; padding:9px 16px; }
     #draftWrap { top:calc(var(--st) + 22px); left:0; right:0; max-width:420px; } #draftBar, #nrgBar { height:10px; } #draftTxt, #nrgTxt { font-size:14px; }
@@ -237,6 +250,7 @@
   </div>
   <canvas id="mini" width="224" height="144"></canvas>
   <div id="exCount">EXCH 0/10</div>
+  <div id="gaps"></div>
   <div id="draftWrap"><div id="draftBar"><div id="draftFill"></div></div><div id="draftTxt">IN THE WIND</div><div id="nrgBar"><div id="nrgFill"></div></div><div id="nrgTxt">ENERGY 100%</div></div>
   <div id="sys"><div id="flagPole" title="Flag status"><div id="flag"></div></div><button id="bLine" class="hidden" title="Restart at the line (L)">⟲ LINE</button><button id="bPause" title="Pause (P)">❚❚</button><button id="bMute" title="Mute all sound (M)">♪</button><button id="bFull" class="deskOnly" title="Fullscreen (F)">⛶</button></div>
   <div id="msg"></div>
@@ -272,6 +286,8 @@
     <h2>PICK YOUR PIT <span style="opacity:.6" id="pitNote"></span></h2>
     <canvas id="pitMap" width="680" height="400"></canvas>
     <div class="sub" id="pitInfo" style="margin:4px 0 0"></div>
+    <h2>QUALIFYING <span style="opacity:.6">(4 laps, best time takes the pole · rows of 3)</span></h2>
+    <div id="quals"></div>
     </div>
     <div class="col"><h2>RACE LENGTH <span style="opacity:.6">(the real race is 200 laps, about 2 hours)</span></h2>
     <div class="seg" id="raceLen"><button data-v="5">Last 5 laps</button><button data-v="10">Last 10 laps</button><button data-v="200" class="sel">Full 200</button></div>
@@ -354,7 +370,7 @@ const CFG = {
   // Bots: the gap they hold behind another bot and behind you, and the room they leave beside you.
   botGap: 0.6, botGapPlayer: 1.0, botRoom: 1.5, pullOff: 0.8,   // pullOff: how far you steer off your line before the line on your wheel comes through
   bikeLen: 1.8, width: 0.62, latSpeed: 3.0,
-  turnMu: 0.55,
+  turnMu: 0.55, looseBy: 0.14, turn34: 0.92,
   // Coach: says yes to an exchange once the energy bar is down to coachEnergy, or once the rider has
   // done coachLaps laps of the set. The rider can signal from signalLead m before the pit to
   // signalPast m beyond its far end. exPenaltySec is the time added at the finish for each exchange
@@ -362,6 +378,10 @@ const CFG = {
   coachEnergy: 0.5, coachLaps: 6, signalLead: 80, signalPast: 20,
   handoffMax: 7.2, runDecel: 1.8, skidDecel: 3.6, penaltySec: 2, exPenaltySec: 10, pitLen: 4.88, // a pit is 16 ft
   paceV: 9.5,
+  pullK: 1.17, chaseK: 1.3,
+  // Yellow flag: the leader rolls at yellowV (about 18 mph) and nobody passes. crashRate is how often a
+  // rival goes down on their own, per second in a tight pack on a straight. Turn 3 is several times worse.
+  yellowV: 8.2, crashRate: 1e-5,   // a rival on the front pulls at this times its tempo, then sits up and lets the next one through
 };
 
 const CP = CFG.vo2maxW * CFG.cpFrac;      // critical power: the most a rider can hold aerobically
@@ -383,7 +403,7 @@ const TEAMS = [
   { name: 'Chi Alpha', short: 'XA', color: '#2a2a2a', accent: '#e6e6e6' },
   { name: 'Human Wheels', short: 'HW', color: '#ff4fa3', accent: '#1a1a1a' },
 ];
-const GREEN_JERSEY = '#1fa64a';
+const GREEN_JERSEY = '#1fa64a', YELLOW_FLAG = '#ffd000';
 
 // ---------- Track ----------
 // Quarter-mile oval. A Little 500 lap is 50.95 mi / 200 = 0.2548 mi ≈ 410 m on the inside line.
@@ -412,6 +432,13 @@ function tp(s, u, o = {}) {
   o.rx = -o.hz; o.rz = o.hx;   // "right" = outward
   o.s = s;
   return o;
+}
+// Grip in the turns. The track is flat (no banking), and the cinders loosen into "kitty litter" as the
+// race goes on, so the most speed you can carry through a turn drops lap by lap. Turns 3 and 4 are the
+// worst. turnMu is fresh cinders; looseBy is how much of it is gone by the last lap.
+function grip(d) {
+  const s = (d % S + S) % S, worn = 1 - CFG.looseBy * clamp((game.leadLap || 0) / game.totalLaps, 0, 1);
+  return CFG.turnMu * worn * (s >= T3 ? CFG.turn34 : 1);
 }
 const lapPos = (d) => (((d - LINE) % S) + S) % S;            // 0 at the line
 const raceLaps = (d) => Math.floor((d - LINE) / S) - 1;       // laps completed since green
@@ -453,7 +480,7 @@ class Rider {
     this.lapCross = []; this.lastLaps = -99; this.topV = 0; this.draftTime = 0; this.windTime = 0; this.sprintUsed = 0;
     this.wobble = 0; this.safeT = 0; this.crashed = false; this.crash = null; this.pileUp = false; this.bumps = { side: { t: -9, with: null }, rear: { t: -9, with: null } }; this.wrecks = 0;
     this.ai = { tempo: rand(325, 345), sprintW: rand(800, 900), aggr: rand(0.25, 1), pull: rand(9, 22), hv: rand(2.3, 4.7),
-      lead: 0, attack: 0, through: false, trainJ: 0, decide: 0, bridging: false, soft: false, chase: false, pBehind: false };
+      lead: 0, attack: 0, through: false, trainJ: 0, decide: 0, bridging: false, soft: false, chase: false, pBehind: false, passing: 0, softFor: rand(2.5, 5), jump: rand(160, 330) };
   }
 }
 let riders = [], player = null, order = [];
@@ -505,8 +532,14 @@ function integrate(r, dt) {
   const a = (Fprop + Faero - Froll - (r.brake + (r.ease || 0)) * CFG.mass) / CFG.mass;
   r.v = Math.max(0, r.v + a * dt);
   if (f.curve) {
-    const vmax = Math.sqrt(CFG.turnMu * CFG.g * (R0 + r.u));
-    if (r.v > vmax) { r.v = lerp(r.v, vmax, 0.25); r.skid = 0.5; }
+    const vmax = Math.sqrt(grip(r.d) * CFG.g * (R0 + r.u));
+    if (r.v > vmax) {
+      if (r.isPlayer && r.skid <= 0 && game.state === 'race' && game.control) {
+        r.wobble = Math.min(0.8, r.wobble + 0.18);
+        if (game.t - (r.slideMsgT || -99) > 12) { r.slideMsgT = game.t; flash('REAR WHEEL SLIDING', `Loose cinders in ${turnZone(r.d) >= 3 ? 'Turns 3-4' : 'the turn'}. Ease off before the corner`, 1.8); buzz([20, 20]); }
+      }
+      r.v = lerp(r.v, vmax, 0.25); r.skid = 0.5;
+    }
   }
   r.skid = Math.max(0, r.skid - dt);
   r.d += r.v * (f.curve ? R0 / (R0 + r.u) : 1) * dt;
@@ -690,11 +723,35 @@ function nearestAhead(r, maxC = 30, skip = null) {
   return best ? { o: best, c: bc } : null;
 }
 
+// Blue flag (blue with an orange stripe): the leaders are coming up to lap you. A lapped rider moves to
+// the outside and lets them by. From lap 198 on, a team that isn't on the lead lap has to stay out of
+// the lead riders' way to the finish (the lap 198 rule).
+const lap198 = () => game.leadLap >= game.totalLaps - 3;
+function blueFlag(r, dt) {
+  r.blue = Math.max(0, (r.blue || 0) - dt);
+  if (r.armed || r.finished) return;
+  const lead = order[0];
+  if (lap198() && lead && lead !== r && lead.d - r.d > S * 0.75) { r.blue = Math.max(r.blue, 1); return; }
+  for (const q of riders) {
+    if (q === r || !q.active || q.finished) continue;
+    const c = ahead(r, q);   // how far q is behind r on the track
+    if (c > 0 && c < 30 && q.d > r.d + S / 2) { r.blue = 2.5; return; }
+  }
+}
+
 function aiControl(r, dt) {
   const A = r.ai, sl = lapPos(r.d);
   r.ease = 0;
   if (r.finished) { r.sprint = false; r.power = 140; r.brake = 0; r.targetU = Math.min(r.targetU, RACE_U_MAX); return; }   // across the line: roll it out
   if (r.armed && exchangeApproach(r, true)) return;
+  // Tired with laps still to go before the planned exchange: the coach brings the rider in at the
+  // next pass of the pit instead.
+  // A yellow is a cheap time to change riders too, so some teams bring theirs in under it.
+  const yel = game.yellow && r.ai.yid !== game.yellow.t0 && (r.ai.yid = game.yellow.t0) && Math.random() < 0.5;
+  if (!r.armed && r.exLap < Infinity && r.set && (nrg(r) < 0.12 && r.d - r.set.d0 > 4 * S || yel && r.d - r.set.d0 > 3 * S)) {
+    const soon = Math.ceil((r.d + EX.signal - LINE - pitLapPos(r.pit)) / S) - 1;
+    if (soon < r.exLap && soon < game.totalLaps - 1) r.exLap = soon;
+  }
   // Got passed by the player on a sprint? Answer it: chase their wheel and empty the whole tank.
   const P = player;
   if (P && P !== r && P.active && !P.finished) {
@@ -704,6 +761,17 @@ function aiControl(r, dt) {
       if (P.isPlayer) flash(`${r.team.short} RESPONDS`, 'They\'re emptying the tank to chase you', 1.6);
     }
     A.pBehind = !isAhead;
+  }
+  // The bell lap: anyone still on the lead lap with legs left jumps for the line from jump metres out
+  // and sprints it in, swinging out round the wheel in front.
+  const toGo = LINE + (game.totalLaps + 1) * S - r.d;
+  if (!r.armed && toGo > 0 && toGo < A.jump && !r.gassed && nrg(r) > 0.04 && order[0].d - r.d < S / 2 && !game.yellow) {
+    r.sprint = true; r.power = A.sprintW; r.brake = 0;
+    const n = nearestAhead(r, 5, pitting);
+    if (n && Math.abs(n.o.u - r.u) < CFG.width + 0.3) r.targetU = clamp(n.o.u + (n.o.u < 4 ? 1.2 : -1.2), 0.6, BOT_U_MAX);
+    if (!A.final) { A.final = true; if (Math.abs(ahead(r, player)) < 40 && game.control) flash(`${r.team.short} JUMPS!`, `${Math.round(toGo)} m to the line`, 1.4); }
+    giveRoom(r); r.demandW = r.power;
+    return;
   }
   if (A.chase) {
     if (r.gassed || r.energy <= 0 || pitting(P)) { A.chase = false; r.sprint = false; }
@@ -735,24 +803,52 @@ function aiControl(r, dt) {
     A.trainT = 0; r.sprint = false;   // the line is through (or broke up): sit down
   }
   A.decide -= dt;
-  const near = nearestAhead(r, 30, pitting);
+  blueFlag(r, dt);
+  // A lapped rider giving way on the outside isn't a wheel to follow: go by on the inside.
+  const near = nearestAhead(r, 30, (o) => pitting(o) || (o.d < r.d - S / 2 && (o.blue > 0 || o.isPlayer)));
   if (A.decide <= 0) {
     A.decide = rand(0.2, 0.35);
     if (A.attack > 0) { /* keep the attack line */ }
+    else if (A.passing > 0) { /* coming through to take a pull */ }
     else if (near && near.c < 15) {
-      A.lead = 0; A.soft = false;
+      A.lead = 0; A.soft = false; A.hunt = false;
       r.targetU = clamp(near.o.u + Math.max(Math.min(near.c, 2.4) - 0.6, 0) * near.o.shift, 0.6, W - 1);
+      // The rider in front has done their pull and sat up: come through and take the front. That's
+      // how the pack keeps rolling at 24-25 mph instead of sitting up behind whoever is in the wind.
+      // The same goes for any wheel that's going nowhere: a gassed rider, or one a lap down.
+      const slow = near.o.isPlayer ? near.o.v < 9 && !game.yellow : near.o.ai.soft || near.o.gassed || near.o.d < r.d - S / 2;
+      if (slow && !game.yellow && r.blue <= 0 && near.c < 6 && nrg(r) > 0.3 && !r.gassed && !r.armed && Math.random() < 0.5) {
+        A.passing = rand(5, 8); r.targetU = clamp(near.o.u + (near.o.u < 4 ? 1.3 : -1.3), 0.6, BOT_U_MAX);
+      }
       if (near.c > 9 && r.draft < 0.06 && nrg(r) > 0.4 && !r.gassed && !r.sprint) { r.sprint = true; A.bridging = true; }
       const late = raceLaps(r.d) >= r.exLap - 1;
-      if (!late && !A.bridging && nrg(r) > 0.65 && !r.gassed && Math.random() < 0.0025 * A.aggr) {
+      if (!late && !A.bridging && nrg(r) > 0.65 && !r.gassed && Math.random() < 0.0025 * A.aggr * (game.leadLap >= game.totalLaps - 10 ? 4 : 1)) {   // more attacks with 10 to go
         A.attack = rand(4, 8); A.through = false; r.sprint = true;
         r.targetU = clamp(near.o.u + (near.o.u < 5 ? 1.5 : -1.5), 0.6, W - 1);
       }
     } else {
-      A.lead += 0.3; r.targetU = 1.0;
-      if (near && near.c < 45 && nrg(r) > 0.5 && !r.gassed && !r.sprint && Math.random() < 0.5 * A.aggr) { r.sprint = true; A.bridging = true; }
-      if (A.lead > A.pull) { A.soft = true; r.targetU = 3.4; }
+      // Nobody on a wheel within reach. Someone up the road who is ahead in the race (not a rider
+      // you're lapping)? Then you're chasing, not leading: ride hard to get back on, the way a fresh
+      // rider out of the pits chases the pack down.
+      const far = nearestAhead(r, r.freshT > 0 ? 200 : 140, (o) => pitting(o) || o.d < r.d);
+      A.hunt = !!far && nrg(r) > 0.3 && !r.gassed;
+      r.targetU = 1.0;
+      if (A.hunt) {
+        A.lead = 0; A.soft = false;
+        if (far.c < 30 && nrg(r) > 0.5 && !r.sprint && Math.random() < 0.5 * A.aggr) { r.sprint = true; A.bridging = true; }
+      } else {
+        A.lead += 0.3;
+        // Pull done: sit up and drift off the line so the next rider comes by. If nobody does within
+        // a few seconds, get going again: on a quarter-mile oval the pack never stops rolling.
+        if (A.lead > A.pull) { A.soft = true; r.targetU = 3.4; }
+        if (A.lead > A.pull + A.softFor) { A.soft = false; A.lead = 0.01; A.pull = rand(6, 14); A.softFor = rand(2.5, 5); }
+      }
     }
+  }
+  if (A.passing > 0) {
+    A.passing -= dt;
+    const n2 = nearestAhead(r, 6, pitting);
+    if (!n2 || A.passing <= 0) { A.passing = 0; if (!n2) A.lead = 0.01; }   // past them: now you're the one pulling
   }
   if (A.attack > 0) {
     A.attack -= dt;
@@ -760,7 +856,8 @@ function aiControl(r, dt) {
     if (A.through && (!P || !P.active || P.finished || ahead(r, P) > CFG.bikeLen + 0.5)) A.attack = 0;
     if (A.attack <= 0) { r.sprint = false; A.through = false; }
   } else A.through = false;
-  if (A.bridging && (!near || near.c < 2.6)) { A.bridging = false; if (A.attack <= 0) r.sprint = false; }
+  if (A.bridging && (near ? near.c < 2.6 : !A.hunt)) { A.bridging = false; if (A.attack <= 0) r.sprint = false; }
+  if (r.blue > 0) { r.targetU = Math.max(r.targetU, BOT_U_MAX - 1.1); A.attack = 0; A.passing = 0; if (!A.chase && !A.bridging) r.sprint = false; }
   // Stay off the pit lane unless exchanging.
   r.targetU = Math.min(r.targetU, BOT_U_MAX);
   // A wreck on the track: riders right behind fixate on it and pile in, everyone else swings around it.
@@ -774,7 +871,13 @@ function aiControl(r, dt) {
       r.targetU = clamp(tgt, 0.6, BOT_U_MAX);
     }
   }
-  r.power = r.sprint ? A.sprintW : A.soft ? A.tempo * 0.82 : A.tempo;
+  // At the front you pull harder than tempo for a while (pullK), then sit up and let the next rider by.
+  // Chasing back on after an exchange you ride harder still (chaseK). How hard depends on what's left
+  // in the tank: riders pace themselves rather than blow up, the way the real pack keeps together.
+  const e = nrg(r), endgame = game.leadLap >= game.totalLaps - 3;
+  let k = A.soft ? 0.9 : A.hunt ? (e > 0.45 ? CFG.chaseK : 1) : (A.lead > 0 || A.passing > 0) ? (e > 0.3 ? CFG.pullK : e > 0.15 ? 1.06 : 0.95) : 1;
+  if (e < 0.12 && !endgame) k = Math.min(k, 0.9);
+  r.power = r.sprint ? A.sprintW : A.tempo * k;
   if (r.freshT > 0) { r.freshT -= dt; r.power *= 1.05; }
   r.brake = 0;
   giveRoom(r); r.demandW = r.power; aiHoldWheel(r);
@@ -863,7 +966,8 @@ function signalExchange() {
   if (!r || game.paused || cine || !canSignal(r)) return;
   if (!atPit(r)) { flash('NOT AT YOUR PIT', `Signal as you ride past pit ${r.pit + 1} (the blue square on the map)`, 1.8); return; }
   const used = Math.round((1 - nrg(r)) * 100), setLaps = (r.d - r.set.d0) / S;
-  if (nrg(r) > CFG.coachEnergy && setLaps < CFG.coachLaps) {
+  const cheap = game.yellow && setLaps >= 2;   // under yellow the pack isn't racing: a cheap exchange
+  if (nrg(r) > CFG.coachEnergy && setLaps < CFG.coachLaps && !cheap) {
     r.signalT = 1.2; r.coachNo = (r.coachNo || 0) + 1; buzz([50, 40, 50]); sfx.tone(196, 0.28, 'sawtooth', 0.12, 150);
     flash('COACH: "RIDE HARDER!"', `${used}% burned, ${setLaps.toFixed(1)} laps into your set. Burn ${Math.round((1 - CFG.coachEnergy) * 100)}% or ride ${CFG.coachLaps} laps, then signal again`, 3.2);
     return;
@@ -874,7 +978,7 @@ function signalExchange() {
   r.exLap = lapN;
   r.armed = true; r.signalT = 3; r.sprint = false; r._lastPhase = 'signal'; r._hotWarned = false; r._sideWarned = false;
   sfx.ding(); buzz(30);
-  flash('COACH: "BRING IT IN!"', `Exchange next lap. Burn in ${Math.round(exDist(r) - EX.burn)} m, pit ${r.pit + 1}`, 3.2);
+  flash(cheap ? 'COACH: "BRING IT IN UNDER YELLOW!"' : 'COACH: "BRING IT IN!"', `Exchange next lap. Burn in ${Math.round(exDist(r) - EX.burn)} m, pit ${r.pit + 1}`, 3.2);
 }
 
 // hit: the bike ran into the waiting rider (the side it glanced off to). The exchange still counts and
@@ -908,9 +1012,10 @@ function doHandoff(r, now, hit = 0) {
 // Rivals ride sets of 5 to 10 laps, picked fresh each time, and stop when the finish is too close to
 // bother. A team that still owes an exchange takes the last lap it can instead, if that set is 5+ laps.
 function nextExLap(from, r) {
-  const n = from + 5 + Math.floor(Math.random() * 6), last = game.totalLaps - 2;
-  if (n <= last) return n;
-  return r.exCount < game.reqEx && last - from >= 5 ? last : Infinity;
+  // The last exchange comes with 8 to 14 to go (laps 186-192 of 200): the fresh rider rides it home.
+  const n = from + 5 + Math.floor(Math.random() * 6), fin = game.totalLaps - 8 - Math.floor(Math.random() * 7);
+  if (n <= fin - 4) return n;
+  return from < fin - 2 ? fin : Infinity;
 }
 // A set is one rider's turn on the bike. This is where it started, for the summary at the next exchange.
 function newSet(r, pos) { return { t0: game.t, d0: r.d, pos0: pos, i0: r.lapCross.length, draft0: r.draftTime, wind0: r.windTime, sprint0: r.sprintUsed }; }
@@ -2515,8 +2620,83 @@ function startWreck(p, other) {
     else if (Math.random() < 0.85) { r.pileUp = true; n++; }
   }
   startCine(p);
+  startYellow();
 }
 // The player's crash replay. pit: they rode into their own waiting rider at the exchange.
+// Rivals crash without you too: on the loose cinders in Turn 3 more than anywhere, in a tight pack,
+// on tired legs, sprinting wheel to wheel, and more as the track breaks up late in the race. Whoever
+// is right on the faller's wheel goes down with them, and the race goes yellow while it's cleared.
+const turnZone = (d) => {
+  const lp = (d % S + S) % S;   // track position (tp's s): turns 1-2 are T1..T2, turns 3-4 are T3..S
+  return lp >= T3 + (Math.PI * R0) / 2 ? 4 : lp >= T3 ? 3 : lp >= T1 && lp < T2 ? 1 : 0;
+};
+function aiCrashCheck(dt) {
+  if (game.state !== 'race' || game.winner || cine || game.exClip || game.sprintIn || game.finCine || game.yellow || game.t - game.greenT < 30) return;
+  const late = 1 + game.leadLap / game.totalLaps;
+  for (const r of riders) {
+    if (r.isPlayer || !r.active || r.finished || r.armed || r.safeT > 0 || r.u > BOT_U_MAX + 0.2) continue;
+    let n = 0;
+    for (const o of riders) if (o !== r && o.active && Math.abs(ahead(o, r)) < 3 && Math.abs(o.u - r.u) < 1.3) n++;
+    if (!n) continue;   // riding alone you stay up
+    const z = turnZone(r.d), where = z === 3 ? 5 : z === 4 ? 2.5 : z === 1 ? 1.5 : 1;
+    const legs = r.gassed || nrg(r) < 0.1 ? 2 : 1, fight = r.sprint ? 2 : 1;
+    if (Math.random() < CFG.crashRate * n * where * legs * fight * late * dt) { aiCrash(r); return; }
+  }
+}
+function aiCrash(r) {
+  const side = Math.random() < 0.5 ? -1 : 1, down = [r];
+  wreckZone = { t0: game.t, d: r.d, u: r.u };
+  crashRider(r, side);
+  for (const o of [...riders].sort((a, b) => ahead(r, a) - ahead(r, b))) {
+    if (o === r || o.isPlayer || !o.active || o.armed) continue;
+    const c = ahead(r, o);
+    if (c > 0 && c < 2.8 && Math.abs(o.u - r.u) < 1.1 && Math.random() < 0.75) { crashRider(o, -side); down.push(o); }
+    else if (c > 2.8 && c < 14 && Math.abs(o.u - r.u) < 1.6 && Math.random() < 0.25) o.pileUp = true;
+  }
+  const z = turnZone(r.d), where = z === 3 ? 'TURN 3' : z === 4 ? 'TURN 4' : z === 1 ? 'TURNS 1-2' : (r.d % S + S) % S < T1 ? 'THE FRONT STRAIGHT' : 'THE BACK STRAIGHT';
+  const near = player && Math.abs(ahead(r, player)) < 70;
+  if (near) sfx.crash(Math.abs(ahead(r, player)) < 25 ? 0.8 : 0.45);
+  startYellow(`CRASH IN ${where}`, `${down.map((o) => o.team.short).join(', ')} down`);
+}
+// Yellow flag: hold your position, no passing, no attacks. The field rolls round behind the leader
+// and bunches up while the crash is cleared, then gets one more lap under yellow and goes green.
+// Exchanges go on under yellow (teams like a cheap one), and a race can finish under yellow.
+function startYellow(title = 'YELLOW FLAG', why = 'Crash on the track') {
+  if (game.state !== 'race' || game.winner) return;
+  if (game.yellow) { game.yellow.endLap = null; return; }
+  game.yellow = { t0: game.t, endLap: null, n: (game.yellows = (game.yellows || 0) + 1) };
+  setStandFlag(YELLOW_FLAG); buzz([30, 30, 30]);
+  if (!cine) flash(title, `${why} · yellow flag: hold your position, no passing`, 3.4);
+}
+function updateYellow() {
+  const y = game.yellow; if (!y) return;
+  if (y.endLap == null && game.t - y.t0 > 8 && !riders.some((r) => r.crashed)) {
+    y.endLap = game.leadLap + 1 + (Math.random() < 0.4 ? 1 : 0);
+    if (!cine) flash('TRACK CLEAR', y.endLap - game.leadLap > 1 ? 'Two more laps under yellow' : 'Green flag next time by', 2.4);
+  }
+  if (y.endLap != null && game.leadLap >= y.endLap && lapPos(order[0].d) < 60) {
+    game.yellow = null;
+    setStandFlag(game.white ? '#f4f4f4' : '#1fbf4a'); sfx.horn(); buzz([40, 30, 40]);
+    if (!cine) flash('GREEN FLAG', 'Back to racing', 2);
+  }
+}
+// Under yellow: no sprinting, the first rider on the road rolls at yellowV, and nobody comes past the
+// rider in front of them (any lane). Riders coming in to exchange are exempt.
+function yellowHold(r) {
+  if (!game.yellow || r.armed || r.finished || !r.active) return;
+  if (r.sprint) { r.sprint = false; if (r.isPlayer && game.control) flash('NO ATTACKS UNDER YELLOW', 'Hold your position', 1.4); }
+  let cap = CFG.yellowV + 2;
+  const front = order.find((o) => o.active && !o.armed && !o.finished);
+  if (front === r) cap = CFG.yellowV;
+  else for (const o of riders) {
+    if (o === r || !o.active || o.armed || o.finished || o.d < r.d - S / 2) continue;   // a lapped rider can be passed
+    const c = ahead(o, r);
+    if (c > -CFG.bikeLen && c < 6) cap = Math.min(cap, o.v + Math.max(0, c - CFG.bikeLen - 0.6) * 0.8);
+  }
+  if (r.v > cap) { r.power = 0; r.ease = Math.min(2.5, (r.v - cap) * 1.5); }
+  else if (r.v > cap - 0.6) r.power = Math.min(r.power, 180);
+}
+
 function startCine(p, pit = false) {
   const f = tp(p.d, p.u);
   cine = { rt: 0, d0: p.d, u0: p.u, side: p.u < W / 2 ? 1 : -1, focus: null, a0: null, banner: false, f0: f, pit };
@@ -2615,6 +2795,17 @@ function updateWrecks(dt) {
     if (age > 9 && !riders.some((r) => r.pileUp)) wreckZone = null;
   }
   for (const r of riders) if (r.crashed && !r.isPlayer && game.t >= r.respawnAt) respawnRider(r);
+  // A bike or a body on the cinders in front of you: ride into it and you're down too.
+  const P = player;
+  if (P.active && !P.finished && P.safeT <= 0 && !cine && !game.exClip && game.state === 'race') {
+    for (const r of riders) {
+      if (!r.crashed || r.isPlayer) continue;
+      for (const pc of [r.crash.bike, r.crash.body]) {
+        const c = wrapD(pc.d - P.d);
+        if (c > 0 && c < CFG.bikeLen * 0.6 && Math.abs(pc.u - P.u) < 0.55 && pc.y < 0.9) { startWreck(P, r); return; }
+      }
+    }
+  }
 }
 
 // Debris: cinder spray and dust clouds
@@ -2864,6 +3055,7 @@ function sprintPress() {
   if (!player || game.state !== 'race' || player.finished || game.paused) return;
   if (!game.control) return;
   if (player.sprint) { player.sprint = false; return; }
+  if (game.yellow && !player.armed) { flash('YELLOW FLAG', 'No attacks: hold your position until the green', 1.6); return; }
   if (player.gassed) { flash('GASSED', 'Get on a wheel to recover'); return; }
   if (nrg(player) < CFG.sprintMin) { flash('EMPTY', 'Get on a wheel to recover'); return; }
   player.sprint = true; sfx.whoosh(); buzz(15);
@@ -3214,8 +3406,21 @@ function updateHUD(dt) {
   $('speed').innerHTML = `${(p.v * MPS_TO_MPH).toFixed(1)} <span>mph</span> · ${vo2}% <span>VO₂max</span>`;
   $('wobV').style.opacity = p.active ? (clamp(p.wobble, 0, 1) * (0.75 + 0.25 * Math.sin(game.t * 14))).toFixed(2) : 0;
   drawLane(); drawMini();
+  if ((gapsT -= dt) <= 0) { gapsT = 0.5; drawGaps(); }
   $('steerHint').classList.toggle('show', game.control && game.t - game.greenT < 8);
   $('hintL').classList.toggle('on', input.steer < -0.3); $('hintR').classList.toggle('on', input.steer > 0.3);
+}
+// The gap board: top four and you, with the gap to the leader in seconds, or laps down.
+let gapsT = 0;
+function drawGaps() {
+  const lead = order[0], el = $('gaps'); if (!lead) return;
+  const row = (r) => {
+    const i = order.indexOf(r) + 1, gap = lead.d - r.d, laps = Math.floor(gap / S);
+    const g = r === lead ? 'LEADER' : r.crashed ? 'DOWN' : laps >= 1 ? `+${laps} LAP${laps > 1 ? 'S' : ''}` : `+${(gap / Math.max(lead.v, 8)).toFixed(1)}s`;
+    return `<div class="g${r.isPlayer ? ' me' : ''}">${i}<i style="background:${r.jerseyColor}"></i>${r.team.short}<span>${g}</span></div>`;
+  };
+  const top = order.slice(0, 4), me = top.includes(player) ? '' : `<div class="sep"></div>${row(player)}`;
+  el.innerHTML = `<div class="h${game.yellow ? ' y' : ''}">${game.yellow ? 'YELLOW · HOLD POSITION' : 'GAP TO LEADER'}</div>${top.map(row).join('')}${me}`;
 }
 function drawLane() {
   const x = laneCtx, w = laneEl.width, h = laneEl.height, p = player;
@@ -3253,9 +3458,16 @@ function drawMini() {
 const game = { state: 'menu', t: 0, control: false, greenT: 0, teamIdx: 0, windKind: 'breezy', endT: 0, totalLaps: 200, sprintLaps: 0, sprintIn: null, reqEx: 10, winner: null, white: false, exClip: null, exHold: false };
 
 // Qualifying order and pit picks. You're P3, so P1 and P2 pick before you; the rest pick after.
+// Qualifications: four timed laps, one rider each, with three exchanges at the line. The fastest time
+// takes the pole (around 2:25 in recent years, the back of a 33-team grid around 2:42). You qualify P3.
 function rollGrid() {
-  const others = TEAMS.filter((_, i) => i !== game.teamIdx).sort(() => Math.random() - 0.5);
-  game.grid = [...others.slice(0, 2), TEAMS[game.teamIdx], ...others.slice(2)];
+  const others = TEAMS.filter((_, i) => i !== game.teamIdx).map((t) => ({ t, q: rand(145, 152) })).sort((a, b) => a.q - b.q);
+  const mine = lerp(others[1].q, others[2].q, rand(0.2, 0.8));
+  game.grid = [others[0].t, others[1].t, TEAMS[game.teamIdx], ...others.slice(2).map((o) => o.t)];
+  game.quals = [others[0].q, others[1].q, mine, ...others.slice(2).map((o) => o.q)];
+  // The Spring Series winner rides in white (not the champ, not the pole).
+  const sp = [...Array(game.grid.length).keys()].filter((i) => i > 0 && !game.grid[i].champ);
+  game.spring = game.grid[sp[(Math.random() * sp.length) | 0]];
   const taken = new Set();
   const aiPick = () => { // AI picks a free pit at random, avoiding neighbors
     let best = 0, bs = -1;
@@ -3271,6 +3483,7 @@ function rollGrid() {
   game.pickTaken = taken;
   if (game.myPit == null || taken.has(game.myPit)) game.myPit = [...Array(PIT_SLOTS).keys()].find((k) => !taken.has(k) && !taken.has(k - 1) && !taken.has(k + 1));
 }
+const fmtQ = (t) => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
 function pitName(k) {
   const s = ((pitS(k) % S) + S) % S;
   const where = s < T1 ? 'front straight' : 'back straight';
@@ -3299,6 +3512,7 @@ function drawPitMap() {
     if (owner >= 0) { x.fillStyle = '#fff'; x.font = 'bold 13px system-ui'; x.fillText(`P${owner + 1}`, px, py - 15); }
   }
   $('pitNote').textContent = `(P1 ${game.grid[0].short} and P2 ${game.grid[1].short} picked first)`;
+  $('quals').innerHTML = game.grid.map((t, i) => `${i % 3 === 0 ? `<span class="row">Row ${i / 3 + 1}</span>` : ''}<span class="${i === 2 ? 'me' : ''}"><b>P${i + 1}</b> ${t.short} ${fmtQ(game.quals[i])}</span>`).join('');
   $('pitInfo').textContent = `You: ${pitName(game.myPit)}. Tap the map to change.`;
 }
 pitMap.addEventListener('click', (e) => {
@@ -3355,7 +3569,7 @@ function startRace() {
     r.gridD = -row * 3.8; r.gridU = i === 9 ? lanes[0] : lanes[col];
     r.d = frontD + r.gridD; r.u = r.gridU; r.targetU = r.u; r.v = CFG.paceV;
     // Jerseys: defending champion in yellow, pole in green (unless the pole is the champ).
-    r.jerseyTeam = team.champ ? team : i === 0 ? { ...team, color: GREEN_JERSEY, accent: '#ffffff' } : team;
+    r.jerseyTeam = team.champ ? team : i === 0 ? { ...team, color: GREEN_JERSEY, accent: '#ffffff' } : team === game.spring ? { ...team, color: '#f4f4f0', accent: team.color } : team;
     r.jerseyColor = r.jerseyTeam.color;
     r.num = i + 1; r.model = buildRider(r.jerseyTeam, r.num); scene.add(r.model.root);
     r.wake = buildWake();
@@ -3367,7 +3581,7 @@ function startRace() {
   order = [...riders];
   pace.d = frontD + 10; pace.u = 4.1; pace.v = CFG.paceV; pace.exited = false; pace.exitT = 0; paceCar.visible = true;
   game.state = 'pace'; game.t = 0; game.control = false; game.greenT = 0; game.endT = 0; game.cutDone = false;
-  game.winner = null; game.white = false; game.leadLap = 0; game.exClip = null; game.exHold = false;
+  game.winner = null; game.white = false; game.leadLap = 0; game.exClip = null; game.exHold = false; game.yellow = null; game.yellows = 0;
   music.final = false; if (music.track === FINAL_TRACK) music.pending = { track: 0, bar: 0 };
   game.lineSnap = null; $('bLine').classList.add('hidden'); hideExCard();
   cam.mode = 'track'; { const f = tp(frontD + 8, -9); cam.pos.set(f.x, 1.4, f.z); }
@@ -3377,7 +3591,8 @@ function startRace() {
   $('skip').textContent = game.sprintLaps ? `SKIP TO LAP ${game.totalLaps - game.sprintLaps} ▶` : 'SKIP TO TURN 4 ▶';
   if (game.sprintLaps) { $('hud').classList.add('cine', 'sprintIn'); $('cineBars').classList.add('on'); }   // a cutscene until you're on the bike
   { const f = tp(player.d, player.u); for (let i = 0; i < NSTREAK; i++) seedStreak(i, f.x, f.z, true); }
-  flash('PACE LAP', `${TEAMS[game.teamIdx].name} starts P3, outside of row 1 · ${game.sprintLaps ? `the last ${game.sprintLaps} laps` : `${game.totalLaps} laps`}`, 7);
+  game.paceMsg = false; sfx.cheer(3);
+  flash('"RIDERS, MOUNT YOUR SCHWINN BICYCLES!"', 'The call that has started every Little 500 since 1951', 3.6);
 }
 
 function cutToTurn4() {
@@ -3394,8 +3609,12 @@ function paceStep(dt) {
     r.power = 140; r.sprint = false;
   }
   const leadD = pace.d - 10;
-  if (!game.cutDone && game.sprintLaps && game.t > 7) {   // after the PACE LAP card has had its time
-    // Sprint intro: seven seconds of the pace lap, then cut to the pack coming to the line for the green.
+  if (!game.paceMsg && game.t > 3.6) {   // after the call, the PACE LAP card gets its seven seconds
+    game.paceMsg = true;
+    flash('PACE LAP', `${TEAMS[game.teamIdx].name} starts P3, outside of row 1 · qualified ${fmtQ(game.quals[2])} · ${game.sprintLaps ? `the last ${game.sprintLaps} laps` : `${game.totalLaps} laps`}`, 7);
+  }
+  if (!game.cutDone && game.sprintLaps && game.t > 10.6) {   // after the call and the PACE LAP card have had their time
+    // Sprint intro: the call and seven seconds of the pace lap, then cut to the pack coming to the line for the green.
     const k = S + LINE - 30 - leadD; pace.d += k; for (const r of riders) { r.d += k; r.u = r.gridU; }
     game.cutDone = true;
     const c = tp(S + LINE + 24, -2.6), f = tp(S + LINE - 36, 4); cam.mode = 'race'; cam.raceLag = 9; cam.racePan = 5; cam.pos.set(c.x, 2.1, c.z); cam.look.set(f.x, 0.8, f.z);
@@ -3528,7 +3747,7 @@ function restartAtLine() {
   Object.assign(pace, s.pace);
   endSprintIn();
   game.state = 'race'; game.t = s.t; game.greenT = s.greenT; game.control = true; game.endT = 0; game.cutDone = true;
-  game.winner = null; game.white = false; game.leadLap = s.leadLap; game.exClip = null; game.exHold = false; game.timeScale = 0;
+  game.winner = null; game.white = false; game.leadLap = s.leadLap; game.exClip = null; game.exHold = false; game.timeScale = 0; game.yellow = null; game.yellows = 0; wreckZone = null;
   music.final = false; if (music.track === FINAL_TRACK) music.pending = { track: 0, bar: 8 };
   acc = 0; input.steer = 0; input.braking = false; touches.clear();
   cam.mode = 'cut'; cam.shake = 0;
@@ -3860,17 +4079,19 @@ function simStep(dt) {
       }
       if (r.draft > 0.12) r.draftTime += dt; else r.windTime += dt;
     } else { r.demandW = null; aiControl(r, dt); if (r.demandW == null) r.demandW = r.power; }
+    yellowHold(r);
     integrate(r, dt);
   }
   resolveCollisions();
   for (const r of act) updateEnergy(r, dt);
   updateWrecks(dt);
+  aiCrashCheck(dt); updateYellow();
   for (const r of act) {
     const lp = raceLaps(r.d);
     if (lp > r.lastLaps) {
       r.lastLaps = lp; r.lapCross.push(game.t);
       if (lp > game.leadLap) { game.leadLap = lp; r.lapsLed++; }   // first across the line this lap
-      if (lp === game.totalLaps - 1 && !game.white) { game.white = true; setStandFlag('#f4f4f4'); }   // leader starts the last lap
+      if (lp === game.totalLaps - 1 && !game.white) { game.white = true; if (!game.yellow) setStandFlag('#f4f4f4'); }   // leader starts the last lap
       if (!r.finished && lp > 0 && (lp >= game.totalLaps || game.winner)) finishRider(r, lp);
       else if (r.isPlayer && lp > 0 && !r.finished) {
         const t = r.lapCross.at(-1) - r.lapCross.at(-2), left = game.totalLaps - lp;
@@ -4138,7 +4359,7 @@ loop();
 requestAnimationFrame(() => requestAnimationFrame(() => { const b = $('boot'); if (!b) return; b.classList.add('done'); setTimeout(() => b.remove(), 500); }));
 
 // Test hook (used by the headless check script; harmless in play)
-window.__l5 = { THREE, scene, buildRider, buildPerson, pull, get podium() { return podium; }, skipFinish, rideOn, music, TRACKS, ahead, finishRider, signalExchange, atPit, pitRel, Q, renderer, get pixelRatio() { return pixelRatio; }, cam, camera, exDist, EX, game, input, get order() { return order; }, get riders() { return riders; }, get player() { return player; }, wind, CFG, startRace, skipSprintIn, skipToLap, lapPos, raceLaps, pitLapPos, S, LINE,
+window.__l5 = { THREE, scene, buildRider, buildPerson, simStep, STEP, aiCrash, pull, get podium() { return podium; }, skipFinish, rideOn, music, TRACKS, ahead, finishRider, signalExchange, atPit, pitRel, Q, renderer, get pixelRatio() { return pixelRatio; }, cam, camera, exDist, EX, game, input, get order() { return order; }, get riders() { return riders; }, get player() { return player; }, wind, CFG, startRace, skipSprintIn, skipToLap, lapPos, raceLaps, pitLapPos, S, LINE,
   get cine() { return cine; }, get wreckZone() { return wreckZone; }, bump, startWreck,
   run(sec, fps = 60) { for (let i = 0; i < sec * fps; i++) stepFrame(1 / fps); },   // step frames by hand (headless checks)
   forceWreck() { const o = nearestAhead(player, 40)?.o || riders.find((r) => r !== player && r.active); startWreck(player, o); } };
