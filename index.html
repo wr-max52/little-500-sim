@@ -964,7 +964,7 @@ function atPit(r) { const rel = pitRel(r); return rel > -CFG.signalLead && rel <
 function signalExchange() {
   const r = player;
   if (!r || game.paused || cine || !canSignal(r)) return;
-  if (!atPit(r)) { flash('NOT AT YOUR PIT', `Signal as you ride past pit ${r.pit + 1} (the blue square on the map)`, 3); return; }
+  if (!atPit(r)) { flash('NOT AT YOUR PIT', `Signal as you ride past pit ${r.pit + 1} (the PIT tag on the map)`, 3); return; }
   const used = Math.round((1 - nrg(r)) * 100), setLaps = (r.d - r.set.d0) / S;
   const cheap = game.yellow && setLaps >= 2;   // under yellow the pack isn't racing: a cheap exchange
   if (nrg(r) > CFG.coachEnergy && setLaps < CFG.coachLaps && !cheap) {
@@ -3449,7 +3449,15 @@ function drawMini() {
   x.strokeStyle = '#8d857d'; x.lineWidth = 9; x.beginPath();
   for (let i = 0; i <= 80; i++) { tp((i / 80) * S, W / 2, o); const px = cx + o.x * sc * 0.82, py = cz + o.z * sc * 0.82; i ? x.lineTo(px, py) : x.moveTo(px, py); }
   x.stroke();
-  const pp = tp(pitS(player.pit), W, o); x.fillStyle = '#4c8cff'; x.fillRect(cx + o.x * 0.78 - 4, cz + o.z * 0.78 - 4, 8, 8);
+  // Your pit: a square in your team's color with a PIT tag just outside the track.
+  const team = TEAMS[game.teamIdx];
+  tp(pitS(player.pit) + CFG.pitLen / 2, W, o);
+  const px = cx + o.x * 0.78, py = cz + o.z * 0.78, ty = py + Math.sign(o.z || 1) * 15;
+  x.lineWidth = 2; x.strokeStyle = '#fff'; x.fillStyle = team.color;
+  x.fillRect(px - 5, py - 5, 10, 10); x.strokeRect(px - 5, py - 5, 10, 10);
+  x.beginPath(); x.roundRect(px - 17, ty - 8, 34, 16, 5); x.fill(); x.stroke();
+  x.fillStyle = team.accent; x.font = '900 12px system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.fillText('PIT', px, ty + 0.5);
   for (const r of riders) {
     if (r.crashed) { tp(r.d, r.u, o); const px = cx + o.x * 0.78, py = cz + o.z * 0.78; x.strokeStyle = r.isPlayer ? '#fff' : '#ff4d4d'; x.lineWidth = 2.5; x.beginPath(); x.moveTo(px - 4, py - 4); x.lineTo(px + 4, py + 4); x.moveTo(px + 4, py - 4); x.lineTo(px - 4, py + 4); x.stroke(); continue; }
     if (!r.active) continue; tp(r.d, r.u, o); x.fillStyle = r.jerseyColor; x.beginPath(); x.arc(cx + o.x * 0.78, cz + o.z * 0.78, r.isPlayer ? 6 : 4, 0, 7); x.fill(); if (r.isPlayer) { x.strokeStyle = '#fff'; x.lineWidth = 2; x.stroke(); } }
