@@ -222,8 +222,9 @@
   #squad .one span { display:flex; align-items:center; gap:7px; } #squad .one b { color:var(--cream); } #squad .one i { display:block; width:28px; height:5px; border-radius:3px; background:rgba(255,255,255,.18); overflow:hidden; } #squad .one u { display:block; height:100%; background:#5fd36a; } #squad .one.low u { background:var(--warn); }
   #squad .one small { font-size:10px; color:var(--cream); opacity:.85; font-variant-numeric:tabular-nums; }
   #squad .row { display:flex; gap:4px; }
-  #squad .sq { width:34px; padding:4px 0 4px; border-radius:7px; border:1.5px solid var(--line); background:rgba(255,255,255,.06); display:flex; flex-direction:column; align-items:center; gap:3px; font-weight:900; cursor:pointer; }
+  #squad .sq { width:42px; padding:4px 0 4px; border-radius:7px; border:1.5px solid var(--line); background:rgba(255,255,255,.06); display:flex; flex-direction:column; align-items:center; gap:3px; font-weight:900; cursor:pointer; }
   #squad .sq b { font-size:15px; line-height:1; }
+  #squad .sq em { font-style:normal; font-size:6px; line-height:1; letter-spacing:.02em; white-space:nowrap; opacity:.9; }
   #squad .sq i { display:block; width:24px; height:4px; border-radius:2px; background:rgba(255,255,255,.18); overflow:hidden; }
   #squad .sq u { display:block; height:100%; background:#5fd36a; }
   #squad .sq.low u { background:var(--warn); }
@@ -258,7 +259,7 @@
   @media (min-width: 900px) and (min-height: 560px) {
     #top { gap:8px; padding:14px 16px 0; } .box { padding:8px 14px 9px; border-radius:11px; } .box .l { font-size:11px; } .box .v { font-size:28px; } .box .v small { font-size:15px; }
     #windArrow { width:44px; height:44px; } #windTxt .v { font-size:20px; } #gust { font-size:12px; }
-    #leftCol { left:16px; top:calc(var(--st) + 14px); gap:8px; } #mini { width:176px; height:113px; } #exCount { font-size:13px; padding:6px 12px; } #squad .h { font-size:10px; } #squad .sq { width:38px; } #squad .sq b { font-size:17px; } #squad .sq i { width:28px; } #squad .sq small { font-size:10px; } #gaps { font-size:12px; min-width:176px; padding:6px 12px 7px; } #gaps .h { font-size:10px; }
+    #leftCol { left:16px; top:calc(var(--st) + 14px); gap:8px; } #mini { width:176px; height:113px; } #exCount { font-size:13px; padding:6px 12px; } #squad .h { font-size:10px; } #squad .sq { width:50px; } #squad .sq em { font-size:7px; } #squad .sq b { font-size:17px; } #squad .sq i { width:28px; } #squad .sq small { font-size:10px; } #gaps { font-size:12px; min-width:176px; padding:6px 12px 7px; } #gaps .h { font-size:10px; }
     #sys { right:16px; top:calc(var(--st) + 92px); flex-direction:row; align-items:center; } #sys button { width:48px; height:38px; font-size:15px; } #flagPole { width:44px; height:36px; }
     #skip { bottom:calc(var(--sb) + 160px); font-size:14px; padding:9px 16px; }
     #draftWrap { top:calc(var(--st) + 22px); left:0; right:0; max-width:420px; } #draftBar { height:10px; border-radius:5px; } #draftTxt { font-size:13px; }
@@ -666,6 +667,18 @@ const CFG = {
 
 let CP = CFG.vo2maxW * CFG.cpFrac;      // critical power: the most a rider can hold aerobically
 const nrg = (r) => r.energy / CFG.wPrime; // energy bar, 0..1
+// Rider builds: every team has one of each, dealt at random to riders 1 to 4. Stats run 0 to 99 and 75 is the rider before builds.
+const BUILDS = {
+  'Sprinter':  { spr: 92, end: 64, rec: 70, han: 74, exc: 75 },
+  'Lap Eater': { spr: 64, end: 92, rec: 76, han: 73, exc: 70 },
+  'Workhorse': { spr: 72, end: 76, rec: 92, han: 68, exc: 67 },
+  'Wild Ace':  { spr: 73, end: 66, rec: 66, han: 90, exc: 80 },
+};
+// stat of rider i on team bike r (default: the one on the bike); 75 if the roster has no stats yet
+const stat = (r, key, i = r.cur) => r.roster?.[i]?.stats?.[key] ?? 75;
+// multiplier for a hook: 1 + span * (stat - 75) / 25
+const statK = (r, key, span, i = r.cur) => 1 + span * (stat(r, key, i) - 75) / 25;
+const buildOf = (r, i = r.cur) => r.roster?.[i]?.build ?? '';   // build name of rider i, '' if the roster has none
 
 // ---------- Teams ----------
 // Every field that ever rode: the men's since 1951 and the women's since 1988 (no race in 2020), from
@@ -2533,10 +2546,10 @@ function makeRoster(team) {
     if (helms.length < 5 && !helms.some((h) => { const q = new THREE.Color(h); return Math.hypot(q.r - k.r, q.g - k.g, q.b - k.b) < 0.3; })) helms.push(c);
   }
   for (;;) {
-    const skins = sh(SKINS), hs = sh(helms), ls = sh([0, 2, 3, 4, null]);   // lens: an index into LENSES, or none
+    const skins = sh(SKINS), hs = sh(helms), ls = sh([0, 2, 3, 4, null]), bs = sh(Object.keys(BUILDS));   // lens: an index into LENSES, or none
     const roster = skins.slice(0, 4).map((skin, i) => {
       const dark = skin === SKINS[3] || skin === SKINS[4];
-      return { skin, hair: dark ? pick1(HAIRS.slice(0, 3)) : pick1(woman ? HAIRS_W : HAIRS), eye: dark ? pick1(EYES.slice(0, 2)) : pick1(EYES), stubble: !woman && Math.random() < 0.3 ? 0.14 : 0, woman, do: woman ? dos[i] : null, helmet: hs[i], lens: ls[i], shoe: pick1(SHOES), sock: pick1(SOCKS), glove: pick1(GLOVES) };
+      return { build: bs[i], stats: { ...BUILDS[bs[i]] }, skin, hair: dark ? pick1(HAIRS.slice(0, 3)) : pick1(woman ? HAIRS_W : HAIRS), eye: dark ? pick1(EYES.slice(0, 2)) : pick1(EYES), stubble: !woman && Math.random() < 0.3 ? 0.14 : 0, woman, do: woman ? dos[i] : null, helmet: hs[i], lens: ls[i], shoe: pick1(SHOES), sock: pick1(SOCKS), glove: pick1(GLOVES) };
     });
     const sigs = roster.map((L) => [L.skin, L.helmet, L.lens, L.shoe].join());
     if (sigs.some((k) => usedLooks.has(k))) continue;
@@ -5150,15 +5163,15 @@ function drawSquad(p) {
   const show = game.state === 'race' && game.control && !cine && !game.sprintIn && !p.finished && p.active && p.armed;
   el.classList.toggle('hidden', !show);
   if (!show) return;
-  const pit = `PIT ${Math.max(0, exDist(p)).toFixed(0)} m`, key = [p.cur, p.nextUp, open, left, pit, p.legs.map(barPct)].join('|');
+  const pit = `PIT ${Math.max(0, exDist(p)).toFixed(0)} m`, key = [p.cur, p.nextUp, open, left, pit, p.legs.map(barPct), p.roster?.map((q) => q.build)].join('|');
   if (key === squadKey) return;
   squadKey = key;
   // Settled: the board folds down to one line, who is up next and the energy they have, with the distance
   // to the pit counting down beside it all the way in.
-  if (!open) { const e = barPct(p.legs[p.nextUp]); el.innerHTML = `<div class="one${e < 50 ? ' low' : ''}"><span>RIDER ${p.nextUp + 1} IS UP NEXT! <i><u style="width:${e}%"></u></i><small>${e}%</small></span><b>${pit}</b></div>`; return; }
+  if (!open) { const e = barPct(p.legs[p.nextUp]); el.innerHTML = `<div class="one${e < 50 ? ' low' : ''}"><span>RIDER ${p.nextUp + 1}${buildOf(p, p.nextUp) ? ' · ' + buildOf(p, p.nextUp).toUpperCase() : ''} IS UP NEXT! <i><u style="width:${e}%"></u></i><small>${e}%</small></span><b>${pit}</b></div>`; return; }
   const head = `COACH'S PICK: RIDER ${p.nextUp + 1} <span>TAP TO CHANGE · ${left}<b>${pit}</b></span>`;
   el.innerHTML = `<div class="h">${head}</div><div class="row">` + p.legs.map((e, i) =>
-    `<div class="sq${i === p.cur ? ' on' : i === p.nextUp ? ' next' : ''}${barPct(e) < 50 ? ' low' : ''}" data-i="${i}"><b>${i + 1}</b><i><u style="width:${barPct(e)}%"></u></i><small>${i === p.cur ? 'BIKE' : barPct(e) + '%'}</small></div>`).join('') + '</div>';
+    `<div class="sq${i === p.cur ? ' on' : i === p.nextUp ? ' next' : ''}${barPct(e) < 50 ? ' low' : ''}" data-i="${i}"><b>${i + 1}</b><em>${buildOf(p, i).toUpperCase()}</em><i><u style="width:${barPct(e)}%"></u></i><small>${i === p.cur ? 'BIKE' : barPct(e) + '%'}</small></div>`).join('') + '</div>';
 }
 const miniCtx = $('mini').getContext('2d'), laneCtx = laneEl.getContext('2d');
 let lastDraftIn = false, windRot = 0;
@@ -5245,8 +5258,9 @@ function drawPauseMenu() {
   $('pRestart').firstChild.textContent = game.open ? 'Start the warm up again ' : 'Restart from the pace lap ';
   $('pStats').innerHTML = tile('RACE TIME', game.greenT ? fmtClock((p.finished ? p.finishT : game.t) - game.greenT) : '0:00.0') + tile('POSITION', positionOf(p), `of ${riders.length}`)
     + tile('LAP', onPace ? 'PACE' : lap, onPace || game.open ? '' : `of ${game.totalLaps}`) + tile('LAPS TO GO', game.open ? 'OPEN' : toGo || 'LAST', game.open ? 'ride as long as you like' : toGo ? '' : 'lap')
-    + tile('EXCHANGES', p.exCount, game.open ? '' : `of ${game.reqEx} required`, exUrgent(p, rawLap) ? 'warn' : '') + tile('ON THE BIKE', `Rider ${p.cur + 1}`, `${barPct(p.energy)}% energy`)
-    + `<div style="grid-column:1/-1"><div class="l">IN THE PIT · ENERGY BACK SO FAR</div><div class="v" style="font-size:15px">${resters(p).map((i) => `Rider ${i + 1} <small>${barPct(p.legs[i])}%${i === p.nextUp ? (p.pick === null ? ' · coach\'s pick' : ' · your pick') : ''}</small>`).join(' &nbsp; ')}</div></div>`;
+    + tile('EXCHANGES', p.exCount, game.open ? '' : `of ${game.reqEx} required`, exUrgent(p, rawLap) ? 'warn' : '') + tile('ON THE BIKE', `Rider ${p.cur + 1}`, `${buildOf(p) ? buildOf(p) + ' · ' : ''}${barPct(p.energy)}% energy`)
+    + `<div style="grid-column:1/-1"><div class="l">IN THE PIT · ENERGY BACK SO FAR</div><div class="v" style="font-size:15px">${resters(p).map((i) => `Rider ${i + 1} <small>${buildOf(p, i) ? buildOf(p, i) + ' · ' : ''}${barPct(p.legs[i])}%${i === p.nextUp ? (p.pick === null ? ' · coach\'s pick' : ' · your pick') : ''}</small>`).join(' &nbsp; ')}</div></div>`
+    + `<div style="grid-column:1/-1"><div class="l">RIDER STATS · SPR END REC HAN EXC</div><div class="v" style="font-size:12px;line-height:1.5;font-variant-numeric:tabular-nums">${p.legs.map((_, i) => `Rider ${i + 1} <small>${buildOf(p, i)}</small> ${['spr', 'end', 'rec', 'han', 'exc'].map((k) => stat(p, k, i)).join(' ')}`).join('<br/>')}</div></div>`;
   const lead = order[0];
   const row = (r, i) => {
     const gap = lead.d - r.d, laps = Math.floor(gap / S);
