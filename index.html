@@ -612,6 +612,9 @@ const CFG = {
   // is back to gassedUntil.
   vo2maxW: 360, cpFrac: 0.87, wPrime: 12000, recoverK: 0.5, draftRecover: 2.0, effortTau: 1.2, airShare: 0.7,
   gasPower: 0.85, gassedUntil: 0.12, sprintMin: 0.05,
+  // The coach's pick (see coachPick): the Sprinter rides the last set if they have sprinterMin of their bar, and is kept in the pit from
+  // saveLaps to go. Nobody under coachLow is sent while another rider has over coachHigh.
+  sprinterMin: 0.6, saveLaps: 30, coachLow: 0.2, coachHigh: 0.6,
   // Wheel magnet: how deep a draft grabs you, from how far back, the gap you're held at and how
   // much steering breaks the pull.
   magnetDraft: 0.08, draftFull: 0.36, magnetRange: 8, wheelGap: 0.5, magnetBreak: 0.25,
@@ -1064,10 +1067,30 @@ function updateEnergy(r, dt) {
 const resters = (r) => [1, 2, 3].map((k) => (r.cur + k) % 4);
 const benchOf = (r) => resters(r).filter((i) => i !== r.nextUp);   // the two who are neither on the bike nor next
 function freshest(r) { let b = -1; for (const i of resters(r)) if (b < 0 || r.legs[i] > r.legs[b] + 1) b = i; return b; }
+// The coach's pick, for your team and every rival: energy (0..1) plus how well the rider suits the set. The Sprinter rides the last set
+// (the team's last exchange) if they have sprinterMin of their bar, and is kept in the pit from saveLaps to go so they are rested for it.
+// Before that a rider with more endurance is worth a little more. Nobody under coachLow is sent while another has over coachHigh.
+// With no builds (or on the open track, where nobody tires) it is the freshest rider, as before.
+function coachPick(r) {
+  const f = freshest(r), ro = r.roster;
+  if (game.open || !ro || ro.some((m) => !m.stats)) return f;
+  const toGo = game.totalLaps - raceLaps(r.d), late = toGo <= CFG.saveLaps, e = (i) => r.legs[i] / CFG.wPrime;
+  // A rival's last exchange comes with 8 to 14 to go (see nextExLap). You call your own: it is the last once the required ones are done after it.
+  const last = late && (isFinite(r.exLap) ? game.totalLaps - r.exLap <= 14 : game.reqEx - r.exCount <= 1 || toGo <= 14);
+  const hi = resters(r).some((i) => e(i) > CFG.coachHigh);
+  let b = -1, bs = -Infinity;
+  for (const i of resters(r)) {
+    if (hi && e(i) < CFG.coachLow) continue;
+    let sc = e(i) + (ro[i].stats.end - 75) / 170;   // fit for a set in the middle of the race: up to a tenth of a bar
+    if (ro[i].build === 'Sprinter') sc = e(i) + (last ? (e(i) >= CFG.sprinterMin ? 1 : 0) : late ? -0.5 : (ro[i].stats.end - 75) / 170);
+    if (sc > bs + 1e-4) { bs = sc; b = i; }
+  }
+  return b < 0 ? f : b;
+}
 function restInPit(r, dt) {
   const up = game.open ? CFG.wPrime : (CFG.wPrime * dt) / (CFG.restLaps * CFG.restLapS);
   for (let i = 0; i < 4; i++) r.legs[i] = i === r.cur ? r.energy : Math.min(CFG.wPrime, r.legs[i] + up * statK(r, 'rec', CFG.STAT.rec, i));
-  if (!r.nextLock) r.nextUp = r.pick ?? freshest(r);
+  if (!r.nextLock) r.nextUp = r.pick ?? coachPick(r);
   if (r.isPlayer && r.armed && !r.nextLock && game.t >= r.pickUntil) { r.nextLock = true; r.pickDone = game.t; }   // nobody tapped: the coach's pick stands
 }
 // The player's pick: a tap on the pit board (or keys 1 to 4) while it is up, in the few seconds after the
@@ -2607,7 +2630,8 @@ function makeRoster(team) {
     });
     const sigs = roster.map((L) => [L.skin, L.helmet, L.lens, L.shoe].join());
     if (sigs.some((k) => usedLooks.has(k))) continue;
-    sigs.forEach((k) => usedLooks.add(k)); return roster;
+    sigs.forEach((k) => usedLooks.add(k));
+    return roster;
   }
 }
 // A woman rider's hair, on the head group (which faces +x). Under a helmet it comes out at the back:
@@ -5560,7 +5584,10 @@ function startRace() {
     r.d = frontD + r.gridD; r.u = r.gridU; r.targetU = r.u; r.v = CFG.paceV;
     r.jerseyTeam = team;   // already in what it wears that year: its own kit, or the yellow, green or white jersey (see yearField)
     r.jerseyColor = r.jerseyTeam.color;
-    r.num = i + 1; r.roster = makeRoster(r.jerseyTeam); r.model = buildRider(r.jerseyTeam, r.num, riderOn(r)); scene.add(r.model.root);
+    r.num = i + 1; r.roster = makeRoster(r.jerseyTeam);
+    // The Lap Eater starts (and in Last 5 / Last 10 is the one coming in, so the coach sends the Sprinter). Not on the open track.
+    if (!game.open) { const le = r.roster.findIndex((m) => m.build === 'Lap Eater'); if (le >= 0) { r.cur = le; r.nextUp = coachPick(r); } }
+    r.model = buildRider(r.jerseyTeam, r.num, riderOn(r)); scene.add(r.model.root);
     r.wake = buildWake();
     r.active = true; r.startPos = i + 1;
     riders.push(r);
