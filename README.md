@@ -1,6 +1,6 @@
 # Little 500 Sim
 
-A browser bike-race sim of the men's Little 500 at Bill Armstrong Stadium. It is mobile first and lives in one HTML file. You ride the whole race: the pace lap, the green flag, the pack racing, every exchange, and the checkered flag. Pick 5 laps, 10 laps or the full 200 on the menu.
+A browser bike-race sim of the men's Little 500 at Bill Armstrong Stadium. It is mobile first and lives in one HTML file. You ride the whole race: the pace lap, the green flag, the pack racing, every exchange, and the checkered flag. Pick the full 200 on the menu, or just the last 5 or last 10 laps: a short intro (pace car, green flag, the late race, your team's last exchange) puts you on the bike with fresh legs for the sprint home, and a button skips straight to it.
 
 **Play:** open `index.html` in a browser, or use the GitHub Pages link for this repo.
 
@@ -32,7 +32,7 @@ You pedal automatically at tempo (335 W), and you steer. A sprint pushes 860 W, 
 - **Pits:** 14 pit slots of 16 ft each, seven along the outside of each straight and none in the turns. Teams pick in qualifying order: P1 and P2 pick before you, and you pick yours on the menu map.
 - **Calling the exchange:** you choose when to come in. As you ride past your pit (from 80 m before it to just beyond it) you signal, and your coach answers. If at least half your energy bar is gone, or you're 6 laps into your set, it's "Bring it in!" and you exchange the next time around. If not, it's "Ride harder!" and you stay out; ask again next lap. The thresholds are `coachEnergy` and `coachLaps` in `CFG`. The AI teams exchange every few laps all race long; the set length is picked on the menu.
 - **Exchange:** with the coach's yes your hand goes up for 3 s, then you **burn**, a sprint off the front to open a gap. Swing to the outside, lock the coaster brake to skid into your pit, and hand off under 16 mph to a teammate who is already running. Your outgoing rider has to stop by the end of the next pit, or the team takes a 2 s penalty. Too fast through your box means you miss it and go around; miss twice and the exchange is called off with a 2 s penalty. After the handoff you get a short slow-motion clip and a summary of the set you just rode. It closes itself after a few seconds, or tap RIDE ON or ✕. Then you ride on as the next rider, with a full energy bar and sprint.
-- **Required exchanges:** one for every 20 laps, so 10 in the full 200, 1 in a 10-lap race and none in 5. Each one you're short adds 10 s at the finish. The count is under the minimap.
+- **Required exchanges:** one for every 20 laps, so 10 in the 200 laps. In Last 5 and Last 10 the intro's exchange is your tenth. Each one you're short adds 10 s at the finish. The count is under the minimap.
 - **Lapped riders:** a rider a lap down is still on the track with you. You can draft them, and you can hit them.
 - **Bikes:** the spec bike, identical for every team. It's a single speed with a coaster brake and 46x18 gearing, 700c wheels with 32 mm tires and flat rubber pedals (no toe clips). The drop bars are taped and plugged, with no brake levers.
 - **Bots fight back:** sprint past a bot and it answers. It jumps on your wheel and sprints until its tank is empty, then it's gassed. Pick your moment.
