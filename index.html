@@ -2790,7 +2790,9 @@ const TILT_DEAD = 0.04, TILT_FULL = 0.3;
 let tiltOn = false, tiltRaw = null, tiltNeutral = null, tiltListening = false;
 const tiltSupported = () => typeof window.DeviceOrientationEvent !== 'undefined' && matchMedia('(pointer: coarse)').matches;
 function screenRight() {
-  const a = (screen.orientation && screen.orientation.angle) ?? window.orientation ?? 0;
+  // window.orientation is the long-standing value on iOS (Chrome derives it from screen.orientation.angle,
+  // so the two agree there); fall back to screen.orientation where it's gone (Firefox).
+  const a = typeof window.orientation === 'number' ? window.orientation : (screen.orientation && screen.orientation.angle) || 0;
   const ang = ((a % 360) + 360) % 360;
   if (ang === 90) return [0, -1, 0]; if (ang === 270) return [0, 1, 0]; if (ang === 180) return [-1, 0, 0];
   return [1, 0, 0];
@@ -2800,13 +2802,24 @@ function onOrientation(e) {
   const b = (e.beta * Math.PI) / 180, g = (e.gamma * Math.PI) / 180;
   const up = [-Math.sin(g) * Math.cos(b), Math.sin(b), Math.cos(g) * Math.cos(b)], r = screenRight();
   tiltRaw = -(up[0] * r[0] + up[1] * r[1] + up[2] * r[2]);
+  tiltSeen = true;
   if (tiltNeutral === null) tiltNeutral = tiltRaw;
 }
-async function setTilt(on) {
+let tiltSeen = false, tiltCheck = 0;
+const tiltNeedsAsk = () => typeof window.DeviceOrientationEvent?.requestPermission === 'function';   // iOS 13+
+async function setTilt(on, quiet = false) {
   if (on) {
-    try { const D = window.DeviceOrientationEvent; if (D && typeof D.requestPermission === 'function' && (await D.requestPermission()) !== 'granted') return; } catch { return; }
+    if (!window.isSecureContext) { if (!quiet) flash('TILT NEEDS HTTPS', 'Open the game from an https:// link'); return; }
+    // iOS only shows the motion prompt from a tap (click), and only once per page load.
+    if (tiltNeedsAsk()) {
+      let res = 'denied';
+      try { res = await DeviceOrientationEvent.requestPermission(); } catch {}
+      if (res !== 'granted') { if (!quiet) flash('TILT BLOCKED', 'Allow Motion &amp; Orientation access for this site, then reload'); return; }
+    }
     if (!tiltListening) { addEventListener('deviceorientation', onOrientation); tiltListening = true; }
-    tiltNeutral = null;
+    tiltNeutral = null;   // the way you hold the phone now is straight ahead
+    clearTimeout(tiltCheck);
+    tiltCheck = setTimeout(() => { if (tiltOn && !tiltSeen) { setTilt(false); if (!quiet) flash('NO TILT SENSOR', 'This device isn\'t sending motion data'); } }, 1500);
   }
   tiltOn = on;
   try { localStorage.setItem('l5.tilt', on ? '1' : '0'); } catch {}
@@ -2817,8 +2830,16 @@ function tiltSteer() {
   const d = tiltRaw - tiltNeutral, m = Math.abs(d);
   return m < TILT_DEAD ? 0 : Math.sign(d) * Math.min(1, (m - TILT_DEAD) / (TILT_FULL - TILT_DEAD));
 }
-if (tiltSupported()) $('tiltBtn').classList.remove('hidden');
-$('tiltBtn').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); setTilt(!tiltOn); });
+if (tiltSupported()) {
+  $('tiltBtn').classList.remove('hidden');
+  // Android needs no prompt, so bring tilt back on if it was on last time. iOS has to ask again on a tap.
+  let was = false; try { was = localStorage.getItem('l5.tilt') === '1'; } catch {}
+  if (was && !tiltNeedsAsk()) setTilt(true, true);
+}
+// Toggle on click, not pointerdown: a touch pointerdown isn't a user gesture to Safari, so the iOS
+// permission prompt was refused silently and tilt never turned on.
+$('tiltBtn').addEventListener('pointerdown', (e) => e.stopPropagation());
+$('tiltBtn').addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); setTilt(!tiltOn); });
 function readSteer() {
   const k = (input.keyR ? 1 : 0) - (input.keyL ? 1 : 0);
   if (k) return k;
