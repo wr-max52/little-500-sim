@@ -82,7 +82,7 @@ You pedal automatically at tempo (335 W), and you steer. A sprint pushes 860 W, 
 
 ## Look, and how it holds up on a phone
 
-- The stadium is modelled on race day at Bill Armstrong: dark cinders with a packed groove, the truss gantry and START · Little 500 · FINISH banner over the line, checkered banners on the wall, the crimson press box, full aluminum bleachers, team canopies in the pits and numbered jerseys.
+- The stadium is modelled on race day at Bill Armstrong: dark cinders with a packed groove, the truss gantry and START · Little 500 · FINISH banner over the line, checkered banners on the wall, the crimson press box, full aluminum bleachers, numbered jerseys, and pits laid out as on race day: the alternates wait on the apron in front of the fence, some spinning on trainers, each team's coach leans on the fence watching their rider, and the team canopies stand behind it.
 - Everything is drawn in the browser. Surfaces are generated from smooth noise at load, and one painted sky lights the scene, so there are no image files to download.
 - Three quality tiers (phone, tablet, computer) set texture size, shadow resolution, crowd density and tree count. They are in the `Q` block.
 - If frames run slow the game lowers its render resolution a step. If that doesn't help (the browser is capping the frame rate, as in low power mode), it puts the resolution back.
