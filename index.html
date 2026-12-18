@@ -603,10 +603,10 @@ const CFG = {
   handV: 4.5, handLo: 3.6, handHi: 5.4, handCrawl: 2.2, handWide: 7.2, pitCrashV: 8, pitCrashP: 0.25, runDecel: 1.8, skidDecel: 3.6, penaltySec: 2, exPenaltySec: 10, pitLen: 4.88, // a pit is 16 ft
   paceV: 9.5,
   pullK: 1.17, chaseK: 1.3,
-  // Yellow flag: the leader rolls at no more than yellowV (12 mph) and everyone follows: nobody passes.
-  // A rider off the back closes up at up to yellowCatch (18 mph). crashRate is how often a rival goes
+  // Yellow flag: the leader rolls at no more than yellowV (just under 16 mph, a 60 s lap) and everyone follows:
+  // nobody passes. A rider off the back closes up at up to yellowCatch (21 mph). crashRate is how often a rival goes
   // down on their own, per second in a tight pack on a straight. Turn 3 is several times worse.
-  yellowV: 5.36, yellowCatch: 8, crashRate: 1e-5,   // a rival on the front pulls at this times its tempo, then sits up and lets the next one through
+  yellowV: 7, yellowCatch: 9.4, crashRate: 1e-5,   // a rival on the front pulls at this times its tempo, then sits up and lets the next one through
   // Sprinting through a turn on loose cinders can wash the wheels out. It takes a sprint at more than
   // slipV of the speed the turn will hold. slipMax is the player's chance of going down over one whole
   // sprinted pass of Turns 3-4 on the last lap; it is nothing at the green flag and grows as the cinders
@@ -1333,10 +1333,13 @@ function runnerGap(r) { const wt = waitingOf(r); return wt && wt.root.visible ? 
 // Exchange spot: the first pass of your pit after completing exLap laps.
 const pitD = (r) => LINE + (r.exLap + 1) * S + pitLapPos(r.pit);
 function exDist(r) { return pitD(r) - r.d; }
-// On the final approach to the pit (from the swing out to the handoff). Under yellow this is the only
-// part of an exchange that is let off the yellow-flag rules: until then a rider coming in holds their
-// place in the line like everyone else.
+// On the final approach to the pit (from the swing out to the handoff).
 const comingIn = (r) => r.armed && exDist(r) < EX.swing;
+// Out of the line under yellow: coming in to the pit, or just handed the bike and getting back up to
+// the pace (yellowOutT seconds). The field may ride past a rider who is out of the line. That rider
+// may not pass anyone, so an exchange under yellow can cost a place or two and never gains one.
+const yellowOutT = 4;
+const yellowOut = (r) => comingIn(r) || r.mountT > 0 || r.freshT > 25 - yellowOutT;
 function exchangeApproach(r, isAI) {
   const dist = exDist(r);
   r.brake = 0;
@@ -1347,7 +1350,7 @@ function exchangeApproach(r, isAI) {
   }
   if (dist > EX.burn) return false;                       // still racing (just signalling)
   if (dist > EX.coast) {                                   // the burn
-    if (isAI) { if (nrg(r) > 0.03 && !r.gassed && (!game.yellow || dist < EX.swing)) r.sprint = true; r.power = r.sprint ? r.ai.sprintW * 1.04 : r.ai.tempo; }
+    if (isAI) { if (nrg(r) > 0.03 && !r.gassed && !game.yellow) r.sprint = true; r.power = r.sprint ? r.ai.sprintW * 1.04 : r.ai.tempo; }
     else r.power = r.sprint ? CFG.sprintW * 1.04 : CFG.tempoW;
     if (isAI && dist < EX.swing) r.targetU = EX_U;
     return true;
@@ -1378,7 +1381,7 @@ function checkExchange(r, now) {
   if (r.signalT > 0) r.signalT -= 1 / 60;
   r.exPhase = dist > EX.burn ? 'signal' : dist > EX.swing ? 'burn' : dist > EX.coast ? 'swing' : 'brake';
   if (r.isPlayer && r.exPhase !== r._lastPhase && !game.sprintIn) {
-    if (r.exPhase === 'burn') { if (game.yellow) flash('PIT NEXT', 'Yellow flag: hold your place until you swing out'); else flash('BURN!', 'Sprint off the front to open a gap'); buzz(30); }
+    if (r.exPhase === 'burn') { if (game.yellow) flash('PIT NEXT', 'Yellow flag: no sprint, hold your place all the way in'); else flash('BURN!', 'Sprint off the front to open a gap'); buzz(30); }
     if (r.exPhase === 'swing') flash('SWING OUTSIDE', 'Pit lane, to the right of your waiting rider');
     if (r.exPhase === 'brake') { flash('SLOW TO 10 MPH', 'Hold BRAKE · match your runner at 8 to 12 mph, on their right'); buzz([20, 20, 20]); }
     r._lastPhase = r.exPhase;
@@ -4143,22 +4146,32 @@ function updateYellow() {
   }
 }
 // Under yellow: no sprinting, the first rider on the road rolls at yellowV, and nobody comes past the
-// rider in front of them (any lane). A rider exchanging is let off only on the final approach to the pit.
-// Only the rider behind gives way. Two riders side by side must not both hold for each other, or each
-// slows to the other's speed in turn and the whole field behind them grinds to a stop.
+// rider in front of them (any lane). A rider exchanging holds their place too, all the way in to the pit
+// and back out of it, while the field is free to ride past them (see yellowOut).
+// Only the rider behind gives way.
+// The caps are worked out for the whole field at once, before anyone moves this step. Riders move one
+// at a time, so a cap taken as each one moves would see a rider who is dead level as ahead of the other
+// from both sides: each would slow for the other, and the two of them (and everyone behind) would stop.
+function yellowCaps() {
+  if (!game.yellow) return;
+  const front = order.find((o) => o.active && !yellowOut(o) && !o.finished);
+  riders.forEach((r, i) => {
+    r.yCap = CFG.yellowCatch;
+    if (!r.active || r.finished) return;
+    if (front === r || (yellowOut(r) && (!front || r.d >= front.d))) { r.yCap = CFG.yellowV; return; }   // the leader, on the track or in the pit lane
+    riders.forEach((o, k) => {
+      if (o === r || !o.active || yellowOut(o) || o.finished || o.d < r.d - S / 2) return;   // a lapped rider can be passed
+      const c = ahead(o, r);
+      if ((c > 0 || (c === 0 && k < i)) && c < 6) r.yCap = Math.min(r.yCap, o.v + Math.max(0, c - CFG.bikeLen - 0.6) * 0.8);
+    });
+  });
+}
 function yellowHold(r) {
-  if (!game.yellow || comingIn(r) || r.finished || !r.active) return;
+  if (!game.yellow || r.finished || !r.active) return;
   if (r.sprint) { r.sprint = false; if (r.isPlayer && game.control) yellowNo(); }
-  let cap = CFG.yellowCatch;
-  const front = order.find((o) => o.active && !comingIn(o) && !o.finished);
-  if (front === r) cap = CFG.yellowV;
-  else for (const o of riders) {
-    if (o === r || !o.active || comingIn(o) || o.finished || o.d < r.d - S / 2) continue;   // a lapped rider can be passed
-    const c = ahead(o, r);
-    if (c > 0 && c < 6) cap = Math.min(cap, o.v + Math.max(0, c - CFG.bikeLen - 0.6) * 0.8);
-  }
+  const cap = r.yCap ?? CFG.yellowCatch;
   if (r.v > cap) { r.power = 0; r.ease = Math.min(2.5, (r.v - cap) * 1.5); }
-  else if (r.v > cap - 0.6) r.power = Math.min(r.power, 40 + 140 * (cap - r.v) / 0.6);   // ease onto the pace, so the leader doesn't surge past it
+  else if (r.v > cap - 0.3) r.power = Math.min(r.power, 40 + 500 * (cap - r.v) / 0.3);   // ease onto the pace, so the leader settles just under it and doesn't surge past
 }
 
 function startCine(p, pit = false) {
@@ -4525,7 +4538,7 @@ function sprintPress() {
   if (!player || game.state !== 'race' || player.finished || game.paused) return;
   if (!game.control) return;
   if (player.sprint) { player.sprint = false; return; }
-  if (game.yellow && !comingIn(player)) { yellowNo(); return; }
+  if (game.yellow) { yellowNo(); return; }
   if (player.gassed) { flash('GASSED', 'Get on a wheel to recover'); return; }
   if (nrg(player) < CFG.sprintMin) { flash('EMPTY', 'Get on a wheel to recover'); return; }
   player.sprint = true; sfx.whoosh(); buzz(15);
@@ -5687,6 +5700,7 @@ function simStep(dt) {
   simDt = dt;
   const act = riders.filter((r) => r.active);
   for (const r of act) { r.f = tp(r.d, r.u, r.f); computeAero(r); }
+  yellowCaps();
   computeDrafts(act);
   pullOffCheck(dt);
   for (const r of act) {
