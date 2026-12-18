@@ -599,6 +599,8 @@ const MPS_TO_MPH = 2.23694;
 const CFG = {
   rho: 1.2, CdA: 0.36, CdASprint: 0.385, Crr: 0.011, mass: 88, g: 9.81,
   tempoW: 335, sprintW: 860, maxForce: 420,
+  // Rider stats: how far a stat of 99 moves its number from a stat of 75 (about; 1 + span * (stat - 75) / 25).
+  STAT: { spr: 0.06, end: 0.04, rec: 0.25 },
   // Energy (VO2 max model). vo2maxW is the power at the rider's aerobic ceiling. About
   // 87% of it (critical power, 313 W) can be held on oxygen alone. Any watt above that comes out of
   // a fixed anaerobic reserve (wPrime, joules), and riding below it pays the reserve back at
@@ -679,6 +681,8 @@ const stat = (r, key, i = r.cur) => r.roster?.[i]?.stats?.[key] ?? 75;
 // multiplier for a hook: 1 + span * (stat - 75) / 25
 const statK = (r, key, span, i = r.cur) => 1 + span * (stat(r, key, i) - 75) / 25;
 const buildOf = (r, i = r.cur) => r.roster?.[i]?.build ?? '';   // build name of rider i, '' if the roster has none
+const sprK = (r) => statK(r, 'spr', CFG.STAT.spr);            // Sprint: sprint power and max force
+const cpOf = (r) => CP * statK(r, 'end', CFG.STAT.end);       // Endurance: critical power of the rider on the bike
 
 // ---------- Teams ----------
 // Every field that ever rode: the men's since 1951 and the women's since 1988 (no race in 2020), from
@@ -997,7 +1001,7 @@ function integrate(r, dt) {
   const vaMag = Math.hypot(r.vaAlong, r.vaLat);
   const Faero = 0.5 * CFG.rho * CdA * vaMag * r.vaAlong * (1 - r.draft) * (1 - r.push);
   const Froll = r.v > 0.05 ? CFG.Crr * CFG.mass * CFG.g : 0;
-  const Fprop = Math.min((r.gassed ? r.power * CFG.gasPower : r.power) / Math.max(r.v, 1.2), CFG.maxForce);
+  const Fprop = Math.min((r.gassed ? r.power * CFG.gasPower : r.power) / Math.max(r.v, 1.2), CFG.maxForce * sprK(r));
   const a = (Fprop + Faero - Froll - (r.brake + (r.ease || 0)) * CFG.mass) / CFG.mass;
   r.v = Math.max(0, r.v + a * dt);
   if (f.curve) {
@@ -1037,8 +1041,8 @@ function integrate(r, dt) {
 function updateEnergy(r, dt) {
   const pInst = Math.max(r.demandW ?? r.power, 0) * (r.gassed ? CFG.gasPower : 1) * (1 - CFG.airShare * r.draft);
   r.effortW = lerp(r.effortW, pInst, 1 - Math.exp(-dt / CFG.effortTau));
-  const surplus = CP - r.effortW;
-  const refill = CFG.recoverK * (r.draft > 0.12 ? CFG.draftRecover : 1);
+  const surplus = cpOf(r) - r.effortW;
+  const refill = CFG.recoverK * statK(r, 'rec', CFG.STAT.rec) * (r.draft > 0.12 ? CFG.draftRecover : 1);
   r.energy = clamp(r.energy + (surplus > 0 ? surplus * refill : surplus) * dt, 0, CFG.wPrime);
   if (r.energy <= 0 && !r.gassed) {
     r.gassed = true; r.sprint = false;
@@ -1058,7 +1062,7 @@ const benchOf = (r) => resters(r).filter((i) => i !== r.nextUp);   // the two wh
 function freshest(r) { let b = -1; for (const i of resters(r)) if (b < 0 || r.legs[i] > r.legs[b] + 1) b = i; return b; }
 function restInPit(r, dt) {
   const up = game.open ? CFG.wPrime : (CFG.wPrime * dt) / (CFG.restLaps * CFG.restLapS);
-  for (let i = 0; i < 4; i++) r.legs[i] = i === r.cur ? r.energy : Math.min(CFG.wPrime, r.legs[i] + up);
+  for (let i = 0; i < 4; i++) r.legs[i] = i === r.cur ? r.energy : Math.min(CFG.wPrime, r.legs[i] + up * statK(r, 'rec', CFG.STAT.rec, i));
   if (!r.nextLock) r.nextUp = r.pick ?? freshest(r);
   if (r.isPlayer && r.armed && !r.nextLock && game.t >= r.pickUntil) { r.nextLock = true; r.pickDone = game.t; }   // nobody tapped: the coach's pick stands
 }
@@ -1429,7 +1433,7 @@ function aiControl(r, dt) {
   // and sprints it in, swinging out round the wheel in front.
   const toGo = LINE + (game.totalLaps + 1) * S - r.d;
   if (!r.armed && toGo > 0 && toGo < A.jump && !r.gassed && nrg(r) > 0.04 && order[0].d - r.d < S / 2 && !game.yellow) {
-    r.sprint = true; r.power = A.sprintW; r.brake = 0;
+    r.sprint = true; r.power = A.sprintW * sprK(r); r.brake = 0;
     const n = nearestAhead(r, 5, pitting);
     if (n && Math.abs(n.o.u - r.u) < CFG.width + 0.3) r.targetU = clamp(n.o.u + (n.o.u < 4 ? 1.2 : -1.2), 0.6, BOT_U_MAX);
     if (!A.final) { A.final = true; if (Math.abs(ahead(r, player)) < 40 && game.control) flash(`${r.team.short} JUMPS!`, `${Math.round(toGo)} m to the line`, 3); }
@@ -1442,7 +1446,7 @@ function aiControl(r, dt) {
       r.sprint = true;
       const c = ahead(P, r);   // tuck into the player's wake (it slides with the crosswind)
       r.targetU = clamp(P.u + Math.max(Math.min(c, 2.4) - 0.6, 0) * P.shift + (c < CFG.bikeLen + 0.15 ? (r.u < P.u ? -CFG.botRoom : CFG.botRoom) : 0), 0.6, BOT_U_MAX);
-      r.power = A.sprintW; r.brake = 0;
+      r.power = A.sprintW * sprK(r); r.brake = 0;
       giveRoom(r); r.demandW = r.power; aiHoldWheel(r);
       return;
     }
@@ -1459,7 +1463,7 @@ function aiControl(r, dt) {
       const fit = !r.gassed && nrg(r) > 0.15 && A.trainJ > 0, clear = !P || !P.active || P.finished || ahead(r, P) > CFG.bikeLen + 0.5;
       if (!r.sprint && fit && !clear && c > CFG.bikeLen + 1.2) r.sprint = true;
       else if (r.sprint && (!fit || clear || c < CFG.bikeLen + 0.8)) r.sprint = false;
-      r.power = r.sprint ? A.sprintW : A.tempo; r.brake = 0;
+      r.power = r.sprint ? A.sprintW * sprK(r) : A.tempo; r.brake = 0;
       giveRoom(r); r.demandW = r.power; aiHoldWheel(r);
       return;
     }
@@ -1551,7 +1555,7 @@ function aiControl(r, dt) {
   const e = nrg(r), endgame = game.leadLap >= game.totalLaps - 3;
   let k = A.soft ? 0.9 : A.hunt ? (e > 0.45 ? CFG.chaseK : 1) : (A.lead > 0 || A.passing > 0) ? (e > 0.3 ? CFG.pullK : e > 0.15 ? 1.06 : 0.95) : 1;
   if (e < 0.12 && !endgame) k = Math.min(k, 0.9);
-  r.power = r.sprint ? A.sprintW : A.tempo * k;
+  r.power = r.sprint ? A.sprintW * sprK(r) : A.tempo * k;
   if (r.freshT > 0) { r.freshT -= dt; r.power *= 1.05; }
   r.brake = 0;
   giveRoom(r); r.demandW = r.power; aiHoldWheel(r);
@@ -1605,8 +1609,8 @@ function exchangeApproach(r, isAI) {
   }
   if (dist > EX.burn) return false;                       // still racing (just signalling)
   if (dist > EX.coast) {                                   // the burn
-    if (isAI) { if (nrg(r) > 0.03 && !r.gassed && !game.yellow) r.sprint = true; r.power = r.sprint ? r.ai.sprintW * 1.04 : r.ai.tempo; }
-    else { r.power = r.sprint ? CFG.sprintW * 1.04 : CFG.tempoW; r.exBraked = false; }
+    if (isAI) { if (nrg(r) > 0.03 && !r.gassed && !game.yellow) r.sprint = true; r.power = r.sprint ? r.ai.sprintW * sprK(r) * 1.04 : r.ai.tempo; }
+    else { r.power = r.sprint ? CFG.sprintW * sprK(r) * 1.04 : CFG.tempoW; r.exBraked = false; }
     if (isAI && dist < EX.swing) r.targetU = EX_U;
     return true;
   }
@@ -1616,7 +1620,7 @@ function exchangeApproach(r, isAI) {
   // they braked down to is not pedalled away again.
   if (!isAI) {
     if (input.braking && game.control) r.exBraked = true;
-    r.power = r.sprint ? CFG.sprintW : r.exBraked || dist <= EX.ease ? (r.v < CFG.handV ? 220 : 0) : CFG.tempoW;
+    r.power = r.sprint ? CFG.sprintW * sprK(r) : r.exBraked || dist <= EX.ease ? (r.v < CFG.handV ? 220 : 0) : CFG.tempoW;
     return true;
   }
   r.sprint = false; r.power = 0;                           // stop pedalling, set up the skid
@@ -5262,7 +5266,7 @@ function updateHUD(dt) {
   $('stamTxt').textContent = `${ePct}%`;
   // Energy tank: the reserve and which way it's moving. Effort as a share of VO2 max goes by the speed.
   $('nrgFill').style.height = `${e * 100}%`; $('nrgFill').style.background = p.gassed ? '#777' : eCol;
-  const flow = CP - p.effortW, vo2 = Math.round((p.effortW / CFG.vo2maxW) * 100);
+  const flow = cpOf(p) - p.effortW, vo2 = Math.round((p.effortW / CFG.vo2maxW) * 100);
   const trend = p.gassed ? '' : p.sprint ? 'burn' : flow < -4 ? 'drain' : flow > 4 && e < 0.999 ? 'rec' : '';
   const nt = $('nrgTrend'), arrows = trend === 'burn' ? '▼<br>▼' : trend === 'drain' ? '<br>▼' : trend === 'rec' ? '<br>▲' : '';
   if (nt.className !== trend) { nt.className = trend; nt.innerHTML = arrows; }
@@ -6111,7 +6115,7 @@ function simStep(dt) {
         input.steer = game.control ? lerp(input.steer, readSteer(), 1 - Math.exp(-dt * 14)) : 0;
         r.targetU = clamp(r.u + input.steer * 1.5, 0.4, W - 0.4);
         r.exBusy = !!(r.armed && exchangeApproach(r, false));   // into the burn, swing or brake for the pit
-        if (!r.exBusy) { r.power = r.sprint ? CFG.sprintW : CFG.tempoW; r.brake = 0; }
+        if (!r.exBusy) { r.power = r.sprint ? CFG.sprintW * sprK(r) : CFG.tempoW; r.brake = 0; }
         if (input.braking && game.control) { r.brake = CFG.skidDecel; r.power = 0; r.sprint = false; }
         if (r.exBusy && r.exPhase === 'brake' && r.v < 1.6) { r.brake = 0; r.power = 160; }   // coming in to the pit the bike never stops: it rolls on at a walk
         if (r.wobble > 0) r.power *= 1 - 0.12 * Math.min(1, r.wobble);
