@@ -105,6 +105,8 @@
   .big:hover { filter:brightness(1.1); }
   .big:active { transform:translateY(3px); box-shadow:0 2px 0 #4d0000; }
   .ghost { width:100%; margin-top:10px; padding:12px; border-radius:12px; border:1px solid rgba(255,255,255,.25); background:transparent; color:var(--cream); font-weight:800; cursor:pointer; }
+  #bootErr { margin:0 0 10px; padding:10px 12px; border-radius:10px; background:rgba(180,20,20,.35); border:1px solid rgba(255,90,90,.6); font-size:13px; line-height:1.4; font-weight:700; }
+  .big:disabled { opacity:.45; cursor:not-allowed; }
   #pitMap { width:100%; height:auto; display:block; border-radius:12px; background:#2f5a26; touch-action:manipulation; cursor:pointer; }
   .how { font-size:12.5px; line-height:1.45; opacity:.85; margin:12px 0 0; padding-left:18px; }
   .how li { margin:3px 0; }
@@ -151,7 +153,7 @@
     #speed { left:26px; transform:none; bottom:34px; max-width:none; font-size:26px; padding:10px 18px; border-radius:12px; } #speed span { font-size:14px; }
     .panel { width:min(900px, 100%); padding:28px 30px; }
     #menu .panel { display:grid; grid-template-columns:1.15fr 1fr; column-gap:30px; align-items:start; }
-    #menu .panel > h1, #menu .panel > .sub { grid-column:1 / -1; } #menu h1 br { display:none; }
+    #menu .panel > h1, #menu .panel > .sub, #bootErr { grid-column:1 / -1; } #menu h1 br { display:none; }
     #menu .col { min-width:0; } #menu .col > h2:first-child { margin-top:6px; }
     .team { font-size:14px; padding:10px; } .seg button { font-size:14px; padding:12px 6px; } .how { font-size:13px; }
     #resPanel { width:min(640px,100%); }
@@ -216,6 +218,7 @@
   <div class="panel">
     <h1>LITTLE <b>500</b><br/>SIM</h1>
     <div class="sub">Bill Armstrong Stadium · quarter-mile cinder oval · 10-team field. Ride the first set, from the pace lap to your first exchange.</div>
+    <div id="bootErr" class="hidden" role="alert"></div>
     <div class="col"><h2>YOUR TEAM <span style="opacity:.6">(you start P3, outside of row 1)</span></h2>
     <div id="teams"></div>
     <h2>PICK YOUR PIT <span style="opacity:.6" id="pitNote"></span></h2>
@@ -230,7 +233,7 @@
     <ul class="how">
       <li class="deskOnly"><b>Keyboard:</b> ← → (or A / D) steer, Space toggles the sprint, ↓ (or S) brakes, P pauses, M mutes, F goes fullscreen, R restarts, Enter starts.</li>
       <li><b>You auto-pedal. You steer.</b> Hold or tap the <b>left or right side</b> of the screen, slide your finger left and right, or turn on <b>tilt</b> and tip your phone. On a keyboard, use ← →.</li>
-      <li>Steer into the <b>green draft zone</b> behind a wheel (it shows on the bar at the bottom) and the wake turns green.</li>
+      <li>Steer into the <b>green draft zone</b> behind a wheel (it shows on the bar at the bottom) and the wake turns green. You get pulled onto the wheel and held there. Steer to peel off, or sprint to swing out and go around.</li>
       <li><b>Energy:</b> the bar drains slowly while you ride in the wind and grows back slowly on a wheel. <b>SPRINT is a toggle</b> (or press Space). It burns the bar fast, about 22 s from full to empty. Run it dry and you're gassed: no sprint and weaker legs until you recover on a wheel.</li>
       <li><b>BRAKE</b> (the button above SPRINT, or ↓) locks the coaster brake and skids you any time.</li>
       <li>The wind hits whoever is at the front. In a crosswind the draft pocket slides sideways, so follow the green zone.</li>
@@ -242,9 +245,30 @@
 
 <section id="results" class="screen hidden"><div class="panel" id="resPanel"></div></section>
 
-<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }</script>
+<script>
+// If the game script can't start (3D library blocked, WebGL off, an old browser), the menu would sit
+// there with dead buttons. Say why instead.
+(function () {
+  var why = '';
+  function show() {
+    if (window.__l5) return;
+    var el = document.getElementById('bootErr'); if (!el) return;
+    el.textContent = 'The game could not start in this browser. ' + (why || 'The 3D engine did not load.') + ' Try reloading, turning off content blockers for this page, or another browser (Chrome, Edge, Firefox or Safari, up to date).';
+    el.classList.remove('hidden');
+    var go = document.getElementById('go'); if (go) go.disabled = true;
+  }
+  window.__l5fail = function (m) { why = m; show(); };
+  addEventListener('error', function (e) { if (!window.__l5 && !why && e.message) why = e.message + '.'; });
+  addEventListener('unhandledrejection', function (e) { if (!window.__l5 && !why) why = String((e.reason && e.reason.message) || e.reason) + '.'; });
+  addEventListener('load', function () { setTimeout(show, 6000); });
+})();
+</script>
 <script type="module">
-import * as THREE from 'three';
+// three.js from a CDN, with a second CDN as a fallback. Full URLs, so no import map is needed.
+const THREE_VER = '0.170.0';
+const THREE = await import(`https://cdn.jsdelivr.net/npm/three@${THREE_VER}/build/three.module.js`)
+  .catch(() => import(`https://unpkg.com/three@${THREE_VER}/build/three.module.js`))
+  .catch((e) => { window.__l5fail('The 3D library (three.js) could not be downloaded.'); throw e; });
 
 /* =====================================================================
    LITTLE 500 SIM
@@ -273,6 +297,9 @@ const CFG = {
   // is back to gassedUntil.
   vo2maxW: 360, cpFrac: 0.87, wPrime: 12000, recoverK: 0.5, effortTau: 1.2, airShare: 0.7,
   gasPower: 0.85, gassedUntil: 0.12, sprintMin: 0.05,
+  // Wheel magnet: how deep a draft grabs you, from how far back, the gap you're held at and how
+  // much steering breaks the pull.
+  magnetDraft: 0.08, magnetRange: 8, wheelGap: 0.5, magnetBreak: 0.25,
   bikeLen: 1.8, width: 0.62, latSpeed: 3.0,
   turnMu: 0.55,
   handoffMax: 7.2, runDecel: 1.8, skidDecel: 3.6, penaltySec: 2, pitLen: 4.88, // a pit is 16 ft
@@ -412,7 +439,7 @@ function integrate(r, dt) {
   const Faero = 0.5 * CFG.rho * CdA * vaMag * r.vaAlong * (1 - r.draft) * (1 - r.push);
   const Froll = r.v > 0.05 ? CFG.Crr * CFG.mass * CFG.g : 0;
   const Fprop = Math.min((r.gassed ? r.power * CFG.gasPower : r.power) / Math.max(r.v, 1.2), CFG.maxForce);
-  const a = (Fprop + Faero - Froll - r.brake * CFG.mass) / CFG.mass;
+  const a = (Fprop + Faero - Froll - (r.brake + (r.ease || 0)) * CFG.mass) / CFG.mass;
   r.v = Math.max(0, r.v + a * dt);
   if (f.curve) {
     const vmax = Math.sqrt(CFG.turnMu * CFG.g * (R0 + r.u));
@@ -443,7 +470,7 @@ function integrate(r, dt) {
 // 40% draft makes 335 W feel like about 240 W. Effort lags a little, like oxygen uptake does.
 // Above critical power the reserve drains watt for watt; below it, it refills.
 function updateEnergy(r, dt) {
-  const pInst = Math.max(r.power, 0) * (r.gassed ? CFG.gasPower : 1) * (1 - CFG.airShare * r.draft);
+  const pInst = Math.max(r.demandW ?? r.power, 0) * (r.gassed ? CFG.gasPower : 1) * (1 - CFG.airShare * r.draft);
   r.effortW = lerp(r.effortW, pInst, 1 - Math.exp(-dt / CFG.effortTau));
   const surplus = CP - r.effortW;
   r.energy = clamp(r.energy + (surplus > 0 ? surplus * CFG.recoverK : surplus) * dt, 0, CFG.wPrime);
@@ -472,6 +499,53 @@ function resolveCollisions() {
       }
     }
   }
+}
+
+// Wheel magnet (player). Once you're in a rider's draft you get pulled onto their wheel and held
+// there: the bike eases off to match their speed instead of riding past. Steering breaks the pull.
+// Sprint and the hold lets go, and you swing out and go around.
+function holdWheel(r) {
+  r.onWheel = null; r.ease = 0; if (!r.sprint) r.boxed = 0;
+  if (r.armed || r.brake > 0 || !game.control) { r.lock = null; return; }
+  const hands = Math.abs(input.steer) < CFG.magnetBreak;
+  // Lock on to the wheel you're drafting. The lock sticks while they move around, until you steer
+  // off, sprint, or they get away. A nearer wheel in your way takes over.
+  let o = r.lock;
+  const cand = r.draft >= CFG.magnetDraft ? r.draftFrom : null;
+  if (cand && cand.active && (!o || cand.d < o.d)) o = cand;
+  if (o && (!o.active || o.armed || !hands && !r.sprint || o.d - r.d > CFG.magnetRange || o.d - r.d < CFG.bikeLen - 0.4)) o = null;
+  const c = o ? o.d - r.d : 0, center = o ? o.u + Math.max(c - 0.6, 0) * o.shift : 0;
+  if (o && Math.abs(center - r.u) > 2.4) o = null;
+  r.lock = r.sprint ? null : o;
+  if (!o) return;
+  if (r.sprint) {
+    // Go around: if their wheel is in the way, pull out to the side that has room. With no room
+    // on either side you're boxed in, and you sit up behind the wheel rather than ride into it.
+    let boxedIn = false;
+    if (hands && c < 5 && Math.abs(o.u - r.u) < CFG.width + 0.3) {
+      const off = CFG.width + 0.35, free = (u) => u > 0.5 && u < RACE_U_MAX && !riders.some((q) => q !== r && q !== o && q.active && Math.abs(q.d - r.d) < CFG.bikeLen + 0.6 && Math.abs(q.u - u) < CFG.width);
+      const pref = r.u >= o.u ? 1 : -1;
+      const side = free(o.u + pref * off) ? pref : free(o.u - pref * off) ? -pref : 0;
+      if (side) r.targetU = o.u + side * off;
+      r.boxed = side ? 0 : (r.boxed || 0) + simDt;
+      if (!side && r.boxed > 0.6 && r.boxed - simDt <= 0.6) flash('BOXED IN', 'No room to come around. Steer out when a gap opens', 1.8);
+      boxedIn = !side;
+    }
+    if (!boxedIn) return;
+  }
+  if (c < CFG.bikeLen - 0.05 && Math.abs(o.u - r.u) >= CFG.width) return;   // alongside them, not behind
+  if (!r.sprint) r.targetU = clamp(center, 0.4, RACE_U_MAX);
+  // Sit a little off the wheel and match their speed: work out the push that closes to that gap,
+  // and give it no more power than that needs.
+  const vDes = o.v + clamp((c - CFG.bikeLen - CFG.wheelGap) * 1.2, -1.5, 2.5);
+  const aDes = (vDes - r.v) * 4;
+  const Fres = CFG.Crr * CFG.mass * CFG.g - 0.5 * CFG.rho * CFG.CdA * Math.hypot(r.vaAlong, r.vaLat) * r.vaAlong * (1 - r.draft) * (1 - r.push);
+  const need = (CFG.mass * aDes + Fres) * Math.max(r.v, 1.2);
+  if (need < r.power) {
+    r.power = Math.max(need, 0);
+    if (need < 0) r.ease = Math.min(3, -need / (CFG.mass * Math.max(r.v, 1.2)));   // soft-pedal harder than coasting
+  }
+  if (!r.sprint) r.onWheel = o;
 }
 
 // ---------- AI ----------
@@ -609,7 +683,7 @@ function doHandoff(r, now) {
   const pen = stopDist > avail ? CFG.penaltySec : 0;
   r.penalty += pen;
   const posBefore = positionOf(r);
-  r.exchanged = true; r.armed = false; r.freshT = 25; r.brake = 0;
+  r.exchanged = true; r.armed = false; r.freshT = 25; r.brake = 0; r.ease = 0; r.onWheel = null;
   r.handoff = { vh, pen, t: now, posBefore, stopDist, avail };
   r.v = Math.max(vh * 0.85, 3);                            // fresh rider was already running
   r.energy = CFG.wPrime; r.effortW = 0; r.gassed = false; r.sprint = false;   // fresh rider
@@ -632,7 +706,15 @@ document.documentElement.classList.add(COARSE ? 'touch' : 'desk');
 
 // ---------- Scene ----------
 const canvas = $('c');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: !PHONE || devicePixelRatio < 2, powerPreference: 'high-performance' });
+// Some computers refuse a high-performance, antialiased context (older or blocklisted GPUs, remote
+// desktops). Fall back to a plain one before giving up.
+function makeRenderer() {
+  const tries = [{ antialias: !PHONE || devicePixelRatio < 2, powerPreference: 'high-performance' }, { antialias: false }];
+  for (const o of tries) { try { return new THREE.WebGLRenderer({ canvas, ...o }); } catch {} }
+  window.__l5fail('WebGL is turned off or not available (check that hardware acceleration is on in the browser settings).');
+  throw new Error('WebGL unavailable');
+}
+const renderer = makeRenderer();
 let pixelRatio = Math.min(devicePixelRatio, Q.maxPR);
 renderer.setPixelRatio(pixelRatio);
 renderer.shadowMap.enabled = true;
@@ -2041,7 +2123,7 @@ function updateCamera(dt, target) {
     cam.pos.lerp(_cp, 1 - Math.exp(-dt * 2.5)); cam.look.lerp(_t.set(_cl.x + f.hx * 2, 0.9, _cl.z + f.hz * 2), 1 - Math.exp(-dt * 4));
   } else {
     // Flying chase cam
-    const back = portrait ? 6.4 : 5.8, up = portrait ? 4.0 : 3.0;
+    const back = portrait ? 5.5 : 5.0, up = portrait ? 3.5 : 2.65;
     const yaw = Math.atan2(target.uDot, Math.max(target.v, 2)) * 0.5;
     const hx = f.hx * Math.cos(yaw) - f.rx * Math.sin(yaw), hz = f.hz * Math.cos(yaw) - f.rz * Math.sin(yaw);
     _cp.set(_cl.x - hx * back + f.rx * 0.5, up, _cl.z - hz * back + f.rz * 0.5);
@@ -2313,7 +2395,7 @@ function updateHUD(dt) {
   $('draftFill').style.width = `${clamp(p.draft / 0.6, 0, 1) * 100}%`;
   const dt2 = $('draftTxt');
   const inD = p.draft > 0.12;
-  if (inD) { dt2.className = 'in'; dt2.textContent = `DRAFTING ${p.draftFrom?.team.short || ''} · −${pct}% drag`; }
+  if (inD) { dt2.className = 'in'; dt2.textContent = `${p.onWheel ? 'ON THE WHEEL OF' : 'DRAFTING'} ${p.draftFrom?.team.short || ''} · −${pct}% drag`; }
   else if (p.draft > 0.03) { dt2.className = ''; dt2.textContent = `EDGE OF THE DRAFT · −${pct}%`; }
   else { dt2.className = 'wind'; dt2.textContent = `IN THE WIND · ${p.vaAlong < -0.1 ? (-p.vaAlong * MPS_TO_MPH).toFixed(0) : 0} mph of air`; }
   if (inD && !lastDraftIn && game.control) { buzz(12); sfx.ding(); }
@@ -2626,8 +2708,10 @@ function simStep(dt) {
       if (!(r.armed && exchangeApproach(r, false))) { r.power = r.sprint ? CFG.sprintW : CFG.tempoW; r.brake = 0; }
       if (input.braking && game.control) { r.brake = CFG.skidDecel; r.power = 0; r.sprint = false; }
       if (r.wobble > 0) r.power *= 1 - 0.12 * Math.min(1, r.wobble);
+      r.demandW = r.power;
+      holdWheel(r);
       if (r.draft > 0.12) r.draftTime += dt; else r.windTime += dt;
-    } else aiControl(r, dt);
+    } else { aiControl(r, dt); r.demandW = r.power; }
     integrate(r, dt);
   }
   resolveCollisions();
@@ -2675,7 +2759,7 @@ function render(dt) {
     const coasting = r.power < 1 && r.v > 0.2;
     r.phase += (coasting ? 0 : crankRate) * dt;
     r.st = lerp(r.st, r.sprint ? 1 : 0, 1 - Math.exp(-dt * 6));
-    const rock = -r.st * 0.17 * Math.sin(r.phase) + (r.touchT > 0 ? Math.sin(game.t * 40) * 0.08 : 0) + wob * 0.22 * Math.sin(game.t * 9.5);
+    const rock = -r.st * 0.057 * Math.sin(r.phase) + (r.touchT > 0 ? Math.sin(game.t * 40) * 0.08 : 0) + wob * 0.22 * Math.sin(game.t * 9.5);
     r.touchT = Math.max(0, r.touchT - dt);
     r.model.lean.rotation.x = r.lean + rock;
     const skidding = r.brake > 0 && r.v > 1.2;
