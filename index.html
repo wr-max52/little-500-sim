@@ -1321,7 +1321,7 @@ function aiControl(r, dt) {
 //   too fast: the bike blows through the pit and has to skid to a crawl while the runner chases it down.
 //   too slow: no running exchange. The runner jogs up, the shot cuts, and the bike leaves at a crawl.
 //   off the line: the runner comes across to the bike, and the shot cuts to them riding away.
-const EX = { signal: 430, burn: 270, swing: 110, coast: 55 };
+const EX = { signal: 430, burn: 270, swing: 110, coast: 55, ease: 14 };   // ease: where the player's legs stop, a quarter of coast
 // The waiting rider stands on the inside of the pit lane and the bike comes in on their right, between
 // them and the wall. Within WAIT_HIT of them is a collision; EX_U is the line the bots ride in on.
 const WAIT_U = PIT_U + 0.45, WAIT_HIT = 0.5, EX_U = W - 0.8;
@@ -1360,13 +1360,19 @@ function exchangeApproach(r, isAI) {
   if (dist > EX.burn) return false;                       // still racing (just signalling)
   if (dist > EX.coast) {                                   // the burn
     if (isAI) { if (nrg(r) > 0.03 && !r.gassed && !game.yellow) r.sprint = true; r.power = r.sprint ? r.ai.sprintW * 1.04 : r.ai.tempo; }
-    else r.power = r.sprint ? CFG.sprintW * 1.04 : CFG.tempoW;
+    else { r.power = r.sprint ? CFG.sprintW * 1.04 : CFG.tempoW; r.exBraked = false; }
     if (isAI && dist < EX.swing) r.targetU = EX_U;
     return true;
   }
-  // The player is only nudged: the legs ease off on their own, but a sprint stays on if they want it,
-  // all the way into the pit. Slowing down is theirs to do, on the BRAKE.
-  if (!isAI) { r.power = r.sprint ? CFG.sprintW : r.v < CFG.handV ? 220 : 0; return true; }   // under 10 mph: soft-pedal back up to it
+  // The player is pedalling or braking, never coasting: they ride on at tempo (or a sprint, if they leave
+  // it on) until they touch the BRAKE. The legs only stop on their own in the last EX.ease m, right at
+  // the pit. Once they have braked, letting go soft-pedals up to 10 mph and no faster, so the speed
+  // they braked down to is not pedalled away again.
+  if (!isAI) {
+    if (input.braking && game.control) r.exBraked = true;
+    r.power = r.sprint ? CFG.sprintW : r.exBraked || dist <= EX.ease ? (r.v < CFG.handV ? 220 : 0) : CFG.tempoW;
+    return true;
+  }
   r.sprint = false; r.power = 0;                           // stop pedalling, set up the skid
   {
     r.targetU = EX_U;
