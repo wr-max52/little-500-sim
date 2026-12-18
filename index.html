@@ -385,6 +385,7 @@ const PIT_PER = 7, PIT_SLOTS = 2 * PIT_PER, PIT_SP = 12.4, PIT_M = 3;
 const pitS = (k) => (k < PIT_PER ? 0 : T2) + PIT_M + (k % PIT_PER) * PIT_SP;
 const PIT_U = W - 2.4;
 const RACE_U_MAX = PIT_U - 0.4;   // riders who aren't exchanging stay off the pit lane
+const BOT_U_MAX = PIT_U - 1.2;    // bots that aren't exchanging keep a clear bike width inside the pit lane line
 
 function tp(s, u, o = {}) {
   s = ((s % S) + S) % S;
@@ -438,7 +439,7 @@ class Rider {
     this.lapCross = []; this.lastLaps = -99; this.topV = 0; this.draftTime = 0; this.windTime = 0; this.sprintUsed = 0;
     this.wobble = 0; this.safeT = 0; this.crashed = false; this.crash = null; this.pileUp = false; this.bumps = { side: { t: -9, with: null }, rear: { t: -9, with: null } }; this.wrecks = 0;
     this.ai = { tempo: rand(325, 345), sprintW: rand(800, 900), aggr: rand(0.25, 1), pull: rand(9, 22), hv: rand(2.3, 4.7),
-      lead: 0, attack: 0, decide: 0, bridging: false, soft: false, chase: false, pBehind: false };
+      lead: 0, attack: 0, through: false, trainJ: 0, decide: 0, bridging: false, soft: false, chase: false, pBehind: false };
   }
 }
 let riders = [], player = null, order = [];
@@ -643,10 +644,10 @@ function pullOffCheck(dt) {
   const dir = Math.sign(pull.off);                              // the side you went to
   const A = b.ai;
   A.bridging = false; A.soft = false; A.lead = 0; A.trainT = 0;
-  A.attack = rand(3, 5); b.sprint = !b.gassed && nrg(b) > 0.2;
-  b.targetU = clamp(dir > 0 ? Math.min(b.u, P.u - CFG.botRoom) : Math.max(b.u, P.u + CFG.botRoom), 0.6, RACE_U_MAX);
+  A.attack = 6; A.through = true; b.sprint = !b.gassed && nrg(b) > 0.2;   // a short jump: it ends as soon as they're clear of you
+  b.targetU = clamp(dir > 0 ? Math.min(b.u, P.u - CFG.botRoom) : Math.max(b.u, P.u + CFG.botRoom), 0.6, BOT_U_MAX);
   let lead = b, n = 0;
-  for (let q; n < 8 && (q = behind(lead, 3, b)); lead = q, n++) { q.ai.train = lead; q.ai.trainT = 9; q.ai.attack = 0; q.ai.bridging = false; q.ai.chase = false; }
+  for (let q; n < 8 && (q = behind(lead, 3, b)); lead = q, n++) { q.ai.train = lead; q.ai.trainT = 9; q.ai.trainJ = 3; q.ai.attack = 0; q.ai.bridging = false; q.ai.chase = false; }
   flash(`${b.team.short} COMES THROUGH`, n ? `${n} more on the wheel. Slot in behind` : 'You swung off, they take the front', 1.8);
   pull.bot = null; pull.off = 0;
 }
@@ -660,15 +661,18 @@ function giveRoom(r) {
   const cur = (r.targetU - P.u) * side;
   if (cur < room) {
     let tgt = P.u + side * room;
-    if (tgt < 0.6 || tgt > RACE_U_MAX) tgt = clamp(tgt, 0.6, RACE_U_MAX);
+    if (tgt < 0.6 || tgt > BOT_U_MAX) tgt = clamp(tgt, 0.6, BOT_U_MAX);
     r.targetU = tgt;
   }
 }
 
 // ---------- AI ----------
-function nearestAhead(r, maxC = 30) {
+// A rider on their way into the pits (swinging out to exchange, or just riding in the pit lane).
+// Bots that aren't exchanging don't take that wheel: they stay on the racing line and go by inside.
+const pitting = (o) => o.u > BOT_U_MAX + 0.3 || (o.armed && exDist(o) < EX.swing);
+function nearestAhead(r, maxC = 30, skip = null) {
   let best = null, bc = 1e9;
-  for (const o of riders) { if (o === r || !o.active) continue; const c = ahead(o, r); if (c > 0.3 && c < maxC && c < bc) { bc = c; best = o; } }
+  for (const o of riders) { if (o === r || !o.active || skip && skip(o)) continue; const c = ahead(o, r); if (c > 0.3 && c < maxC && c < bc) { bc = c; best = o; } }
   return best ? { o: best, c: bc } : null;
 }
 
@@ -688,11 +692,11 @@ function aiControl(r, dt) {
     A.pBehind = !isAhead;
   }
   if (A.chase) {
-    if (r.gassed || r.energy <= 0) A.chase = false;
+    if (r.gassed || r.energy <= 0 || pitting(P)) { A.chase = false; r.sprint = false; }
     else {
       r.sprint = true;
       const c = ahead(P, r);   // tuck into the player's wake (it slides with the crosswind)
-      r.targetU = clamp(P.u + Math.max(Math.min(c, 2.4) - 0.6, 0) * P.shift + (c < CFG.bikeLen + 0.15 ? (r.u < P.u ? -CFG.botRoom : CFG.botRoom) : 0), 0.6, RACE_U_MAX);
+      r.targetU = clamp(P.u + Math.max(Math.min(c, 2.4) - 0.6, 0) * P.shift + (c < CFG.bikeLen + 0.15 ? (r.u < P.u ? -CFG.botRoom : CFG.botRoom) : 0), 0.6, BOT_U_MAX);
       r.power = A.sprintW; r.brake = 0;
       giveRoom(r); r.demandW = r.power; aiHoldWheel(r);
       return;
@@ -701,21 +705,23 @@ function aiControl(r, dt) {
   // In the line that's coming through after the player swung off: stay on the wheel in front.
   if (A.trainT > 0) {
     A.trainT -= dt;
-    const t = A.train, c = t && t.active && !t.armed ? ahead(t, r) : -1;
-    if (c > 0.3 && c < 25) {
-      r.targetU = clamp(t.u + Math.max(Math.min(c, 2.4) - 0.6, 0) * t.shift, 0.6, RACE_U_MAX);
-      // Jump when the wheel in front jumps, and close any gap that opens. keepGap stops the overrun.
-      const fit = !r.gassed && nrg(r) > 0.15;
-      if (!r.sprint && fit && (t.sprint || c > CFG.bikeLen + 1.2)) r.sprint = true;
-      else if (r.sprint && (!fit || (!t.sprint && c < CFG.bikeLen + 0.8))) r.sprint = false;
+    const t = A.train, c = t && t.active && !t.armed && !pitting(t) ? ahead(t, r) : -1;
+    if (A.trainT > 0 && c > 0.3 && c < 25) {
+      r.targetU = clamp(t.u + Math.max(Math.min(c, 2.4) - 0.6, 0) * t.shift, 0.6, BOT_U_MAX);
+      // Sprint only to close a gap that opens to the wheel in front, only until you're past the
+      // player, and for no more than trainJ seconds in all. keepGap stops the overrun.
+      if (r.sprint) A.trainJ -= dt;
+      const fit = !r.gassed && nrg(r) > 0.15 && A.trainJ > 0, clear = !P || !P.active || P.finished || ahead(r, P) > CFG.bikeLen + 0.5;
+      if (!r.sprint && fit && !clear && c > CFG.bikeLen + 1.2) r.sprint = true;
+      else if (r.sprint && (!fit || clear || c < CFG.bikeLen + 0.8)) r.sprint = false;
       r.power = r.sprint ? A.sprintW : A.tempo; r.brake = 0;
       giveRoom(r); r.demandW = r.power; aiHoldWheel(r);
       return;
     }
-    A.trainT = 0; r.sprint = false;
+    A.trainT = 0; r.sprint = false;   // the line is through (or broke up): sit down
   }
   A.decide -= dt;
-  const near = nearestAhead(r, 30);
+  const near = nearestAhead(r, 30, pitting);
   if (A.decide <= 0) {
     A.decide = rand(0.2, 0.35);
     if (A.attack > 0) { /* keep the attack line */ }
@@ -725,7 +731,7 @@ function aiControl(r, dt) {
       if (near.c > 9 && r.draft < 0.06 && nrg(r) > 0.4 && !r.gassed && !r.sprint) { r.sprint = true; A.bridging = true; }
       const late = raceLaps(r.d) >= r.exLap - 1;
       if (!late && !A.bridging && nrg(r) > 0.65 && !r.gassed && Math.random() < 0.0025 * A.aggr) {
-        A.attack = rand(4, 8); r.sprint = true;
+        A.attack = rand(4, 8); A.through = false; r.sprint = true;
         r.targetU = clamp(near.o.u + (near.o.u < 5 ? 1.5 : -1.5), 0.6, W - 1);
       }
     } else {
@@ -734,10 +740,15 @@ function aiControl(r, dt) {
       if (A.lead > A.pull) { A.soft = true; r.targetU = 3.4; }
     }
   }
-  if (A.attack > 0) { A.attack -= dt; if (A.attack <= 0) r.sprint = false; }
+  if (A.attack > 0) {
+    A.attack -= dt;
+    // Coming through after the player swung off: sit down as soon as you're clear of them.
+    if (A.through && (!P || !P.active || P.finished || ahead(r, P) > CFG.bikeLen + 0.5)) A.attack = 0;
+    if (A.attack <= 0) { r.sprint = false; A.through = false; }
+  } else A.through = false;
   if (A.bridging && (!near || near.c < 2.6)) { A.bridging = false; if (A.attack <= 0) r.sprint = false; }
   // Stay off the pit lane unless exchanging.
-  r.targetU = Math.min(r.targetU, RACE_U_MAX);
+  r.targetU = Math.min(r.targetU, BOT_U_MAX);
   // A wreck on the track: riders right behind fixate on it and pile in, everyone else swings around it.
   const z = wreckZone;
   if (z) {
@@ -745,8 +756,8 @@ function aiControl(r, dt) {
     if (r.pileUp) r.targetU = z.u;
     else if (gap > -2 && gap < 32 && game.t - z.t0 < 9) {
       let side = r.u >= z.u ? 1 : -1, tgt = z.u + side * 2.9;
-      if (tgt < 0.6 || tgt > RACE_U_MAX) { side = -side; tgt = z.u + side * 2.9; }
-      r.targetU = clamp(tgt, 0.6, RACE_U_MAX);
+      if (tgt < 0.6 || tgt > BOT_U_MAX) { side = -side; tgt = z.u + side * 2.9; }
+      r.targetU = clamp(tgt, 0.6, BOT_U_MAX);
     }
   }
   r.power = r.sprint ? A.sprintW : A.soft ? A.tempo * 0.82 : A.tempo;
