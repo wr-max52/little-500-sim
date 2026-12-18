@@ -1807,7 +1807,7 @@ function updateCamera(dt, target) {
     cam.pos.lerp(_cp, 1 - Math.exp(-dt * 2.5)); cam.look.lerp(_t.set(_cl.x + f.hx * 2, 0.9, _cl.z + f.hz * 2), 1 - Math.exp(-dt * 4));
   } else {
     // Flying chase cam
-    const back = portrait ? 6.4 : 5.8, up = portrait ? 4.0 : 3.0;
+    const back = portrait ? 5.5 : 5.0, up = portrait ? 3.5 : 2.65;
     const yaw = Math.atan2(target.uDot, Math.max(target.v, 2)) * 0.5;
     const hx = f.hx * Math.cos(yaw) - f.rx * Math.sin(yaw), hz = f.hz * Math.cos(yaw) - f.rz * Math.sin(yaw);
     _cp.set(_cl.x - hx * back + f.rx * 0.5, up, _cl.z - hz * back + f.rz * 0.5);
@@ -2441,7 +2441,7 @@ function render(dt) {
     const coasting = r.power < 1 && r.v > 0.2;
     r.phase += (coasting ? 0 : crankRate) * dt;
     r.st = lerp(r.st, r.sprint ? 1 : 0, 1 - Math.exp(-dt * 6));
-    const rock = -r.st * 0.17 * Math.sin(r.phase) + (r.touchT > 0 ? Math.sin(game.t * 40) * 0.08 : 0) + wob * 0.22 * Math.sin(game.t * 9.5);
+    const rock = -r.st * 0.057 * Math.sin(r.phase) + (r.touchT > 0 ? Math.sin(game.t * 40) * 0.08 : 0) + wob * 0.22 * Math.sin(game.t * 9.5);
     r.touchT = Math.max(0, r.touchT - dt);
     r.model.lean.rotation.x = r.lean + rock;
     const skidding = r.brake > 0 && r.v > 1.2;
