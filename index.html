@@ -935,6 +935,12 @@ const WAIT_U = PIT_U + 0.45, WAIT_HIT = 0.5, EX_U = W - 0.8;
 // wall side and the fresh rider takes the bars at a run: the bike changes hands once they're level.
 const RUN = { back: 1.5, a: 4.5, max: 5.8, level: 0.6, match: 0.7, side: 0.42 };   // side: how far to the bike's left they run
 const waitingOf = (r) => pitCrew.find((c) => c.rider === r)?.waiting;
+// Who is on the bike, and who gets it next: the four riders go round in order.
+const riderOn = (r) => r.roster[r.exCount % 4], riderNext = (r) => r.roster[(r.exCount + 1) % 4];
+// The other two are the alternates in the pit. They change over when the next rider steps up to wait, so
+// the rider who just came in is never seen in two places.
+function altLooks(c) { [...(c.spin ? [c.spin.m] : []), ...c.alts].forEach((h, i) => h.setLook(c.rider.roster[(c.rider.exCount + 2 + i) % 4])); }
+function syncLooks() { for (const r of riders) r.model.setLook(riderOn(r)); for (const c of pitCrew) { c.waiting.setLook(riderNext(c.rider)); altLooks(c); } }
 // How far the fresh rider is ahead of the saddle (- behind), or null when they aren't out.
 function runnerGap(r) { const wt = waitingOf(r); return wt && wt.root.visible ? wrapD(wt.d - r.d) - 0.3 : null; }
 // Exchange spot: the first pass of your pit after completing exLap laps.
@@ -1085,7 +1091,7 @@ function doHandoff(r, now, hit = 0, kind = 'clean') {
   r.set = newSet(r, posBefore);
   if (!hit) spawnWalker(r, vh);
   if (wt) wt.root.visible = false;
-  r.model.setLook(r.exCount % 2, wt && wt.skin);
+  r.model.setLook(riderOn(r));
   if (hit) {
     crashRider(r, hit);
     if (r.isPlayer) { startCine(r, true); if (!music.final) music.pending = { track: (music.track + 1) % FINAL_TRACK, bar: 8 }; }
@@ -1103,7 +1109,7 @@ function stepRunners(dt) {
     if (!wt.root.visible) {   // the next rider steps up once the team's exchange is on
       if (!(r.armed && exDist(r) < 260 && exDist(r) > 30)) continue;
       wt.d = pitS(r.pit) - RUN.back; wt.u = W + 0.6; wt.v = 0; wt.pd = undefined; wt.root.visible = true;
-      wt.head.helm.material = r.model.lookHelm((r.exCount + 1) % 2);
+      wt.setLook(riderNext(r)); altLooks(c);
     }
     let vCmd = 0; wt.ready = false; wt.look = 0; wt.reach = 0; wt.back = false;
     if (r.armed) {
@@ -1791,9 +1797,33 @@ const SHADES = (() => {
   g.computeVertexNormals(); return g;
 })();
 const LENSES = ['#0c0d10', '#0c0d10', '#2a1206', '#08182c'].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.1, metalness: 0.65, side: THREE.DoubleSide }));
+LENSES.push(new THREE.MeshStandardMaterial({ color: '#e4edf2', roughness: 0.05, metalness: 0.2, transparent: true, opacity: 0.38, side: THREE.DoubleSide }));   // clear lenses
 const strapMat = new THREE.MeshStandardMaterial({ color: 0x18181a, roughness: 0.8 });
 const pick1 = (a) => a[(Math.random() * a.length) | 0];
-function buildHead(parent, skin, { helmet = null, shades = false } = {}) {
+// A team is four riders, and each one is their own person: skin, face, helmet, glasses, shoes, socks and
+// gloves. Within a team no two share a skin tone, a helmet or a pair of glasses, and no two riders in
+// the whole field share the same skin, helmet, glasses and shoes.
+const SHOES = ['#f0f0ee', '#2a2a2a', '#9aa0a6', '#b3261e'], SOCKS = ['#f2f2f2', '#f2f2f2', '#1c1c1c'], GLOVES = ['#1a1a1a', '#1a1a1a', '#ededea', null];
+const usedLooks = new Set();
+function makeRoster(team) {
+  const sh = (a) => a.map((v) => [Math.random(), v]).sort((p, q) => p[0] - q[0]).map((p) => p[1]);
+  const helms = [];   // the team's own colours first, then stock ones, leaving out any that look alike
+  for (const c of [darkText(team.accent) ? team.accent : '#f5f5f5', team.color, '#f5f5f5', '#222222', '#c9ccd0', '#3a4a66', '#b3261e']) {
+    const k = new THREE.Color(c);
+    if (helms.length < 5 && !helms.some((h) => { const q = new THREE.Color(h); return Math.hypot(q.r - k.r, q.g - k.g, q.b - k.b) < 0.3; })) helms.push(c);
+  }
+  for (;;) {
+    const skins = sh(SKINS), hs = sh(helms), ls = sh([0, 2, 3, 4, null]);   // lens: an index into LENSES, or none
+    const roster = skins.slice(0, 4).map((skin, i) => {
+      const dark = skin === SKINS[3] || skin === SKINS[4];
+      return { skin, hair: dark ? pick1(HAIRS.slice(0, 3)) : pick1(HAIRS), eye: dark ? pick1(EYES.slice(0, 2)) : pick1(EYES), stubble: Math.random() < 0.3 ? 0.14 : 0, helmet: hs[i], lens: ls[i], shoe: pick1(SHOES), sock: pick1(SOCKS), glove: pick1(GLOVES) };
+    });
+    const sigs = roster.map((L) => [L.skin, L.helmet, L.lens, L.shoe].join());
+    if (sigs.some((k) => usedLooks.has(k))) continue;
+    sigs.forEach((k) => usedLooks.add(k)); return roster;
+  }
+}
+function buildHead(parent, skin, { helmet = null, shades = false, look = null } = {}) {
   const g = new THREE.Group(); parent.add(g);
   const skull = new THREE.Mesh(HEAD, null); skull.castShadow = true;
   const nose = new THREE.Mesh(NOSE, null); nose.position.set(0.0925, -0.02, 0); nose.rotation.z = -0.2;
@@ -1804,19 +1834,32 @@ function buildHead(parent, skin, { helmet = null, shades = false } = {}) {
     helm = new THREE.Mesh(HELM, helmMat(helmet)); helm.castShadow = true; helm.position.set(-0.01, 0.07, 0); helm.rotation.z = -0.05; g.add(helm);
     for (const s of [-1, 1]) { const st = mkLimb(g, strapMat, 0.003, false); place(st, _a.set(0.012, 0.04, s * 0.085), _b.set(0.022, -0.1, s * 0.056), 0.0045, 0.0015); }
   } else { hair = new THREE.Mesh(pick1(HAIRCAP), null); hair.position.set(-0.004, 0.004, 0); hair.rotation.z = 0.5; g.add(hair); }
-  if (shades) { const sh = new THREE.Mesh(SHADES, pick1(LENSES)); sh.position.set(0, 0.016, 0); g.add(sh); }
-  function setSkin(sk) {
-    const hc = sk === SKINS[3] || sk === SKINS[4] ? pick1(HAIRS.slice(0, 3)) : pick1(HAIRS), dark = sk === SKINS[3] || sk === SKINS[4];
-    skull.material = faceMat(sk, hc, dark ? pick1(EYES.slice(0, 2)) : pick1(EYES), Math.random() < 0.3 ? 0.14 : 0);
+  let sh = null;
+  if (shades) { sh = new THREE.Mesh(SHADES, LENSES[0]); sh.position.set(0, 0.016, 0); g.add(sh); }
+  function paint(sk, hc, eye, stubble) {
+    skull.material = faceMat(sk, hc, eye, stubble);
     nose.material = ears[0].material = ears[1].material = mat(sk, { roughness: 0.62 });
     if (hair) hair.material = mat(hc, { roughness: 0.92 });
   }
-  setSkin(skin);
-  return { g, helm, setSkin };
+  function setSkin(sk) {
+    const dark = sk === SKINS[3] || sk === SKINS[4];
+    paint(sk, dark ? pick1(HAIRS.slice(0, 3)) : pick1(HAIRS), dark ? pick1(EYES.slice(0, 2)) : pick1(EYES), Math.random() < 0.3 ? 0.14 : 0);
+  }
+  // One particular rider: their face, their helmet, their glasses (or none).
+  function setLook(L) {
+    paint(L.skin, L.hair, L.eye, L.stubble);
+    if (helm) helm.material = helmMat(L.helmet);
+    if (sh) { sh.visible = L.lens != null; if (L.lens != null) sh.material = LENSES[L.lens]; }
+  }
+  if (look) setLook(look); else { if (sh) sh.material = pick1(LENSES); setSkin(skin); }
+  return { g, helm, setSkin, setLook };
 }
 
 // Standing / running person (pit crew, waiting rider, outgoing rider). Faces +x.
-function buildPerson(shirtMat, skin, { helmet = null, shorts = '#151515', sleeve = null } = {}) {
+// look: one of a team's riders (see makeRoster), in their own helmet, glasses, shoes, socks and gloves.
+// bare: that rider off duty, with no helmet, glasses or gloves. band: cuff colour on sleeves and shorts.
+function buildPerson(shirtMat, skin, { helmet = null, shorts = '#151515', sleeve = null, look = null, bare = false, band = null } = {}) {
+  if (look) { skin = look.skin; helmet = bare ? null : look.helmet; }
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
   const sk = mat(skin), sh = mat(shorts), shoe = mat('#e9e9e6', { roughness: 0.5 }), yoke = sleeve ? mat(sleeve) : shirtMat;
   const leg = splitMat(shorts, skin, helmet ? 0.82 : 0.7), arm = splitMat(sleeve || '#' + shirtMat.color.getHexString(), skin, 0.5);
@@ -1825,9 +1868,17 @@ function buildPerson(shirtMat, skin, { helmet = null, shorts = '#151515', sleeve
     thigh: two(leg, 0.078, LIMB.thigh), shin: two(sk, 0.05, LIMB.shin), foot: two(shoe, 0.05, LIMB.foot),
     hips: mkLimb(body, sh, 0.098), torso: mkLimb(body, shirtMat, 0.15, true, LIMB.torso), yoke: mkLimb(body, yoke, 0.052),
     ua: two(arm, 0.049, LIMB.upper), fa: two(sk, 0.04, LIMB.fore), hand: [mkBall(body, sk, 0.034), mkBall(body, sk, 0.034)],
-    neck: mkLimb(body, sk, 0.043), head: buildHead(body, skin, { helmet }),
+    neck: mkLimb(body, sk, 0.043), head: buildHead(body, skin, { helmet, shades: !!look && !bare, look }),
+    sock: look ? two(null, 0.036) : null,
   };
   P.torso.userData.cap = 0.05;
+  function setLook(L) {
+    const m = mat(L.skin), lg = splitMat(shorts, L.skin, helmet ? 0.82 : 0.7, band), am = splitMat(sleeve || '#' + shirtMat.color.getHexString(), L.skin, 0.5, band);
+    const sm = mat(L.shoe, { roughness: 0.4 }), gm = L.glove && !bare ? mat(L.glove) : m, so = mat(L.sock);
+    for (let i = 0; i < 2; i++) { P.thigh[i].material = lg; P.ua[i].material = am; P.shin[i].material = P.fa[i].material = m; P.foot[i].material = sm; P.hand[i].material = gm; P.sock[i].material = so; }
+    P.neck.material = m; P.head.setLook(L);
+  }
+  if (look) setLook(look);
   const H = new THREE.Vector3(), K = new THREE.Vector3(), A = new THREE.Vector3(), Sh = new THREE.Vector3(), E = new THREE.Vector3(), Hd = new THREE.Vector3();
   // look: head turned (rad, + to the left). ready: crouched, weight forward, set to run.
   // reach: right arm out ahead for the bars of the bike coming up on that side.
@@ -1844,6 +1895,7 @@ function buildPerson(shirtMat, skin, { helmet = null, shorts = '#151515', sleeve
       place(P.thigh[i], _a.set(H.x, H.y, z), _b.set(K.x, K.y, z));
       place(P.shin[i], _a.set(K.x, K.y, z), _b.set(A.x, A.y, z));
       place(P.foot[i], _a.set(A.x - 0.03, A.y - 0.04, z), _b.set(A.x + 0.15, A.y - 0.05, z), 0.036, 0.046);
+      if (P.sock) place(P.sock[i], _a.set(A.x, A.y + 0.08, z), _b.set(A.x, A.y + 0.01, z));
     }
     place(P.hips, _a.set(H.x, H.y, -0.07), _b.set(H.x, H.y, 0.07));
     const lean = run ? 0.16 * amp : ready ? 0.2 : rail ? 0.15 : 0.02;
@@ -1864,7 +1916,7 @@ function buildPerson(shirtMat, skin, { helmet = null, shorts = '#151515', sleeve
     P.head.g.position.set(Sh.x + 0.045, Sh.y + 0.19, 0); P.head.g.rotation.z = run ? -0.08 * amp : cheer ? 0.12 : ready ? -0.15 : 0; P.head.g.rotation.y = look;
   }
   anim('stand', 0);
-  return { root, anim, head: P.head };
+  return { root, anim, head: P.head, setLook };
 }
 
 // ---------- Rider + bike model ----------
@@ -1881,7 +1933,7 @@ const spokeMat = new THREE.MeshBasicMaterial({ map: spokeTex, transparent: true,
 const TYRE = new THREE.TorusGeometry(0.337, 0.016, 10, 44), SIDEWALL = new THREE.TorusGeometry(0.321, 0.011, 6, 44), RIM = new THREE.TorusGeometry(0.31, 0.007, 6, 44), SPOKES = new THREE.CircleGeometry(0.3, 24);
 const HUB = new THREE.CylinderGeometry(0.022, 0.022, 0.1, 12); HUB.rotateX(Math.PI / 2);
 const SADDLE = new THREE.CapsuleGeometry(0.035, 0.18, 4, 8), PEDAL = new THREE.BoxGeometry(0.1, 0.022, 0.1);
-function buildRider(team, num) {
+function buildRider(team, num, look) {
   const t = team;
   const root = new THREE.Group(), lean = new THREE.Group(); root.add(lean);
   // Every team rides the same spec bike, so the bikes look identical.
@@ -1925,31 +1977,28 @@ function buildRider(team, num) {
   // and tumble it about its middle. While riding the pivot sits on the bike with no rotation.
   const body = new THREE.Group(); body.position.copy(PIV); lean.add(body);
   const bodyIn = new THREE.Group(); bodyIn.position.copy(PIV).negate(); body.add(bodyIn);
-  const skin = SKINS[(Math.random() * SKINS.length) | 0];
-  const jm = jerseyMat(t, num), sleeve = mat(t.color, { roughness: 0.62 }), shorts = mat('#141414', { roughness: 0.55 }), sock = mat('#f2f2f2'), shoe = mat(Math.random() < 0.5 ? '#f0f0ee' : '#2a2a2a', { roughness: 0.4 }), glove = mat('#1a1a1a');
-  const looks = [darkText(t.accent) ? t.accent : '#f5f5f5', '#f5f5f5'];
+  const jm = jerseyMat(t, num), sleeve = mat(t.color, { roughness: 0.62 }), shorts = mat('#141414', { roughness: 0.55 });
   const two = (m, r, geo) => [mkLimb(bodyIn, m, r, true, geo), mkLimb(bodyIn, m, r, true, geo)];
   const B = {
-    thigh: two(null, 0.08, LIMB.thigh), shin: two(null, 0.05, LIMB.shin), sock: two(sock, 0.036), foot: two(shoe, 0.045, LIMB.foot),
+    thigh: two(null, 0.08, LIMB.thigh), shin: two(null, 0.05, LIMB.shin), sock: two(null, 0.036), foot: two(null, 0.045, LIMB.foot),
     hips: mkLimb(bodyIn, shorts, 0.1), torso: mkLimb(bodyIn, jm, 0.15, true, LIMB.torso), yoke: mkLimb(bodyIn, sleeve, 0.052),
-    ua: two(null, 0.049, LIMB.upper), fa: two(null, 0.04, LIMB.fore), hand: [mkBall(bodyIn, glove, 0.038), mkBall(bodyIn, glove, 0.038)],
-    neck: mkLimb(bodyIn, null, 0.043), head: buildHead(bodyIn, skin, { helmet: looks[0], shades: true }),
+    ua: two(null, 0.049, LIMB.upper), fa: two(null, 0.04, LIMB.fore), hand: [mkBall(bodyIn, null, 0.038), mkBall(bodyIn, null, 0.038)],
+    neck: mkLimb(bodyIn, null, 0.043), head: buildHead(bodyIn, look.skin, { helmet: look.helmet, shades: true, look }),
   };
   B.torso.userData.cap = 0.05;
   const helm = B.head.helm;
   const H = V(0, 0), K = V(0, 0), A = V(0, 0), Sh = V(0, 0), E = V(0, 0), Hd = V(0, 0);
   // Bib shorts to just above the knee and short sleeves, each with a cuff in the team's accent.
-  function setSkin(sk) {
-    const m = mat(sk, { roughness: 0.6 }), leg = splitMat('#141414', sk, 0.8, t.accent), arm = splitMat(t.color, sk, 0.55, t.accent);
-    for (let i = 0; i < 2; i++) { B.thigh[i].material = leg; B.ua[i].material = arm; B.shin[i].material = B.fa[i].material = m; }
-    B.neck.material = m; B.head.setSkin(sk);
+  // A new rider on the bike: the teammate who was waiting for it, in their own helmet, glasses, shoes, socks and gloves.
+  let cur = look;
+  function setLook(L) {
+    cur = L;
+    const m = mat(L.skin, { roughness: 0.6 }), leg = splitMat('#141414', L.skin, 0.8, t.accent), arm = splitMat(t.color, L.skin, 0.55, t.accent);
+    const sm = mat(L.shoe, { roughness: 0.4 }), gm = L.glove ? mat(L.glove) : m, so = mat(L.sock);
+    for (let i = 0; i < 2; i++) { B.thigh[i].material = leg; B.ua[i].material = arm; B.shin[i].material = B.fa[i].material = m; B.foot[i].material = sm; B.sock[i].material = so; B.hand[i].material = gm; }
+    B.neck.material = m; B.head.setLook(L);
   }
-  setSkin(skin);
-  let curSkin = skin;
-  function setSkin2(sk) { curSkin = sk; setSkin(sk); }
-  const lookHelm = (i) => helmMat(looks[i] === looks[0] && i === 1 ? '#222222' : looks[i]);
-  // A new rider on the bike: the other helmet, and the skin of the teammate who was waiting for it.
-  function setLook(i, sk) { helm.material = lookHelm(i); setSkin2(sk || SKINS[(Math.random() * SKINS.length) | 0]); }
+  setLook(look);
   // st: 0 seated → 1 standing sprint. signal: left arm up (exchange signal).
   // mount: the fresh rider's flying mount, 1 → 0. From 1 they run on the bike's left with both hands on
   // the bars, then jump: hips up and across onto the saddle, right leg over the back, feet to the pedals.
@@ -2032,7 +2081,7 @@ function buildRider(team, num) {
     B.head.g.position.set(Sh.x + cx * 0.19, Sh.y + sy * 0.19, 0); B.head.g.rotation.z = ta - Math.PI / 2;
   }
   pose(0, 0, false, false, false);
-  return { root, lean, wheels, pose, flail, setLook, lookHelm, skin: () => curSkin, B, helm, body };
+  return { root, lean, wheels, pose, flail, setLook, look: () => cur, B, helm, body };
 }
 
 // ---------- Draft wakes (the visible slipstream) ----------
@@ -2179,13 +2228,13 @@ function buildPits() {
     coach.root.position.set(oCoach.x, 0.02, oCoach.z); coach.root.rotation.y = along(oCoach) + IN; coach.anim('rail', 0); group.add(coach.root);
     coach.d = coachD; coach.ph = rand(0, 6.28); coach.look = 0;
     // The alternates wait in the pit, on the track side of the fence and clear of the exchange: in kit and
-    // helmet, most teams with one spinning on a trainer to stay warm.
-    const alts = [], kit = () => buildPerson(jerseyMat(team, r.num), anySkin(), { helmet: '#f5f5f5', sleeve: team.color });
+    // helmet, most teams with one spinning on a trainer to stay warm. They are the two riders of the four
+    // who are neither on the bike nor next up (see altLooks).
+    const alts = [], kit = () => buildPerson(jerseyMat(team, r.num), null, { look: r.roster[(r.exCount + 2 + (spin ? 1 : 0) + alts.length) % 4], sleeve: team.color, band: team.accent });
     const stand = (ds, du, yaw) => { const p = kit(), o = tp(sc + ds, du); p.root.position.set(o.x, 0.03, o.z); p.root.rotation.y = along(o) + yaw; group.add(p.root); alts.push(p); };
     let spin = null;
     if (r.isPlayer || (r.pit * 7 + 3) % 5 < 3) {
-      const m = buildRider(team, r.num), o = tp(sc + 1.55, W + 3.1); m.root.position.set(o.x, 0, o.z); m.root.rotation.y = along(o); group.add(m.root);
-      m.helm.material = m.lookHelm(1);
+      const m = buildRider(team, r.num, r.roster[(r.exCount + 2) % 4]), o = tp(sc + 1.55, W + 3.1); m.root.position.set(o.x, 0, o.z); m.root.rotation.y = along(o); group.add(m.root);
       // Trainer: a folding A-frame clamped on the rear axle, a roller under the tire and a block under the front wheel.
       const V = (x, y, z) => new THREE.Vector3(x, y, z), bar = (a, c, rad = 0.014) => place(mkLimb(m.root, aluminum, rad), a, c);
       for (const z of [-1, 1]) { bar(V(-0.5, 0.34, z * 0.1), V(-0.3, 0.02, z * 0.3)); bar(V(-0.5, 0.34, z * 0.1), V(-0.78, 0.02, z * 0.3)); }
@@ -2197,9 +2246,9 @@ function buildPits() {
     } else {
       stand(1.2, W + 3.3, IN + rand(-0.3, 0.3)); stand(3.3, W + 2.6, IN + rand(-1.1, -0.5));   // one by the fence, one watching up the track
     }
-    const wSkin = SKINS[(Math.random() * SKINS.length) | 0], waiting = buildPerson(jerseyMat(team, r.num), wSkin, { helmet: '#f5f5f5', sleeve: team.color });
+    const waiting = buildPerson(jerseyMat(team, r.num), null, { look: riderNext(r), sleeve: team.color, band: team.accent });
     const o = tp(sc - RUN.back, W + 0.6); waiting.root.position.set(o.x, 0.03, o.z); waiting.root.rotation.y = Math.atan2(-o.hz, o.hx); group.add(waiting.root);
-    waiting.d = sc - RUN.back; waiting.u = W + 0.6; waiting.ph = 0; waiting.v = 0; waiting.skin = wSkin;
+    waiting.d = sc - RUN.back; waiting.u = W + 0.6; waiting.ph = 0; waiting.v = 0;
     pitCrew.push({ group, crew, coach, alts, spin, waiting, team, rider: r, fill: fill.material });
   }
 }
@@ -2464,7 +2513,7 @@ function buildPits() {
 // Outgoing riders hopping off and running it out
 const walkers = [];
 function spawnWalker(r, vh) {
-  const p = buildPerson(jerseyMat(r.jerseyTeam, r.num), r.model.skin(), { helmet: '#' + r.model.helm.material.color.getHexString(), sleeve: r.jerseyTeam.color });
+  const p = buildPerson(jerseyMat(r.jerseyTeam, r.num), null, { look: r.model.look(), sleeve: r.jerseyTeam.color, band: r.jerseyTeam.accent });
   scene.add(p.root);
   walkers.push({ p, d: r.d - 0.15, u: r.u + 0.45, v: vh, ph: 0 });
 }
@@ -3776,6 +3825,7 @@ $('skip').onclick = (e) => { e.stopPropagation(); if (game.sprintLaps) { skipToL
 
 function clearRiders() { hideWreckFx(); for (const r of riders) { scene.remove(r.model.root); scene.remove(r.model.body); scene.remove(r.wake); } for (const w of walkers) scene.remove(w.p.root); walkers.length = 0; riders = []; }
 
+
 function startRace() {
   clearFinish();
   // The race is always 200 laps. "Last 5" and "Last 10" join it at the end (see startSprint).
@@ -3798,6 +3848,7 @@ function startRace() {
   }
   const lanes = [1.4, 4.1, 6.8];   // rows of three, all inside the pit lane line
   const frontD = T2 + 22;                  // front row starts on the back straight, behind the pace car
+  usedLooks.clear();
   gridTeams.forEach((team, i) => {
     const r = new Rider(team, i, i === 2);
     r.pit = pits[i];
@@ -3808,7 +3859,7 @@ function startRace() {
     // Jerseys: defending champion in yellow, Cutters in white, pole in green (unless the pole is either of them).
     r.jerseyTeam = !team.champ && !team.white && i === 0 ? { ...team, color: GREEN_JERSEY, accent: '#ffffff' } : team;
     r.jerseyColor = r.jerseyTeam.color;
-    r.num = i + 1; r.model = buildRider(r.jerseyTeam, r.num); scene.add(r.model.root);
+    r.num = i + 1; r.roster = makeRoster(r.jerseyTeam); r.model = buildRider(r.jerseyTeam, r.num, riderOn(r)); scene.add(r.model.root);
     r.wake = buildWake();
     r.active = true; r.startPos = i + 1;
     riders.push(r);
@@ -3904,6 +3955,7 @@ function startSprint() {
   });
   p.d = d0; p.u = 2.4; p.targetU = p.u; p.uDot = 0; p.v = 13; p.sprint = true; p.armed = true;
   p.energy = CFG.wPrime * 0.4; p.exCount = game.reqEx - 1; p.safeT = 60; p._lastPhase = 'burn';
+  syncLooks();
   order = [...riders].sort((a, b) => b.d - a.d);
   game.greenT = game.t - (raceLaps(order[0].d) + 1 + lapPos(order[0].d) / S) * SPRINT_LAP_S;
   game.leadLap = raceLaps(order[0].d);
@@ -3960,7 +4012,7 @@ function snapLine() {
   const riderSnap = (r) => {
     const o = {};
     for (const [k, v] of Object.entries(r)) if (v === null || typeof v !== 'object') o[k] = v;
-    return { ...o, team: r.team, jerseyTeam: r.jerseyTeam, ai: { ...r.ai }, set: { ...r.set }, lapCross: [...r.lapCross] };
+    return { ...o, team: r.team, jerseyTeam: r.jerseyTeam, roster: r.roster, ai: { ...r.ai }, set: { ...r.set }, lapCross: [...r.lapCross] };
   };
   return { t: game.t, greenT: game.greenT, leadLap: game.leadLap, windKind: game.windKind, wind: { ...wind, ph: [...wind.ph] }, pace: { ...pace }, riders: riders.map(riderSnap) };
 }
@@ -3973,7 +4025,7 @@ function restartAtLine() {
   for (const o of s.riders) {
     const r = new Rider(o.team, o.grid, o.isPlayer);
     Object.assign(r, o, { ai: { ...o.ai }, set: { ...o.set }, lapCross: [...o.lapCross] });
-    r.model = buildRider(r.jerseyTeam, r.num); scene.add(r.model.root);
+    r.model = buildRider(r.jerseyTeam, r.num, riderOn(r)); scene.add(r.model.root);
     r.wake = buildWake();
     riders.push(r);
     if (r.isPlayer) player = r;
@@ -4139,7 +4191,7 @@ function buildPodium(ranked) {
   const white = mat('#f3eee0', { roughness: 0.7 }), people = [], tex = [];
   const squad = (x, y, r, cheer) => {
     for (let k = 0; k < 4; k++) {
-      const p = buildPerson(jerseyMat(r.jerseyTeam, r.num), SKINS[(Math.random() * SKINS.length) | 0], { sleeve: r.jerseyTeam.color });
+      const p = buildPerson(jerseyMat(r.jerseyTeam, r.num), null, { look: r.roster[k], bare: true, sleeve: r.jerseyTeam.color });
       p.root.position.set(x + (k - 1.5) * 0.72, y, -0.25 + (k % 2) * 0.14); p.root.rotation.y = -Math.PI / 2 + rand(-0.18, 0.18); g.add(p.root);
       people.push({ p, cheer, ph: rand(0, 6), sp: rand(5.5, 8) });
     }
