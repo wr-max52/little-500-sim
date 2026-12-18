@@ -129,8 +129,6 @@
   .year select option { color:#111; }
   .year button:hover, .year select:hover { background:rgba(255,255,255,.12); }
   .jersey { width:26px; height:26px; border-radius:6px 6px 4px 4px; flex:none; position:relative; box-shadow:inset 0 -3px 0 rgba(0,0,0,.25); }
-  #fieldTag { display:inline-block; margin:2px 0 10px; padding:6px 11px; border-radius:8px; background:rgba(153,0,0,.55); border:1px solid rgba(255,255,255,.22); font-size:12px; font-weight:800; letter-spacing:.06em; }
-  #fieldTag b { color:#ffd9d9; }
   .seg { display:flex; gap:6px; flex-wrap:wrap; }
   .seg button { flex:1; min-width:70px; padding:10px 6px; border-radius:10px; border:2px solid transparent; background:rgba(255,255,255,.07); color:var(--cream); font-weight:800; font-size:13px; cursor:pointer; }
   .seg button:hover { background:rgba(255,255,255,.12); }
@@ -380,10 +378,11 @@
 <section id="menu" class="screen">
   <div class="panel">
     <h1>LITTLE <b>500</b><br/>SIM</h1>
-    <h2 style="margin-top:12px">YEAR <span style="opacity:.6" id="yearNote"></span></h2>
+    <div class="sub">Welcome to Bill Armstrong Stadium. Choose the race you want to win, if you've got what it takes.</div>
+    <h2>YEAR <span style="opacity:.6" id="yearNote"></span></h2>
     <div class="year"><button id="yearPrev" aria-label="Earlier year">◀</button><select id="yearSel" aria-label="Year of the field"></select><button id="yearNext" aria-label="Later year">▶</button></div>
-    <div class="sub">Bill Armstrong Stadium · quarter-mile cinder oval · 10-team field. Ride the whole race, from the pace lap to the checkered flag. You call every exchange; your coach decides if you've earned it.</div>
-    <div id="fieldTag"></div>
+    <h2>MEN'S OR WOMEN'S <span style="opacity:.6" id="fieldNote"></span></h2>
+    <div class="seg" id="fieldSel"><button data-v="men">Men's</button><button data-v="women">Women's</button></div>
     <div id="bootErr" class="hidden" role="alert"></div>
     <div class="col"><h2>YOUR TEAM <span style="opacity:.6" id="teamNote"></span></h2>
     <div id="teams"></div>
@@ -395,8 +394,6 @@
     </div>
     <div class="col"><h2>RACE <span style="opacity:.6">(the men ride 200 laps, about 2 hours · the women ride 100, about 1:10)</span></h2>
     <div class="seg" id="raceLen"><button data-v="100" class="main">Women's 100</button><button data-v="200" class="main sel">Men's 200</button><button data-v="5">Last 5</button><button data-v="10">Last 10</button><button data-v="0">Open track</button></div>
-    <div id="fieldRow" class="hidden"><h2>WHICH RACE <span style="opacity:.6" id="fieldNote"></span></h2>
-    <div class="seg" id="fieldSel"><button data-v="men">Men's</button><button data-v="women">Women's</button></div></div>
     <h2>WIND</h2>
     <div class="seg" id="windSel"><button data-v="calm">Calm</button><button data-v="breezy" class="sel">Breezy</button><button data-v="gusty">Gusty</button></div>
     <button class="big" id="go">TO THE LINE <small class="deskOnly">Enter ↵</small></button>
@@ -4315,7 +4312,7 @@ function drawMini() {
 }
 
 // ---------- Game flow ----------
-const game = { state: 'menu', t: 0, control: false, greenT: 0, teamIdx: 0, race: 'M', year: Math.max(...fieldYears('M')), windKind: 'breezy', endT: 0, totalLaps: 200, women: false, fieldPick: null, sprintLaps: 0, open: false, lapBase: 0, sprintIn: null, reqEx: 10, winner: null, white: false, exClip: null, exHold: false };
+const game = { state: 'menu', t: 0, control: false, greenT: 0, teamIdx: 0, race: 'M', year: Math.max(...fieldYears('M')), windKind: 'breezy', endT: 0, totalLaps: 200, women: false, fieldPick: 'men', sprintLaps: 0, open: false, lapBase: 0, sprintIn: null, reqEx: 10, winner: null, white: false, exClip: null, exHold: false };
 
 // Qualifying order and pit picks. You're P3, so P1 and P2 pick before you; the rest pick after.
 // Qualifications: four timed laps, one rider each, with three exchanges at the line. The fastest time
@@ -4417,28 +4414,29 @@ function setField(women) {
   const years = fieldYears(game.race), year = years.reduce((a, y) => (Math.abs(y - game.year) < Math.abs(a - game.year) ? y : a));
   game.year = year; fillYears(); setYear(year);
 }
-// The race length buttons. A full race names its field: 100 laps is the women's race and 200 is the
-// men's. Last 5, Last 10 and Open track (data-v 0) can be either, so a men's / women's toggle shows under them. It starts
-// with neither picked (until a full race has been chosen), and the race can't start until one is.
-function syncMenu(picked = true) {   // picked: a button was pressed (false for the first draw, which leaves the toggle empty)
-  const v = +$('raceLen').querySelector('.sel').dataset.v, short = v < 100;
-  if (!short && picked) game.fieldPick = v === 100 ? 'women' : 'men';
-  $('fieldRow').classList.toggle('hidden', !short);
+// The race buttons and the men's / women's toggle at the top of the menu. A full race names its field:
+// 100 laps is the women's race and 200 is the men's, so picking one moves the toggle. Last 5, Last 10
+// and Open track (data-v 0) can be either, and ride whichever field the toggle is on (the men's to start).
+function syncMenu() {
+  const v = +$('raceLen').querySelector('.sel').dataset.v, short = v < 100, w = game.fieldPick === 'women';
+  if (!short && (v === 100) !== w) { game.fieldPick = v === 100 ? 'women' : 'men'; return syncMenu(); }   // a full race names its field
   for (const b of $('fieldSel').querySelectorAll('button')) b.classList.toggle('sel', b.dataset.v === game.fieldPick);
-  const need = short && !game.fieldPick;
-  if (game.fieldPick) setField(game.fieldPick === 'women');
-  $('fieldNote').textContent = need ? '(pick one to ride)' : !v ? `(open track with the ${game.fieldPick === 'women' ? "women's" : "men's"} field)` : `(the last ${v} of ${game.fieldPick === 'women' ? 100 : 200} laps)`;
-  $('fieldTag').innerHTML = need ? 'Pick the <b>men\'s</b> or the <b>women\'s</b> race'
-    : !v ? `<b>OPEN TRACK</b> · ${game.women ? "women's" : "men's"} field · the warm up before the race`
-    : game.women ? '<b>WOMEN\'S LITTLE 500</b> · 100 laps, 25 miles · raced since 1988' : '<b>MEN\'S LITTLE 500</b> · 200 laps, 50 miles · raced since 1951';
-  if ($('bootErr').classList.contains('hidden')) $('go').disabled = need;
+  setField(w);
+  $('fieldNote').textContent = !v ? `(open track with the ${w ? "women's" : "men's"} field)` : short ? `(the last ${v} of ${w ? 100 : 200} laps)`
+    : w ? '(100 laps, 25 miles · raced since 1988)' : '(200 laps, 50 miles · raced since 1951)';
 }
 for (const id of ['raceLen', 'windSel']) for (const b of $(id).querySelectorAll('button')) b.onclick = () => { $(id).querySelectorAll('button').forEach((x) => x.classList.remove('sel')); b.classList.add('sel'); if (id === 'raceLen') syncMenu(); };
-for (const b of $('fieldSel').querySelectorAll('button')) b.onclick = () => { game.fieldPick = b.dataset.v; syncMenu(); };
+// The toggle at the top. With a full race picked it moves that pick too: the women's is 100 laps, the men's 200.
+for (const b of $('fieldSel').querySelectorAll('button')) b.onclick = () => {
+  game.fieldPick = b.dataset.v;
+  const cur = $('raceLen').querySelector('.sel');
+  if (+cur.dataset.v >= 100) { cur.classList.remove('sel'); $('raceLen').querySelector(`button[data-v="${b.dataset.v === 'women' ? 100 : 200}"]`).classList.add('sel'); }
+  syncMenu();
+};
 fillYears();
 rollGrid();
 buildMenu();
-syncMenu(false);
+syncMenu();
 $('go').onclick = () => { initAudio(); startRace(); };
 $('skip').onclick = (e) => { e.stopPropagation(); if (game.sprintLaps || game.open) { skipToLap(); return; } if (game.state === 'pace' && pace.d < T3 + 48) { const k = T3 + 48 - pace.d; pace.d += k; for (const r of riders) r.d += k; cutToTurn4(); } };
 
@@ -4449,7 +4447,6 @@ function startRace() {
   clearFinish();
   // The men's race is always 200 laps and the women's 100. "Last 5" and "Last 10" join either one at the end (see startSprint).
   const len = +$('raceLen').querySelector('.sel').dataset.v;
-  if (len < 100 && !game.fieldPick) return;   // Last 5 / Last 10 with no race picked yet
   setField(len === 100 || (len < 100 && game.fieldPick === 'women'));
   game.sprintLaps = len < 100 ? len : 0;
   // Open track: the warm up before the race. The lap count never runs out, so nothing that waits for the closing laps or the finish ever happens.
