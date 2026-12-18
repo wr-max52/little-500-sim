@@ -376,6 +376,8 @@
 <section id="menu" class="screen">
   <div class="panel">
     <h1>LITTLE <b>500</b><br/>SIM</h1>
+    <h2 style="margin-top:12px">YEAR <span style="opacity:.6" id="yearNote"></span></h2>
+    <div class="year"><button id="yearPrev" aria-label="Earlier year">◀</button><select id="yearSel" aria-label="Year of the field"></select><button id="yearNext" aria-label="Later year">▶</button></div>
     <div class="sub">Bill Armstrong Stadium · quarter-mile cinder oval · 10-team field. Ride the whole race, from the pace lap to the checkered flag. You call every exchange; your coach decides if you've earned it.</div>
     <div id="fieldTag"></div>
     <div id="bootErr" class="hidden" role="alert"></div>
@@ -408,6 +410,7 @@
       <h2>THE RULES</h2>
       <ul>
         <li><b>Two races:</b> the men have raced 200 laps here since 1951. The women have raced 100 since 1988, the year after four Kappa Alpha Theta riders tried to qualify for the men's race. Same track, same bikes, same exchanges, same checkered flag.</li>
+        <li><b>The year:</b> every men's field since 1951 and every women's since 1988. The year changes which teams you can pick, their names and their jerseys: yellow for the defending champion, green for the pole winner, white for the Spring Series winner. The race itself stays the same.</li>
         <li><b>Winning:</b> first across the line after the last lap.</li>
         <li><b>Exchanges:</b> one for every 20 laps: at least 10 in the men's 200, and 5 in the women's 100. Each one you're short costs 10 s at the finish.</li>
         <li><b>Calling one:</b> you decide when to come in. Signal as you ride past your pit. Your coach says yes once you've burned half your energy bar or ridden 6 laps of your set. Otherwise it's "Ride harder!" and you go around again.</li>
@@ -437,9 +440,6 @@
         <li><b>Past your pit flat out:</b> it's a miss. Go around and try again.</li>
       </ul>
     </div>
-    <h2>YEAR <span style="opacity:.6" id="yearNote"></span></h2>
-    <div class="year"><button id="yearPrev" aria-label="Earlier year">◀</button><select id="yearSel" aria-label="Year of the field"></select><button id="yearNext" aria-label="Later year">▶</button></div>
-    <div class="sub" style="margin:6px 0 0">Every men's field since 1951 and every women's since 1988. The year changes which teams you can pick, their names and their jerseys: yellow for the defending champion, green for the pole winner, white for the Spring Series winner. The race itself stays the same.</div>
     </div>
   </div>
 </section>
@@ -4399,9 +4399,8 @@ function setYear(year) {
 // The years on offer follow the race: the men's go back to 1951, the women's to 1988.
 function fillYears() { $('yearSel').innerHTML = fieldYears(game.race).reverse().map((y) => `<option value="${y}">${y}</option>`).join(''); $('yearSel').value = game.year; }
 { const sel = $('yearSel');
-  const show = () => $('teams').scrollIntoView({ block: 'center', behavior: 'smooth' });   // the list is up the page from the setting
-  sel.onchange = () => { setYear(+sel.value); show(); };
-  const step = (d) => { const years = fieldYears(game.race), y = years[years.indexOf(game.year) + d]; if (y) { setYear(y); show(); } };
+  sel.onchange = () => setYear(+sel.value);
+  const step = (d) => { const years = fieldYears(game.race), y = years[years.indexOf(game.year) + d]; if (y) setYear(y); };
   $('yearPrev').onclick = () => step(-1); $('yearNext').onclick = () => step(1); }
 // Which race: the men's (200 laps) or the women's (100). Each has its own teams, so the team list,
 // the years, the qualifying times, the pit picks and the flags on the main stand all follow the field.
