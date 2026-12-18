@@ -447,6 +447,9 @@ const LINE = L / 2;         // start/finish: halfway down the front straight
 const PIT_PER = 7, PIT_SLOTS = 2 * PIT_PER, PIT_SP = 12.4, PIT_M = 3;
 const pitS = (k) => (k < PIT_PER ? 0 : T2) + PIT_M + (k % PIT_PER) * PIT_SP;
 const PIT_U = W - 2.4;
+// The fence round the outside. The apron between it and the track is the pit itself: the next rider,
+// the alternates and their trainers. Coaches lean on the fence; the team tents stand behind it.
+const WALL_U = W + 4.2;
 const RACE_U_MAX = PIT_U - 0.4;   // riders who aren't exchanging stay off the pit lane
 const BOT_U_MAX = PIT_U - 1.2;    // bots that aren't exchanging keep a clear bike width inside the pit lane line
 
@@ -1351,8 +1354,9 @@ const curbMat = new THREE.MeshStandardMaterial({ map: concreteTex, roughness: 0.
 ribbon(-0.32, 0, 0.09, curbMat);                                                                   // inside curb
 ribbon(-1.5, -0.32, 0.025, new THREE.MeshStandardMaterial({ color: 0x7c7a6c, roughness: 1 }));     // gutter
 ribbon(W, W + 0.14, 0.045, new THREE.MeshStandardMaterial({ color: 0xeeeeea, roughness: 0.9 }));   // outside line
-const apronTex = pixTex(256, 256, (u, v, o) => { const n = fbm(u, v, 5, 4), l = 0.8 + 0.3 * (n - 0.5) + 0.12 * (Math.random() - 0.5); const d = sstep(0.4, 0.62, n); o[0] = lerp(0.33, 0.45, d) * l; o[1] = lerp(0.42, 0.4, d) * l; o[2] = lerp(0.19, 0.3, d) * l; });
-ribbon(W + 0.14, W + 3.3, 0.02, new THREE.MeshStandardMaterial({ map: apronTex, roughness: 1 }), 400, true); // worn pit apron
+// The pit apron out to the fence is cinders too: looser and a shade paler than the racing surface, scuffed by feet.
+const apronTex = pixTex(256, 256, (u, v, o) => { const n = fbm(u, v, 5, 4), grit = Math.random(); let l = 0.37 + 0.09 * (n - 0.5) + 0.16 * (grit - 0.5); if (grit > 0.985) l += 0.12; o[0] = l * 1.08; o[1] = l * 0.98; o[2] = l * 0.9; });
+ribbon(W + 0.14, WALL_U, 0.02, new THREE.MeshStandardMaterial({ map: apronTex, bumpMap: apronTex, bumpScale: 1.2, roughness: 0.97, envMapIntensity: 0.5 }), 400, true); // pit apron
 // Outer wall: padding and banners
 {
   const padTex = canvasTex(2048, 128, (x, w, h) => {
@@ -1368,13 +1372,13 @@ ribbon(W + 0.14, W + 3.3, 0.02, new THREE.MeshStandardMaterial({ map: apronTex, 
   }, true);
   const pos = [], uv = [], idx = [], o = {}, segs = 260;
   for (let i = 0; i <= segs; i++) {
-    const s = (i / segs) * S; tp(s, W + 3.3, o);
+    const s = (i / segs) * S; tp(s, WALL_U, o);
     pos.push(o.x, 0, o.z, o.x, 1.1, o.z); uv.push(-s / 48, 0, -s / 48, 1);
     if (i < segs) { const a = i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
   const wall = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: padTex, side: THREE.DoubleSide, roughness: 0.75 })); wall.receiveShadow = true; scene.add(wall);
-  ribbon(W + 3.24, W + 3.42, 1.1, new THREE.MeshStandardMaterial({ color: 0xc9ccd0, roughness: 0.4, metalness: 0.7 }), 260); // top rail
+  ribbon(WALL_U - 0.06, WALL_U + 0.12, 1.1, new THREE.MeshStandardMaterial({ color: 0xc9ccd0, roughness: 0.4, metalness: 0.7 }), 260); // top rail
 }
 // Start/finish: a chalk line across the cinders
 {
@@ -1399,7 +1403,7 @@ ribbon(W + 0.14, W + 3.3, 0.02, new THREE.MeshStandardMaterial({ map: apronTex, 
     for (let i = 0; i < 4; i++) { const p = new THREE.Mesh(new THREE.PlaneGeometry(len, 0.5), m); p.rotation.x = (i * Math.PI) / 2; p.position.set(0, [0, 0.25, 0, -0.25][i], [0.25, 0, -0.25, 0][i]); p.castShadow = true; g.add(p); }
     return g;
   };
-  const a = tp(LINE, -0.95), b = tp(LINE, W + 2.75), span = b.z - a.z, HT = 5.6;
+  const a = tp(LINE, -0.95), b = tp(LINE, WALL_U - 0.55), span = b.z - a.z, HT = 5.6;
   for (const o of [a, b]) { const leg = truss(HT); leg.rotation.z = Math.PI / 2; leg.position.set(o.x, HT / 2, o.z); scene.add(leg); const foot = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.08, 0.9), new THREE.MeshStandardMaterial({ color: 0xc9ccd0, roughness: 0.42, metalness: 0.75 })); foot.position.set(o.x, 0.05, o.z); scene.add(foot); }
   for (const y of [HT - 0.05, HT - 1.25]) { const beam = truss(span + 0.5); beam.rotation.y = Math.PI / 2; beam.position.set(a.x, y, (a.z + b.z) / 2); scene.add(beam); }
   const ban = canvasTex(2048, 160, (x, w, h) => {
@@ -1487,7 +1491,7 @@ function addStand(len, rows, x, z, rotY, { depth = 0.85, rise = 0.42, h0 = 0.5, 
   return g;
 }
 const standDark = new THREE.MeshStandardMaterial({ color: 0x5c5f63, roughness: 0.9, side: THREE.DoubleSide });
-const ZS = R0 + W + 3.6;   // front of the south stand
+const ZS = R0 + WALL_U + 3.2;   // front of the south stand, behind the row of pit tents
 const MAIN = { rows: 18, depth: 0.9, rise: 0.45, h0: 1.7 };
 const MAIN_TOP = MAIN.h0 + MAIN.rows * MAIN.rise, MAIN_BACK = ZS + MAIN.rows * MAIN.depth;
 addStand(128, MAIN.rows, 0, ZS, Math.PI, { ...MAIN, fill: 0.97 }); flushCrowd();
@@ -1502,8 +1506,8 @@ function addArcBleachers(cx, aFrom, aTo, rIn, rows) {
   }
   flushCrowd();
 }
-addArcBleachers(L / 2, -0.55, 0.55, R0 + W + 5, 6);      // east end: a smaller separate section
-addArcBleachers(-L / 2, Math.PI - 0.55, Math.PI + 0.55, R0 + W + 5, 6); // west end: a smaller separate section
+addArcBleachers(L / 2, -0.55, 0.55, R0 + WALL_U + 1.7, 6);      // east end: a smaller separate section
+addArcBleachers(-L / 2, Math.PI - 0.55, Math.PI + 0.55, R0 + WALL_U + 1.7, 6); // west end: a smaller separate section
 // Canopies over the north bleachers either side of the Tardy Center
 for (const cx of [-44.5, 44.5]) {
   const roof = new THREE.Mesh(new THREE.BoxGeometry(37, 0.25, 8.5), new THREE.MeshStandardMaterial({ color: 0x8a1010, roughness: 0.6 }));
@@ -1828,7 +1832,7 @@ function buildPerson(shirtMat, skin, { helmet = null, shorts = '#151515', sleeve
   // look: head turned (rad, + to the left). ready: crouched, weight forward, set to run.
   // reach: right arm out ahead for the bars of the bike coming up on that side.
   function anim(mode, ph, amp = 1, look = 0, reach = 0) {
-    const run = mode === 'run', cheer = mode === 'cheer', ready = mode === 'ready';   // cheer: arms in the air, bouncing on the spot
+    const run = mode === 'run', cheer = mode === 'cheer', ready = mode === 'ready', rail = mode === 'rail';   // rail: forearms on a fence rail in front of them   // cheer: arms in the air, bouncing on the spot
     const bob = run ? Math.abs(Math.sin(ph)) * 0.05 * amp : cheer ? Math.abs(Math.sin(ph)) * 0.04 * amp : 0;
     H.set(ready ? -0.04 : 0, ready ? 0.8 : 0.92 + bob, 0);
     for (let i = 0; i < 2; i++) {
@@ -1842,13 +1846,13 @@ function buildPerson(shirtMat, skin, { helmet = null, shorts = '#151515', sleeve
       place(P.foot[i], _a.set(A.x - 0.03, A.y - 0.04, z), _b.set(A.x + 0.15, A.y - 0.05, z), 0.036, 0.046);
     }
     place(P.hips, _a.set(H.x, H.y, -0.07), _b.set(H.x, H.y, 0.07));
-    const lean = run ? 0.16 * amp : ready ? 0.2 : 0.02;
+    const lean = run ? 0.16 * amp : ready ? 0.2 : rail ? 0.15 : 0.02;
     Sh.set(H.x + lean, H.y + 0.52, 0);
     place(P.torso, _a.set(H.x, H.y, 0), _b.copy(Sh), 0.108, 0.176);
     place(P.yoke, _a.set(Sh.x, Sh.y - 0.025, -0.15), _b.set(Sh.x, Sh.y - 0.025, 0.15));
     for (let i = 0; i < 2; i++) {
       const side = i ? 1 : -1, p = ph + i * Math.PI + Math.PI;
-      const hx = Sh.x + (run ? Math.sin(p) * 0.28 * amp : cheer ? 0.07 + Math.sin(p) * 0.07 : ready ? 0.2 : 0.03), hy = cheer ? Sh.y + 0.5 + Math.sin(ph * 2 + i) * 0.05 : Sh.y - (run ? 0.42 : ready ? 0.46 : 0.56);
+      const hx = Sh.x + (run ? Math.sin(p) * 0.28 * amp : cheer ? 0.07 + Math.sin(p) * 0.07 : ready ? 0.2 : rail ? 0.25 : 0.03), hy = cheer ? Sh.y + 0.5 + Math.sin(ph * 2 + i) * 0.05 : rail ? 1.14 : Sh.y - (run ? 0.42 : ready ? 0.46 : 0.56);
       const rk = i ? reach : 0;
       ik(Sh.x, Sh.y, lerp(hx, Sh.x + 0.42, rk), lerp(hy, Sh.y - 0.2, rk), 0.3, 0.3, cheer ? 1 : -1, E, Hd);
       const z = side * 0.192, zh = z + rk * 0.2;
@@ -2118,7 +2122,7 @@ let standFlag;
 }
 function setStandFlag(color) { standFlag.m.material.color.set(color); $('flag').style.background = color === '#111111' ? 'repeating-conic-gradient(#111 0 25%, #fff 0 50%) 0 0/10px 10px' : color; }
 
-// ---------- Pits: canopies, crew, waiting riders ----------
+// ---------- Pits: the fence, coaches, alternates on trainers, canopies, waiting riders ----------
 const pitCrew = [];
 const CANOPY = new THREE.ConeGeometry(Math.SQRT1_2, 1, 4); CANOPY.rotateY(Math.PI / 4); CANOPY.translate(0, 0.5, 0);
 const chalk = new THREE.MeshStandardMaterial({ color: 0xeeeeea, roughness: 1, transparent: true, opacity: 0.85, depthWrite: false });
@@ -2145,8 +2149,8 @@ function buildPits() {
     const oc = tp(sc + CFG.pitLen / 2, (PIT_U + W) / 2);
     const fill = new THREE.Mesh(new THREE.PlaneGeometry(CFG.pitLen - 0.2, W - PIT_U - 0.1), new THREE.MeshBasicMaterial({ color: team.color, transparent: true, opacity: 0.2, depthWrite: false }));
     group.add(onTrack(fill, oc, 0.045));
-    // pop-up canopy on the apron (local x runs along the track, local -z faces it), with the team's banner
-    const ot = tp(sc + CFG.pitLen / 2, W + 1.9);
+    // Behind the fence: the team's pop-up canopy (local x runs along the track, local -z faces it) with its banner.
+    const ot = tp(sc + CFG.pitLen / 2, WALL_U + 1.65);
     const tent = new THREE.Group(); tent.position.set(ot.x, 0, ot.z); tent.rotation.y = Math.atan2(-ot.hz, ot.hx); group.add(tent);
     const cm = mat(team.color, { roughness: 0.75, side: THREE.DoubleSide });
     const peak = new THREE.Mesh(CANOPY, cm); peak.scale.set(CFG.pitLen - 0.5, 0.75, 2.5); peak.position.y = 2.5; peak.castShadow = true; tent.add(peak);
@@ -2155,15 +2159,48 @@ function buildPits() {
     const tt = canvasTex(256, 32, (x, w, h) => { x.fillStyle = team.color; x.fillRect(0, 0, w, h); x.fillStyle = darkText(team.color) ? '#141414' : '#ffffff'; x.font = '800 22px "Helvetica Neue", Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(team.name.toUpperCase(), w / 2, h / 2 + 1, w - 12); });
     const b = new THREE.Mesh(new THREE.PlaneGeometry(CFG.pitLen - 0.55, 0.27), new THREE.MeshStandardMaterial({ map: tt, roughness: 0.75 })); b.position.set(0, 2.37, -1.26); b.rotation.y = Math.PI; tent.add(b);
     const cooler = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.42, 0.42), mat('#d9dde2', { roughness: 0.5 })); cooler.position.set(1.4, 0.23, 0.6); cooler.castShadow = true; tent.add(cooler);
+    const along = (o) => Math.atan2(-o.hz, o.hx), IN = Math.PI / 2;   // yaw to face down the track; + IN turns that to face the track
+    const anySkin = () => SKINS[(Math.random() * SKINS.length) | 0];
+    // The pit's number on a board above the fence at the upstream end of the box.
+    {
+      const o = tp(sc + 0.15, WALL_U + 0.03), post = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 2.1, 6), aluminum); post.position.set(o.x, 1.05, o.z); group.add(post);
+      const nt = canvasTex(64, 64, (x, w, h) => { x.fillStyle = '#f7f6f1'; x.fillRect(0, 0, w, h); x.strokeStyle = '#141414'; x.lineWidth = 5; x.strokeRect(2.5, 2.5, w - 5, h - 5); x.fillStyle = '#141414'; x.font = '900 44px "Helvetica Neue", Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(String(r.pit + 1), w / 2, h / 2 + 3); });
+      const board = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.46), new THREE.MeshStandardMaterial({ map: nt, roughness: 0.8, side: THREE.DoubleSide })); board.position.set(o.x - o.rx * 0.03, 2.05, o.z - o.rz * 0.03); board.rotation.y = along(o) + Math.PI; group.add(board);
+    }
+    // Crew in team shirts under the canopy, watching the race over the fence.
     const crew = [];
-    for (const [ds, du] of [[1, W + 1.4], [3.6, W + 2.4]]) {
-      const p = buildPerson(mat(team.color, { roughness: 0.7 }), SKINS[(Math.random() * SKINS.length) | 0], { shorts: ['#2b3a55', '#3a3a3a', '#c8b48a'][(Math.random() * 3) | 0] }); const o = tp(sc + ds, du);
-      p.root.position.set(o.x, 0.02, o.z); p.root.rotation.y = Math.atan2(-o.hz, o.hx) - Math.PI / 2 + rand(-0.4, 0.4); group.add(p.root); crew.push(p);
+    for (const [ds, du] of [[1.1, WALL_U + 1.3], [2.6, WALL_U + 2.1]]) {
+      const p = buildPerson(mat(team.color, { roughness: 0.7 }), anySkin(), { shorts: ['#2b3a55', '#3a3a3a', '#c8b48a'][(Math.random() * 3) | 0] }); const o = tp(sc + ds, du);
+      p.root.position.set(o.x, 0.02, o.z); p.root.rotation.y = along(o) + IN + rand(-0.4, 0.4); group.add(p.root); crew.push(p);
+    }
+    // The coach: at the fence with their forearms on the rail, facing the track, watching their rider round.
+    const coachD = sc + 3.9, oCoach = tp(coachD, WALL_U + 0.4);
+    const coach = buildPerson(mat(darkText(team.color) ? '#23262c' : '#f3f3f0', { roughness: 0.7 }), anySkin(), { shorts: '#c8b48a', sleeve: team.color });   // a polo that stands out from the team shirts around them
+    coach.root.position.set(oCoach.x, 0.02, oCoach.z); coach.root.rotation.y = along(oCoach) + IN; coach.anim('rail', 0); group.add(coach.root);
+    coach.d = coachD; coach.ph = rand(0, 6.28); coach.look = 0;
+    // The alternates wait in the pit, on the track side of the fence and clear of the exchange: in kit and
+    // helmet, most teams with one spinning on a trainer to stay warm.
+    const alts = [], kit = () => buildPerson(jerseyMat(team, r.num), anySkin(), { helmet: '#f5f5f5', sleeve: team.color });
+    const stand = (ds, du, yaw) => { const p = kit(), o = tp(sc + ds, du); p.root.position.set(o.x, 0.03, o.z); p.root.rotation.y = along(o) + yaw; group.add(p.root); alts.push(p); };
+    let spin = null;
+    if (r.isPlayer || (r.pit * 7 + 3) % 5 < 3) {
+      const m = buildRider(team, r.num), o = tp(sc + 1.55, W + 3.1); m.root.position.set(o.x, 0, o.z); m.root.rotation.y = along(o); group.add(m.root);
+      m.helm.material = m.lookHelm(1);
+      // Trainer: a folding A-frame clamped on the rear axle, a roller under the tire and a block under the front wheel.
+      const V = (x, y, z) => new THREE.Vector3(x, y, z), bar = (a, c, rad = 0.014) => place(mkLimb(m.root, aluminum, rad), a, c);
+      for (const z of [-1, 1]) { bar(V(-0.5, 0.34, z * 0.1), V(-0.3, 0.02, z * 0.3)); bar(V(-0.5, 0.34, z * 0.1), V(-0.78, 0.02, z * 0.3)); }
+      bar(V(-0.3, 0.02, -0.3), V(-0.3, 0.02, 0.3)); bar(V(-0.78, 0.02, -0.3), V(-0.78, 0.02, 0.3)); bar(V(-0.5, 0.34, -0.1), V(-0.5, 0.34, 0.1), 0.02);
+      const roller = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.16, 10), mat('#2a2c30', { metalness: 0.6, roughness: 0.4 })); roller.rotation.x = Math.PI / 2; roller.position.set(-0.72, 0.1, 0); m.root.add(roller);
+      const block = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.05, 0.16), mat('#2a2c30', { roughness: 0.8 })); block.position.set(0.5, 0.012, 0); m.root.add(block);
+      spin = { m, ph: rand(0, 6.28), rpm: rand(78, 96) }; m.pose(spin.ph, 0, false, false, false, false);
+      stand(3.5, W + 2.7, IN + rand(-0.5, 0.5));
+    } else {
+      stand(1.2, W + 3.3, IN + rand(-0.3, 0.3)); stand(3.3, W + 2.6, IN + rand(-1.1, -0.5));   // one by the fence, one watching up the track
     }
     const wSkin = SKINS[(Math.random() * SKINS.length) | 0], waiting = buildPerson(jerseyMat(team, r.num), wSkin, { helmet: '#f5f5f5', sleeve: team.color });
     const o = tp(sc - RUN.back, W + 0.6); waiting.root.position.set(o.x, 0.03, o.z); waiting.root.rotation.y = Math.atan2(-o.hz, o.hx); group.add(waiting.root);
     waiting.d = sc - RUN.back; waiting.u = W + 0.6; waiting.ph = 0; waiting.v = 0; waiting.skin = wSkin;
-    pitCrew.push({ group, crew, waiting, team, rider: r, fill: fill.material });
+    pitCrew.push({ group, crew, coach, alts, spin, waiting, team, rider: r, fill: fill.material });
   }
 }
 
@@ -2882,7 +2919,7 @@ function stepPiece(pc, dt, loud) {
   const f = tp(pc.d, pc.u, _cf);
   pc.d += pc.vd * dt * (f.curve ? R0 / (R0 + Math.max(pc.u, 0)) : 1);
   pc.u += pc.vu * dt; pc.y += pc.vy * dt;
-  if (pc.u > W + 3.0) { pc.u = W + 3.0; pc.vu = -pc.vu * 0.3; }   // into the wall padding
+  if (pc.u > WALL_U - 0.3) { pc.u = WALL_U - 0.3; pc.vu = -pc.vu * 0.3; }   // into the wall padding
   if (pc.u < -3) { pc.u = -3; pc.vu = 0; }
   const wl = pc.w.length();
   if (wl > 1e-4) { _dq.setFromAxisAngle(_w1.copy(pc.w).divideScalar(wl), wl * dt); pc.q.premultiply(_dq); }
@@ -4404,7 +4441,7 @@ function render(dt) {
   // Walkers (outgoing riders running it out) and waiting riders
   for (let i = walkers.length - 1; i >= 0; i--) {
     const w = walkers[i];
-    if (w.v <= 0 && (w.rest = (w.rest || 0) + dt) > 10) { scene.remove(w.p.root); walkers.splice(i, 1); continue; }   // caught their breath: back under the canopy
+    if (w.v <= 0 && (w.rest = (w.rest || 0) + dt) > 10) { scene.remove(w.p.root); walkers.splice(i, 1); continue; }   // caught their breath: back with the alternates
     w.v = Math.max(0, w.v - CFG.runDecel * dt); w.d += w.v * dt; w.u = lerp(w.u, W + 0.9, 1 - Math.exp(-dt * 2.4));
     const f = tp(w.d, w.u); w.p.root.position.set(f.x, 0.02, f.z); w.p.root.rotation.y = Math.atan2(-f.hz, f.hx);
     w.ph += dt * (2 + w.v * 2.2); w.p.anim(w.v > 0.3 ? 'run' : 'stand', w.ph, clamp(w.v / 4, 0.3, 1));
@@ -4415,6 +4452,15 @@ function render(dt) {
       const k = pitPulse();   // brightened toward white at the peak so dark team colors still glow on the cinders
       c.fill.color.set(TEAMS[game.teamIdx].color).lerp(PIT_GLOW, 0.4 * k);
       c.fill.opacity = 0.2 + 0.6 * k;
+    }
+    if (c.spin) {   // the alternate on the trainer: an easy spin, back wheel turning on the roller
+      const sp = c.spin, w = sp.rpm / 60 * 2 * Math.PI; sp.ph += w * dt; sp.m.wheels[0].rotation.z -= w * (46 / 18) * dt; sp.m.pose(sp.ph, 0, false, false, false, false);
+    }
+    {   // the coach follows their rider past the pit, and waves them in when the exchange is on
+      const co = c.coach, a = wrapD(r.d - co.d), near = Math.abs(a) < 70 && !r.crashed;
+      co.look = lerp(co.look, near ? clamp(-Math.atan2(a, WALL_U + 0.4 - r.u), -1.2, 1.2) : 0, 1 - Math.exp(-dt * 5));
+      const call = r.armed && a < 0 && a > -45; co.ph += dt * 9;
+      co.anim(call ? 'cheer' : 'rail', co.ph, 1, co.look);
     }
     if (!wt || !wt.root.visible) continue;   // where they are and what they're doing comes from stepRunners
     const running = wt.v > 0.4 || wt.back, still = wt.ready && !running;
