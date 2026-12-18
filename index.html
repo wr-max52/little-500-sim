@@ -211,6 +211,24 @@
   #exCard .big { margin-top:10px; padding:12px; font-size:17px; }
   #exX { position:absolute; top:8px; right:8px; width:32px; height:32px; border-radius:50%; border:1px solid var(--line); background:rgba(255,255,255,.08); color:var(--cream); font-size:14px; font-weight:800; cursor:pointer; padding:0; }
   #exCount { background:var(--hud); border:1px solid var(--warn); color:var(--warn); border-radius:9px; padding:4px 9px; font-size:11px; font-weight:800; letter-spacing:.06em; white-space:nowrap; }
+  /* Pit board: your four riders and the energy each has. It comes up for a few seconds with the coach's yes, the coach's pick in yellow. Tap another to send them instead. */
+  #squad { pointer-events:auto; background:var(--hud); border:1px solid var(--line); border-radius:9px; padding:4px 5px 5px; touch-action:none; user-select:none; -webkit-user-select:none; }
+  #squad .h { font-size:9px; letter-spacing:.08em; font-weight:800; margin:0 2px 4px; white-space:nowrap; color:#ffe066; line-height:1.35; }
+  #squad .h span { display:flex; justify-content:space-between; gap:8px; color:var(--cream); font-variant-numeric:tabular-nums; } #squad b { font-variant-numeric:tabular-nums; }
+  #squad .one { display:flex; flex-wrap:wrap; align-items:center; gap:2px 12px; padding:1px 3px 0; font-size:10px; font-weight:900; letter-spacing:.06em; color:#ffe066; white-space:nowrap; }
+  #squad .one span { display:flex; align-items:center; gap:7px; } #squad .one b { color:var(--cream); } #squad .one i { display:block; width:28px; height:5px; border-radius:3px; background:rgba(255,255,255,.18); overflow:hidden; } #squad .one u { display:block; height:100%; background:#5fd36a; } #squad .one.low u { background:var(--warn); }
+  #squad .one small { font-size:10px; color:var(--cream); opacity:.85; font-variant-numeric:tabular-nums; }
+  #squad .row { display:flex; gap:4px; }
+  #squad .sq { width:34px; padding:4px 0 4px; border-radius:7px; border:1.5px solid var(--line); background:rgba(255,255,255,.06); display:flex; flex-direction:column; align-items:center; gap:3px; font-weight:900; cursor:pointer; }
+  #squad .sq b { font-size:15px; line-height:1; }
+  #squad .sq i { display:block; width:24px; height:4px; border-radius:2px; background:rgba(255,255,255,.18); overflow:hidden; }
+  #squad .sq u { display:block; height:100%; background:#5fd36a; }
+  #squad .sq.low u { background:var(--warn); }
+  #squad .sq small { font-size:8px; letter-spacing:.04em; opacity:.85; font-variant-numeric:tabular-nums; }
+  #squad .sq.on { opacity:.55; cursor:default; }
+  #squad .sq.next { border-color:#ffe066; background:rgba(255,224,102,.18); color:#ffe066; }
+  /* Portrait phone: beside the gap board, under the draft meter, so the coach's answer doesn't land on it. */
+  @media (max-width: 480px) and (orientation: portrait) { #squad { position:absolute; left:calc(100% + 6px); top:126px; } }
   /* Gap board: like the broadcast's ticker, the leaders and you with the gap to the leader */
   #quals { display:grid; grid-template-columns:auto 1fr 1fr 1fr; gap:3px 10px; font-size:12px; font-weight:700; margin-top:4px; }
   #quals .row { opacity:.55; font-size:11px; }
@@ -237,7 +255,7 @@
   @media (min-width: 900px) and (min-height: 560px) {
     #top { gap:8px; padding:14px 16px 0; } .box { padding:8px 14px 9px; border-radius:11px; } .box .l { font-size:11px; } .box .v { font-size:28px; } .box .v small { font-size:15px; }
     #windArrow { width:44px; height:44px; } #windTxt .v { font-size:20px; } #gust { font-size:12px; }
-    #leftCol { left:16px; top:calc(var(--st) + 14px); gap:8px; } #mini { width:176px; height:113px; } #exCount { font-size:13px; padding:6px 12px; } #gaps { font-size:12px; min-width:176px; padding:6px 12px 7px; } #gaps .h { font-size:10px; }
+    #leftCol { left:16px; top:calc(var(--st) + 14px); gap:8px; } #mini { width:176px; height:113px; } #exCount { font-size:13px; padding:6px 12px; } #squad .h { font-size:10px; } #squad .sq { width:38px; } #squad .sq b { font-size:17px; } #squad .sq i { width:28px; } #squad .sq small { font-size:10px; } #gaps { font-size:12px; min-width:176px; padding:6px 12px 7px; } #gaps .h { font-size:10px; }
     #sys { right:16px; top:calc(var(--st) + 92px); flex-direction:row; align-items:center; } #sys button { width:48px; height:38px; font-size:15px; } #flagPole { width:44px; height:36px; }
     #skip { bottom:calc(var(--sb) + 160px); font-size:14px; padding:9px 16px; }
     #draftWrap { top:calc(var(--st) + 22px); left:0; right:0; max-width:420px; } #draftBar { height:10px; border-radius:5px; } #draftTxt { font-size:13px; }
@@ -400,7 +418,7 @@
     <div class="box" id="posBox"><div class="l">POS</div><div class="v" id="hPos">3<small>/10</small></div></div>
     <div class="box"><div class="l">LAP</div><div class="v" id="hLap">–</div></div>
   </div>
-  <div id="leftCol"><canvas id="mini" width="224" height="144"></canvas><div id="gaps"></div><div id="exCount" class="hidden"></div></div>
+  <div id="leftCol"><canvas id="mini" width="224" height="144"></canvas><div id="gaps"></div><div id="exCount" class="hidden"></div><div id="squad" class="hidden"></div></div>
   <div id="draftWrap"><div id="draftBar"><div id="draftFill"></div></div><div id="draftTxt">IN THE WIND</div></div>
   <div id="sys"><div id="flagPole" title="Flag status"><div id="flag"></div></div><button id="bPause" title="Pause and race menu (P)" aria-label="Pause and race menu">❚❚</button></div>
   <div id="msg"></div>
@@ -440,6 +458,7 @@
           <dt>Sprint</dt><dd><span class="deskOnly"><kbd>Space</kbd> turns it on and off</span><span class="touchOnly">Tap <b>SPRINT</b> to turn it on and off</span></dd>
           <dt>Brake</dt><dd><span class="deskOnly">Hold <kbd>↓</kbd> or <kbd>S</kbd></span><span class="touchOnly">Hold <b>BRAKE</b></span></dd>
           <dt>Exchange</dt><dd><span class="deskOnly"><kbd>E</kbd> as you pass your pit</span><span class="touchOnly">Tap <b>SIGNAL</b> as you pass your pit</span></dd>
+          <dt>Next rider</dt><dd>The coach picks. <span class="deskOnly">To change it, press <kbd>1</kbd> to <kbd>4</kbd> in the 5 s after the yes</span><span class="touchOnly">To change it, tap a rider on the pit board in the 5 s after the yes</span></dd>
           <dt class="deskOnly">Game</dt><dd class="deskOnly"><kbd>P</kbd> or <kbd>Esc</kbd> this menu · <kbd>M</kbd> mute · <kbd>F</kbd> fullscreen</dd>
         </dl>
       </div>
@@ -494,6 +513,8 @@
         <li><b>Winning:</b> first across the line after the last lap.</li>
         <li><b>Exchanges:</b> one for every 20 laps: at least 10 in the men's 200, and 5 in the women's 100. Each one you're short costs 10 s at the finish.</li>
         <li><b>Calling one:</b> you decide when to come in. Signal as you ride past your pit. Your coach says yes once you've burned half your energy bar or ridden 6 laps of your set. Otherwise it's "Ride harder!" and you go around again.</li>
+        <li><b>The opening laps:</b> no exchanges in the first 10 laps of the men's race or the first 5 of the women's. Signal early and it's "Not yet!".</li>
+        <li><b>Your four riders:</b> the three in the pit get their energy back while they wait, and it takes about 25 laps to fill an empty bar. A rider comes on with whatever they have, so one sent back out too soon has little sprint. Your coach picks the freshest one to go next. With the coach's yes the pit board comes up under the track map for 5 seconds: tap another rider<span class="deskOnly"> (or press <kbd>1</kbd> to <kbd>4</kbd>)</span> to send them instead, or leave it and the coach's pick goes.</li>
         <li><b>Late in the race:</b> signal with two laps or fewer to go and it's "No time left, good luck". You ride it home.</li>
         <li><b>Last 5</b> and <b>Last 10</b> drop you into the end of the men's or the women's race, whichever you pick: your team makes its last exchange, you get on the bike with fresh legs, and you sprint it home.</li>
         <li><b>Open track</b> is the warm up before the race: no pace lap, no flags to win, no finish. The field is already riding (drafting, attacking, exchanging) and your coach says "run exchanges": your team hands off, you get on, and you ride as long as you like. The coach says yes every time you signal. There's a lap counter and an exchange counter, and the <b>☰</b> button takes you back to the menu.</li>
@@ -511,7 +532,7 @@
         <li>Swing outside and hold <b>BRAKE</b> to skid down to about <b>10 mph</b> as you reach your pit. Let go under 10 mph and you soft-pedal back up to it.</li>
         <li>Your next rider waits on the inside of the pit lane and starts running as you arrive. Pass on their <b>right</b>, between them and the wall, at <b>8 to 12 mph</b>. They take the bike at a run.</li>
         <li>A running exchange is graded <b>Perfect, Great, Good or Rough</b> on your speed and your line. <b>Perfect</b> is 11 to 12 mph and within a metre of your runner: their run goes into the bike and you leave the pit 4 mph quicker. The gauge by your speed shows ★ when you're on it.</li>
-        <li>You get a short replay and a summary of your set, then you ride on as the next rider with a <b>full energy bar and sprint</b>.</li>
+        <li>You get a short replay and a summary of your set, then you ride on as the next rider, with the energy they got back in the pit: a <b>full bar and sprint</b> if they are rested.</li>
       </ol>
       <ul>
         <li>The bike never stops. It's the baton, and it leaves the pit at the speed you hand it off.</li>
@@ -596,6 +617,13 @@ const CFG = {
   // signalPast m beyond its far end. exPenaltySec is the time added at the finish for each exchange
   // a team is short of the required number.
   coachEnergy: 0.5, coachLaps: 6, signalLead: 80, signalPast: 20,
+  // No exchanges in the opening laps of a full race: the first noExMen laps of the men's, noExWomen of
+  // the women's. A team is four riders, and the three in the pit get their energy bar back while they
+  // wait: from empty to full takes restLaps laps (at restLapS seconds a lap). A rider comes on with
+  // whatever they have by then, so one sent back out too soon has little sprint (see restInPit).
+  noExMen: 10, noExWomen: 5, restLaps: 25, restLapS: 40,
+  // With the coach's yes the player has pickSec seconds to send out a different rider than the coach's pick.
+  pickSec: 5,
   // Handoff: the bike never stops. The rider coming in slows to handV (10 mph) and the fresh rider
   // takes it at a run. handLo..handHi (8-12 mph) is the window a runner can match. Faster and the
   // bike blows through: it skids down to handCrawl while the runner chases it. Off the runner's line
@@ -881,6 +909,7 @@ class Rider {
     this.team = team; this.grid = grid; this.isPlayer = isPlayer;
     this.d = 0; this.u = 0; this.v = 0; this.uDot = 0; this.targetU = 4.5;
     this.power = 0; this.brake = 0; this.sprint = false; this.energy = CFG.wPrime; this.effortW = 0; this.gassed = false; this.signalT = 0;
+    this.cur = 0; this.nextUp = 1; this.pick = null; this.nextLock = false; this.pickUntil = -1; this.pickDone = -9; this.legs = [0, 0, 0, 0].map(() => CFG.wPrime);   // the four riders: who is on the bike, who is next, and each one's energy bar (J)
     this.draft = 0; this.draftFrom = null; this.push = 0;
     this.vaAlong = 0; this.vaLat = 0; this.shift = 0;
     this.f = {}; this.exLap = Infinity; this.armed = false; this.exCount = 0; this.lapsLed = 0; this.cheerT = 0; this.set = null; this.finished = false; this.finishT = 0; this.finLaps = 0; this.penalty = 0; this.handoff = null;
@@ -993,6 +1022,31 @@ function updateEnergy(r, dt) {
     if (r.isPlayer) { flash('GASSED', 'Reserve is empty. Get on a wheel to recover'); buzz([40, 40, 40]); }
   }
   if (r.gassed && nrg(r) > CFG.gassedUntil) { r.gassed = false; if (r.isPlayer) flash('RECOVERED', 'Sprint is back', 3); }
+}
+
+// The four riders of a team. r.cur is on the bike, and r.legs[i] is rider i's energy bar in joules. The
+// three in the pit get theirs back at a steady rate (CFG.restLaps laps from empty to full). r.nextUp is
+// who takes the bike at the next exchange. That is the coach's pick, the freshest of the three, unless
+// the player picks another (r.pick) in the pickSec seconds after the coach says yes (until r.pickUntil).
+// After that, or once a rival's runner steps out to the pit lane, it is settled (r.nextLock).
+// On the open track nobody tires: it is exchange practice.
+const resters = (r) => [1, 2, 3].map((k) => (r.cur + k) % 4);
+const benchOf = (r) => resters(r).filter((i) => i !== r.nextUp);   // the two who are neither on the bike nor next
+function freshest(r) { let b = -1; for (const i of resters(r)) if (b < 0 || r.legs[i] > r.legs[b] + 1) b = i; return b; }
+function restInPit(r, dt) {
+  const up = game.open ? CFG.wPrime : (CFG.wPrime * dt) / (CFG.restLaps * CFG.restLapS);
+  for (let i = 0; i < 4; i++) r.legs[i] = i === r.cur ? r.energy : Math.min(CFG.wPrime, r.legs[i] + up);
+  if (!r.nextLock) r.nextUp = r.pick ?? freshest(r);
+  if (r.isPlayer && r.armed && !r.nextLock && game.t >= r.pickUntil) { r.nextLock = true; r.pickDone = game.t; }   // nobody tapped: the coach's pick stands
+}
+// The player's pick: a tap on the pit board (or keys 1 to 4) while it is up, in the few seconds after the
+// coach's yes. It is optional. A tap settles it at once, and a tap on the coach's own pick just confirms it.
+const picking = (r) => r.armed && !r.nextLock && game.t < r.pickUntil;
+function pickRider(i) {
+  const r = player;
+  if (!r || game.state !== 'race' || !game.control || game.paused || cine || !picking(r) || i === r.cur) return;
+  if (i !== r.nextUp) r.pick = r.nextUp = i;
+  r.nextLock = true; r.pickDone = game.t; buzz(15);
 }
 
 function resolveCollisions() {
@@ -1175,7 +1229,7 @@ function aiControl(r, dt) {
   const yel = game.yellow && r.ai.yid !== game.yellow.t0 && (r.ai.yid = game.yellow.t0) && Math.random() < 0.5;
   if (!r.armed && r.exLap < Infinity && r.set && (nrg(r) < 0.12 && r.d - r.set.d0 > 4 * S || yel && r.d - r.set.d0 > 3 * S)) {
     const soon = Math.ceil((r.d + EX.signal - LINE - pitLapPos(r.pit)) / S) - 1;
-    if (soon < r.exLap && soon < game.totalLaps - 1) r.exLap = soon;
+    if (soon < r.exLap && soon < game.totalLaps - 1 && soon >= game.noEx) r.exLap = soon;
   }
   // Got passed by the player on a sprint? Answer it: chase their wheel and empty the whole tank.
   const P = player;
@@ -1328,11 +1382,11 @@ const WAIT_U = PIT_U + 0.45, WAIT_HIT = 0.5, EX_U = W - 0.8;
 // wall side and the fresh rider takes the bars at a run: the bike changes hands once they're level.
 const RUN = { back: 1.5, a: 4.5, max: 5.8, level: 0.6, match: 0.7, side: 0.42 };   // side: how far to the bike's left they run
 const waitingOf = (r) => pitCrew.find((c) => c.rider === r)?.waiting;
-// Who is on the bike, and who gets it next: the four riders go round in order.
-const riderOn = (r) => r.roster[r.exCount % 4], riderNext = (r) => r.roster[(r.exCount + 1) % 4];
+// Who is on the bike, and who gets it next (see restInPit).
+const riderOn = (r) => r.roster[r.cur], riderNext = (r) => r.roster[r.nextUp];
 // The other two are the alternates in the pit. They change over when the next rider steps up to wait, so
 // the rider who just came in is never seen in two places.
-function altLooks(c) { [...(c.spin ? [c.spin.m] : []), ...c.alts].forEach((h, i) => h.setLook(c.rider.roster[(c.rider.exCount + 2 + i) % 4])); }
+function altLooks(c) { [...(c.spin ? [c.spin.m] : []), ...c.alts].forEach((h, i) => h.setLook(c.rider.roster[benchOf(c.rider)[i]])); }
 function syncLooks() { for (const r of riders) r.model.setLook(riderOn(r)); for (const c of pitCrew) { c.waiting.setLook(riderNext(c.rider)); altLooks(c); } }
 // How far the fresh rider is ahead of the saddle (- behind), or null when they aren't out.
 function runnerGap(r) { const wt = waitingOf(r); return wt && wt.root.visible ? wrapD(wt.d - r.d) - 0.3 : null; }
@@ -1425,7 +1479,7 @@ function checkExchange(r, now) {
     if (r.isPlayer) {
       buzz([60, 40, 60]);
       if (r.misses >= 2) {
-        r.misses = 0; r.exLap = Infinity; r.armed = false; r._lastPhase = null; r.penalty += CFG.penaltySec;
+        r.misses = 0; r.exLap = Infinity; r.armed = false; r.nextLock = false; r._lastPhase = null; r.penalty += CFG.penaltySec;
         flash('EXCHANGE CALLED OFF', `Missed your pit twice: +${CFG.penaltySec} s. Signal again as you ride past it`, 4);
       } else flash('MISSED THE EXCHANGE', 'Go around and bring it in next lap', 4);
     }
@@ -1465,16 +1519,25 @@ function signalExchange() {
     flash('COACH: "NO TIME LEFT, GOOD LUCK!"', 'Too late to exchange. Ride it home', 3.2);
     return;
   }
-  const used = Math.round((1 - nrg(r)) * 100), setLaps = (r.d - r.set.d0) / S;
+  // Too early: no exchanges in the opening laps of a full race.
+  if (lapN < game.noEx) {
+    r.signalT = 1.2; buzz([50, 40, 50]); sfx.tone(196, 0.28, 'sawtooth', 0.12, 150);
+    const wait = game.noEx - lapN;
+    flash('COACH: "NOT YET!"', `No exchanges in the first ${game.noEx} laps. Signal again ${wait === 1 ? 'next lap' : `in ${wait} laps`}`, 3.2);
+    return;
+  }
+  // Half of the bar the rider came on with: one who came on tired has less to burn.
+  const e0 = r.set.e0 ?? 1, used = Math.round(clamp(1 - nrg(r) / e0, 0, 1) * 100), setLaps = (r.d - r.set.d0) / S;
   const cheap = game.yellow && setLaps >= 2;   // under yellow the pack isn't racing: a cheap exchange
-  if (nrg(r) > CFG.coachEnergy && setLaps < CFG.coachLaps && !cheap && !game.open) {   // open track is exchange practice: the coach always says yes
+  if (nrg(r) > CFG.coachEnergy * e0 && setLaps < CFG.coachLaps && !cheap && !game.open) {   // open track is exchange practice: the coach always says yes
     r.signalT = 1.2; r.coachNo = (r.coachNo || 0) + 1; buzz([50, 40, 50]); sfx.tone(196, 0.28, 'sawtooth', 0.12, 150);
-    flash('COACH: "RIDE HARDER!"', `${used}% burned, ${setLaps.toFixed(1)} laps into your set. Burn ${Math.round((1 - CFG.coachEnergy) * 100)}% or ride ${CFG.coachLaps} laps, then signal again`, 3.2);
+    flash('COACH: "RIDE HARDER!"', `${used}% burned, ${setLaps.toFixed(1)} laps into your set. Burn ${Math.round((1 - CFG.coachEnergy) * 100)}% of the bar you came on with or ride ${CFG.coachLaps} laps, then signal again`, 3.2);
     return;
   }
   // Yes: the exchange is the next pass of the pit, a lap from here.
   r.exLap = lapN;
   r.armed = true; r.signalT = 3; r.sprint = false; r._lastPhase = 'signal';
+  r.pick = null; r.nextLock = false; r.pickUntil = game.t + CFG.pickSec;   // the pit board is up: a few seconds to pick another rider
   sfx.ding(); buzz(30);
   flash(cheap ? 'COACH: "BRING IT IN UNDER YELLOW!"' : 'COACH: "BRING IT IN!"', `Exchange next lap. Burn in ${Math.round(exDist(r) - EX.burn)} m, pit ${r.pit + 1}`, 3.2);
 }
@@ -1512,7 +1575,10 @@ function doHandoff(r, now, hit = 0, kind = 'clean') {
   r.mountT = hit ? 0 : launch ? launch.mount : kind === 'slow' ? 1 : clamp(1.5 + 0.9 * chaseT, 2, 4.5);
   r.handoff.mountT = r.mountT;
   r.mount = !hit && kind === 'clean' ? 1 : 0;              // the flying mount is only seen on a clean one; the rest cut
-  r.energy = CFG.wPrime; r.effortW = 0; r.gassed = false; r.sprint = false;   // fresh rider: full bar, sprint ready
+  // The next rider takes the bike with the bar they have got back in the pit, and the one coming off
+  // starts to rest with what they have left.
+  r.legs[r.cur] = r.energy; r.cur = r.nextUp; r.pick = null; r.nextLock = false; r.nextUp = freshest(r);
+  r.energy = r.legs[r.cur]; r.effortW = 0; r.gassed = false; r.sprint = false;
   r.targetU = 3; r.ai.lead = 0; r.ai.attack = 0; r.ai.bridging = false; r.ai.chase = false;
   r.set = newSet(r, posBefore);
   if (!hit) spawnWalker(r, vh);
@@ -1535,7 +1601,7 @@ function stepRunners(dt) {
     if (!wt.root.visible) {   // the next rider steps up once the team's exchange is on
       if (!(r.armed && exDist(r) < 260 && exDist(r) > 30)) continue;
       wt.d = pitS(r.pit) - RUN.back; wt.u = W + 0.6; wt.v = 0; wt.pd = undefined; wt.root.visible = true;
-      wt.setLook(riderNext(r)); altLooks(c);
+      r.nextLock = true; wt.setLook(riderNext(r)); altLooks(c);   // who is next is settled now
     }
     let vCmd = 0; wt.ready = false; wt.look = 0; wt.reach = 0; wt.back = false;
     if (r.armed) {
@@ -1566,16 +1632,17 @@ function stepRunners(dt) {
     if (!wt.back) { wt.v += clamp(vCmd - wt.v, -RUN.a * 1.5 * dt, RUN.a * dt); wt.d += wt.v * dt; }
   }
 }
-// Rivals ride sets of 5 to 10 laps, picked fresh each time, and stop when the finish is too close to
+// Rivals ride sets of 5 to 10 laps, picked fresh each time (the first not before the opening laps are
+// done, see noExMen), and stop when the finish is too close to
 // bother. A team that still owes an exchange takes the last lap it can instead, if that set is 5+ laps.
 function nextExLap(from, r) {
   // The last exchange comes with 8 to 14 to go (laps 186-192 of 200): the fresh rider rides it home.
-  const n = from + 5 + Math.floor(Math.random() * 6), fin = game.totalLaps - 8 - Math.floor(Math.random() * 7);
+  const n = Math.max(from + 5 + Math.floor(Math.random() * 6), game.noEx + Math.floor(Math.random() * 4)), fin = game.totalLaps - 8 - Math.floor(Math.random() * 7);
   if (n <= fin - 4) return n;
   return from < fin - 2 ? fin : Infinity;
 }
 // A set is one rider's turn on the bike. This is where it started, for the summary at the next exchange.
-function newSet(r, pos) { return { t0: game.t, d0: r.d, pos0: pos, i0: r.lapCross.length, draft0: r.draftTime, wind0: r.windTime, sprint0: r.sprintUsed }; }
+function newSet(r, pos) { return { t0: game.t, d0: r.d, pos0: pos, e0: nrg(r), i0: r.lapCross.length, draft0: r.draftTime, wind0: r.windTime, sprint0: r.sprintUsed }; }
 const lapTimes = (c) => { const t = []; for (let i = 1; i < c.length; i++) t.push(c[i] - c[i - 1]); return t; };
 
 // ---------- Quality tiers ----------
@@ -2888,11 +2955,11 @@ function buildPits() {
     // The alternates wait in the pit, on the track side of the fence and clear of the exchange: in kit and
     // helmet, most teams with one spinning on a trainer to stay warm. They are the two riders of the four
     // who are neither on the bike nor next up (see altLooks).
-    const alts = [], kit = () => buildPerson(jerseyMat(team, r.num), null, { look: r.roster[(r.exCount + 2 + (spin ? 1 : 0) + alts.length) % 4], sleeve: team.color, band: team.accent });
+    const alts = [], kit = () => buildPerson(jerseyMat(team, r.num), null, { look: r.roster[benchOf(r)[(spin ? 1 : 0) + alts.length]], sleeve: team.color, band: team.accent });
     const stand = (ds, du, yaw) => { const p = kit(), o = tp(sc + ds, du); p.root.position.set(o.x, 0.03, o.z); p.root.rotation.y = along(o) + yaw; group.add(p.root); alts.push(p); };
     let spin = null;
     if (r.isPlayer || (r.pit * 7 + 3) % 5 < 3) {
-      const m = buildRider(team, r.num, r.roster[(r.exCount + 2) % 4]), o = tp(sc + 1.55, W + 3.1); m.root.position.set(o.x, 0, o.z); m.root.rotation.y = along(o); group.add(m.root);
+      const m = buildRider(team, r.num, r.roster[benchOf(r)[0]]), o = tp(sc + 1.55, W + 3.1); m.root.position.set(o.x, 0, o.z); m.root.rotation.y = along(o); group.add(m.root);
       // Trainer: a folding A-frame clamped on the rear axle, a roller under the tire and a block under the front wheel.
       const V = (x, y, z) => new THREE.Vector3(x, y, z), bar = (a, c, rad = 0.014) => place(mkLimb(m.root, aluminum, rad), a, c);
       for (const z of [-1, 1]) { bar(V(-0.5, 0.34, z * 0.1), V(-0.3, 0.02, z * 0.3)); bar(V(-0.5, 0.34, z * 0.1), V(-0.78, 0.02, z * 0.3)); }
@@ -4573,6 +4640,7 @@ brakeBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopProp
 for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) brakeBtn.addEventListener(ev, () => (input.braking = false));
 $('sprint').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); sprintPress(); });
 $('signal').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); initAudio(); signalExchange(); });
+$('squad').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); const q = e.target.closest('.sq'); if (q) pickRider(+q.dataset.i); });
 addEventListener('pointerup', sprintRelease); addEventListener('pointercancel', sprintRelease);
 // iOS Safari ignores user-scalable=no, so two quick taps on SPRINT could zoom the page, and then
 // touch-action:none blocked the pinch back out. The zoom fires on the second tap's touchend, so swallow
@@ -4594,6 +4662,7 @@ addEventListener('keydown', (e) => {
   if (['Space', 'ArrowUp', 'KeyW'].includes(e.code)) { e.preventDefault(); sprintPress(); }
   if (['ArrowDown', 'KeyS', 'ShiftLeft', 'ShiftRight'].includes(e.code)) { e.preventDefault(); initAudio(); input.braking = true; }
   if (e.code === 'KeyE' && !e.metaKey && !e.ctrlKey) signalExchange();
+  if (/^Digit[1-4]$/.test(e.code) && !e.metaKey && !e.ctrlKey && !e.altKey) pickRider(+e.code[5] - 1);   // who takes the bike next
 });
 addEventListener('keyup', (e) => {
   if (['ArrowLeft', 'KeyA'].includes(e.code)) input.keyL = false;
@@ -4874,6 +4943,26 @@ function flash(title, sub = '', sec = 3.5, hold = false) { const m = $('msg'); m
 const fmt = (t) => { const m = Math.floor(t / 60), s = t - m * 60; return `${m}:${s.toFixed(1).padStart(4, '0')}`; };
 const fmtClock = (t) => (t < 600 ? fmt(t) : `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`);   // long races drop the tenths
 function positionOf(r) { return order.indexOf(r) + 1; }
+// The pit board: the four riders, each with their energy bar. It comes up with the coach's yes, with the
+// coach's pick (the freshest) in yellow, and stays for pickSec seconds: tap another rider to send them
+// instead, or leave it alone. Then it folds down to one line, who is up next and their energy, with the distance to the pit, until the handoff.
+const barPct = (e) => Math.round((e / CFG.wPrime) * 100);
+let squadKey = '';
+function drawSquad(p) {
+  const el = $('squad'), open = picking(p), left = Math.ceil(p.pickUntil - game.t);
+  const show = game.state === 'race' && game.control && !cine && !game.sprintIn && !p.finished && p.active && p.armed;
+  el.classList.toggle('hidden', !show);
+  if (!show) return;
+  const pit = `PIT ${Math.max(0, exDist(p)).toFixed(0)} m`, key = [p.cur, p.nextUp, open, left, pit, p.legs.map(barPct)].join('|');
+  if (key === squadKey) return;
+  squadKey = key;
+  // Settled: the board folds down to one line, who is up next and the energy they have, with the distance
+  // to the pit counting down beside it all the way in.
+  if (!open) { const e = barPct(p.legs[p.nextUp]); el.innerHTML = `<div class="one${e < 50 ? ' low' : ''}"><span>RIDER ${p.nextUp + 1} IS UP NEXT! <i><u style="width:${e}%"></u></i><small>${e}%</small></span><b>${pit}</b></div>`; return; }
+  const head = `COACH'S PICK: RIDER ${p.nextUp + 1} <span>TAP TO CHANGE · ${left}<b>${pit}</b></span>`;
+  el.innerHTML = `<div class="h">${head}</div><div class="row">` + p.legs.map((e, i) =>
+    `<div class="sq${i === p.cur ? ' on' : i === p.nextUp ? ' next' : ''}${barPct(e) < 50 ? ' low' : ''}" data-i="${i}"><b>${i + 1}</b><i><u style="width:${barPct(e)}%"></u></i><small>${i === p.cur ? 'BIKE' : barPct(e) + '%'}</small></div>`).join('') + '</div>';
+}
 const miniCtx = $('mini').getContext('2d'), laneCtx = laneEl.getContext('2d');
 let lastDraftIn = false, windRot = 0;
 function updateHUD(dt) {
@@ -4882,12 +4971,13 @@ function updateHUD(dt) {
   const p = player, pos = positionOf(p);
   $('hPos').innerHTML = `${pos}<small>/${riders.length}</small>`;
   const lap = clamp(raceLaps(p.d) + 1, 1, game.totalLaps), short = game.reqEx - p.exCount;
-  $('hLap').innerHTML = game.state === 'pace' ? 'PACE' : p.armed ? `<small>PIT</small> ${Math.max(0, exDist(p)).toFixed(0)}<small>m</small>` : game.open ? `${Math.max(1, lap - game.lapBase)}` : `${lap}<small>/${game.totalLaps}</small>`;
+  $('hLap').innerHTML = game.state === 'pace' ? 'PACE' : game.open ? `${Math.max(1, lap - game.lapBase)}` : `${lap}<small>/${game.totalLaps}</small>`;
   // The exchange count lives in the pause menu. It only comes up here as a warning, when the laps left are running out for the ones you still owe.
   const ec = $('exCount'), ecTxt = `${short} EXCHANGE${short === 1 ? '' : 'S'} STILL TO MAKE`;
   if (ec.textContent !== ecTxt) ec.textContent = ecTxt;
   ec.classList.toggle('hidden', !exUrgent(p, lap));
   $('signal').classList.toggle('hidden', !(canSignal(p) && atPit(p)) || !!cine);
+  drawSquad(p);
   // Wind relative to the rider: arrow points where the wind blows TO (up = your direction of travel)
   const along = wind.x * p.f.hx + wind.z * p.f.hz, lat = wind.x * p.f.rx + wind.z * p.f.rz;
   // Turn the short way to the new angle. atan2 wraps at ±180°, which is dead ahead in a headwind, and the
@@ -4958,7 +5048,8 @@ function drawPauseMenu() {
   $('pRestart').firstChild.textContent = game.open ? 'Start the warm up again ' : 'Restart from the pace lap ';
   $('pStats').innerHTML = tile('RACE TIME', game.greenT ? fmtClock((p.finished ? p.finishT : game.t) - game.greenT) : '0:00.0') + tile('POSITION', positionOf(p), `of ${riders.length}`)
     + tile('LAP', onPace ? 'PACE' : lap, onPace || game.open ? '' : `of ${game.totalLaps}`) + tile('LAPS TO GO', game.open ? 'OPEN' : toGo || 'LAST', game.open ? 'ride as long as you like' : toGo ? '' : 'lap')
-    + tile('EXCHANGES', p.exCount, game.open ? '' : `of ${game.reqEx} required`, exUrgent(p, rawLap) ? 'warn' : '') + tile('ON THE BIKE', `Rider ${(p.exCount % 4) + 1}`, 'of 4');
+    + tile('EXCHANGES', p.exCount, game.open ? '' : `of ${game.reqEx} required`, exUrgent(p, rawLap) ? 'warn' : '') + tile('ON THE BIKE', `Rider ${p.cur + 1}`, `${barPct(p.energy)}% energy`)
+    + `<div style="grid-column:1/-1"><div class="l">IN THE PIT · ENERGY BACK SO FAR</div><div class="v" style="font-size:15px">${resters(p).map((i) => `Rider ${i + 1} <small>${barPct(p.legs[i])}%${i === p.nextUp ? (p.pick === null ? ' · coach\'s pick' : ' · your pick') : ''}</small>`).join(' &nbsp; ')}</div></div>`;
   const lead = order[0];
   const row = (r, i) => {
     const gap = lead.d - r.d, laps = Math.floor(gap / S);
@@ -5170,6 +5261,7 @@ function startRace() {
   // Open track: the warm up before the race. The lap count never runs out, so nothing that waits for the closing laps or the finish ever happens.
   game.open = len === 0; game.lapBase = 0;
   game.totalLaps = game.open ? Infinity : game.women ? 100 : 200; game.reqEx = game.open ? 0 : game.totalLaps / 20;   // one exchange per 20 laps
+  game.noEx = game.open || game.sprintLaps ? 0 : game.women ? CFG.noExWomen : CFG.noExMen;   // no exchanges in the opening laps of a full race
   Object.assign(CFG, game.women ? WOMEN_PHYS : MEN_PHYS); CP = CFG.vo2maxW * CFG.cpFrac;
   endSprintIn();
   game.windKind = $('windSel').querySelector('.sel').dataset.v;
@@ -5368,7 +5460,7 @@ function snapLine() {
   const riderSnap = (r) => {
     const o = {};
     for (const [k, v] of Object.entries(r)) if (v === null || typeof v !== 'object') o[k] = v;
-    return { ...o, team: r.team, jerseyTeam: r.jerseyTeam, roster: r.roster, ai: { ...r.ai }, set: { ...r.set }, lapCross: [...r.lapCross] };
+    return { ...o, team: r.team, jerseyTeam: r.jerseyTeam, roster: r.roster, legs: [...r.legs], ai: { ...r.ai }, set: { ...r.set }, lapCross: [...r.lapCross] };
   };
   return { t: game.t, greenT: game.greenT, leadLap: game.leadLap, windKind: game.windKind, wind: { ...wind, ph: [...wind.ph] }, pace: { ...pace }, riders: riders.map(riderSnap) };
 }
@@ -5380,7 +5472,7 @@ function restartAtLine() {
   game.windKind = s.windKind; Object.assign(wind, s.wind, { ph: [...s.wind.ph] });
   for (const o of s.riders) {
     const r = new Rider(o.team, o.grid, o.isPlayer);
-    Object.assign(r, o, { ai: { ...o.ai }, set: { ...o.set }, lapCross: [...o.lapCross] });
+    Object.assign(r, o, { legs: [...o.legs], ai: { ...o.ai }, set: { ...o.set }, lapCross: [...o.lapCross] });
     r.model = buildRider(r.jerseyTeam, r.num, riderOn(r)); scene.add(r.model.root);
     r.wake = buildWake();
     riders.push(r);
@@ -5461,7 +5553,7 @@ function onPlayerExchange(r, done) {
       <div><div class="l">LINE</div><div class="v">${Math.abs(h.lat).toFixed(1)} <small>m ${h.lat < 0 ? 'left' : 'off'}</small></div>${qLine}</div>
       <div><div class="l">LAUNCH</div><div class="v">${((h.vh + h.push) * MPS_TO_MPH).toFixed(1)} <small>mph</small></div>${qLaunch}</div>
     </div>
-    <div class="note">${why} Rider ${(r.exCount % 4) + 1} of 4 is on the bike with a full energy bar. ${game.open ? `Lap ${lapNow - game.lapBase}` : `Lap ${lapNow} of ${game.totalLaps}`}${short > 0 ? ` · ${short} more exchange${short > 1 ? 's' : ''} required` : ''}.</div>
+    <div class="note">${why} Rider ${r.cur + 1} of 4 is on the bike with ${barPct(r.energy) >= 99 ? 'a full energy bar' : `${barPct(r.energy)}% of their energy bar: they went back out before they had it all back`}. ${game.open ? `Lap ${lapNow - game.lapBase}` : `Lap ${lapNow} of ${game.totalLaps}`}${short > 0 ? ` · ${short} more exchange${short > 1 ? 's' : ''} required` : ''}.</div>
     <button class="big" id="rideOn">RIDE ON ▶</button><div class="note deskOnly" style="text-align:center;margin-top:6px">Press any key to ride on</div>`;
   if (!game.sprintIn) $('exCard').classList.remove('hidden');
   if (!game.sprintIn) for (const id of ['rideOn', 'exX']) $(id).addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); rideOn(); });
@@ -5503,7 +5595,8 @@ function rideOn() {
     return;
   }
   const hg = player.handoff && player.handoff.grade, hp = player.handoff ? (player.handoff.push * MPS_TO_MPH).toFixed(0) : 0;
-  flash(hg === 'perfect' ? 'PERFECT EXCHANGE' : `RIDER ${(player.exCount % 4) + 1} ON THE BIKE`, hg === 'perfect' ? `Flying start: +${hp} mph out of the pit · full energy bar and sprint` : hg === 'great' ? `Quick start: +${hp} mph out of the pit · full energy bar and sprint` : 'Fresh legs: full energy bar and sprint', 3); sfx.whoosh(); buzz(20);
+  const on = Math.round((player.set.e0 ?? 1) * 100), legs = on >= 99 ? 'full energy bar and sprint' : `rider ${player.cur + 1} came on with ${on}% of their energy bar`;
+  flash(hg === 'perfect' ? 'PERFECT EXCHANGE' : `RIDER ${player.cur + 1} ON THE BIKE`, hg === 'perfect' ? `Flying start: +${hp} mph out of the pit · ${legs}` : hg === 'great' ? `Quick start: +${hp} mph out of the pit · ${legs}` : on >= 99 ? 'Fresh legs: full energy bar and sprint' : `Not rested yet: ${legs}`, 3); sfx.whoosh(); buzz(20);
 }
 
 // Across the line. The first rider to finish the last lap takes the checkered flag, and after that
@@ -5774,6 +5867,7 @@ function simStep(dt) {
   stepRunners(dt);
   resolveCollisions();
   for (const r of act) updateEnergy(r, dt);
+  for (const r of riders) restInPit(r, dt);
   updateWrecks(dt);
   aiCrashCheck(dt); slipCheck(dt); updateYellow();
   for (const r of act) {
@@ -6075,7 +6169,7 @@ loop();
 requestAnimationFrame(() => requestAnimationFrame(() => window.__bootReady()));
 
 // Test hook (used by the headless check script; harmless in play)
-window.__l5 = { THREE, scene, paceCar, setPaceCar, PACE_CARS, setYear, yearField, fieldYears, rollGrid, buildMenu, L500, get TEAMS() { return TEAMS; }, tp, get mascot() { return mascot; }, buildRider, buildPerson, simStep, STEP, aiCrash, pitCrew, runnerGap, pull, get podium() { return podium; }, skipFinish, rideOn, music, TRACKS, ahead, finishRider, signalExchange, atPit, pitRel, Q, renderer, get pixelRatio() { return pixelRatio; }, cam, camera, exDist, EX, game, input, get order() { return order; }, get riders() { return riders; }, get player() { return player; }, wind, CFG, startRace, skipSprintIn, skipToLap, lapPos, WAIT_U, gradeHandoff, LAUNCH, raceLaps, pitLapPos, S, LINE,
+window.__l5 = { THREE, scene, paceCar, setPaceCar, PACE_CARS, setYear, yearField, fieldYears, rollGrid, buildMenu, L500, get TEAMS() { return TEAMS; }, tp, get mascot() { return mascot; }, buildRider, buildPerson, simStep, STEP, aiCrash, pitCrew, runnerGap, pull, get podium() { return podium; }, skipFinish, rideOn, music, TRACKS, ahead, finishRider, signalExchange, pickRider, atPit, pitRel, Q, renderer, get pixelRatio() { return pixelRatio; }, cam, camera, exDist, EX, game, input, get order() { return order; }, get riders() { return riders; }, get player() { return player; }, wind, CFG, startRace, skipSprintIn, skipToLap, lapPos, WAIT_U, gradeHandoff, LAUNCH, raceLaps, pitLapPos, S, LINE,
   get player() { return player; }, game, CFG, input,
   get cine() { return cine; }, get wreckZone() { return wreckZone; }, bump, startWreck, slipChance, slipCheck,
   run(sec, fps = 60) { for (let i = 0; i < sec * fps; i++) stepFrame(1 / fps); },   // step frames by hand (headless checks)
