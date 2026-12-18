@@ -7,7 +7,7 @@ A browser bike-race sim of the men's and women's Little 500 at Bill Armstrong St
 ## Men's and women's races
 
 - **Race** on the menu has two big buttons side by side, **Women's 100** and **Men's 200**, and three small ones under them: **Last 5**, **Last 10** and **Open track**.
-- **Open track** is the warm up before the race: no call to the bikes, no pace lap, no finish. The field is already riding and racing each other (drafting, pulling through, attacking, riding sets and exchanging). Your coach says "run exchanges", your team hands off in the same cutscene as the Last 5 intro, and you're on the bike. The HUD has a lap counter and an exchange counter in place of the race totals, the coach says yes every time you signal, and the **☰** button by pause goes back to the menu. In code it is `game.open`: `game.totalLaps` is `Infinity`, so nothing that waits for the closing laps or the finish ever fires.
+- **Open track** is the warm up before the race: no call to the bikes, no pace lap, no finish. The field is already riding and racing each other (drafting, pulling through, attacking, riding sets and exchanging). Your coach says "run exchanges", your team hands off in the same cutscene as the Last 5 intro, and you're on the bike. The HUD has a lap counter in place of the race totals, the coach says yes every time you signal, and **Change team or race** in the pause menu goes back to the setup screen (the exchange count is in the pause menu too). In code it is `game.open`: `game.totalLaps` is `Infinity`, so nothing that waits for the closing laps or the finish ever fires.
 - A full race names its field: 100 laps is always the women's race and 200 is always the men's.
 - A **Men's / Women's** toggle sits at the top of the menu, under the year. Picking **Men's 200** or **Women's 100** moves it, and moving it switches a full race to match. **Last 5**, **Last 10** and **Open track** ride whichever field the toggle is on. It starts on the men's.
 - The team list, qualifying times, pit picks and the flags on the main stand all switch with the field.
@@ -30,19 +30,31 @@ A browser bike-race sim of the men's and women's Little 500 at Bill Armstrong St
 
 | | Phone | Desktop |
 |---|---|---|
-| Steer | Hold or tap the **left / right side** of the screen, **slide** your finger left and right, or turn on **TILT** (allow motion access when the phone asks) and tip the phone | ← → or A / D |
+| Steer | Hold or tap the **left / right side** of the screen, **slide** your finger left and right, or turn on **TILT STEER** in the pause menu (allow motion access when the phone asks) and tip the phone | ← → or A / D |
 | Sprint on / off | Tap **SPRINT** (it's a toggle) | Space |
 | Brake (coaster-brake skid) | Hold **BRAKE**, the button above SPRINT. It works any time and pulses as you come into your pit | Hold ↓ or S |
 | Signal for an exchange | Tap **SIGNAL**. It shows above BRAKE as you ride past your pit | E |
-| Pause / mute all sound | The ❚❚ and ♪ buttons, top right | P (or Esc) / M |
+| Pause and open the race menu | The ❚❚ button, top right. It is the only button on the HUD that isn't for riding | P (or Esc) |
+| Mute all sound | **SOUND** in the pause menu | M |
 | Fullscreen / restart | | F / R |
-| Restart at the line (back to the green flag, same field and wind) | **⟲ LINE**, top right, or **Restart at the line** on the results screen | L |
+| Restart at the line (back to the green flag, same field and wind) | **Restart at the line** in the pause menu or on the results screen | L |
 | Start, skip the pace lap | **TO THE LINE**, **SKIP TO TURN 4** | Enter |
+
+### The pause menu
+
+The HUD shows only what you act on while riding. Top left is the track map with the gap board under it. Top right is the wind (an arrow and mph), your position and the lap. The rest is the draft meter, the flag, your speed, the lane bar, the energy tank and the buttons. Everything else is in the pause menu (❚❚, P or Esc), and the race holds while it is open:
+
+- **The race:** the race time, your position, your lap, laps to go, exchanges made out of those required, which of your four riders is on the bike, and the running order.
+- **Start over:** restart at the line (once the green flag has flown), restart from the pace lap, or go back to the setup screen to change team or race.
+- **Sound and setup:** sound, music, next track, tilt steer on a phone and fullscreen on a computer.
+- **Controls:** the keys on a computer, the touches on a phone.
+
+Tap **RESUME**, tap outside the menu, or press P to ride on. The exchange count is not on the HUD: a warning comes up under the track map only when you are running out of laps for the exchanges you still owe.
 
 The bar at the bottom shows the **draft zone**: where the pocket behind the wheel ahead sits, so you can steer into it.
 Get into a rider's draft and you're pulled onto their wheel and held there: the bike matches their speed instead of riding past. Steering breaks the pull. Hit **SPRINT** and you swing out and go around.
 Bots hold wheels the same way: they sit about half a metre off the wheel ahead and a full metre off yours, and they leave a clear lane beside you. Swing off **either way** with bots lined up on your wheel and the line comes through on the other side. The bot on your wheel moves first and takes the front, with a jump if it has the legs. Each bot behind takes the wheel in front of it, so the whole line goes by and you have to slot in.
-Music is six synthesized tracks generated live in the browser (nothing licensed or downloaded): rave, house, trance, drum and bass, synthwave and a flat-out one for the last two laps. Each runs through an intro, a main section, a breakdown and a drop, then the next comes in. Every exchange starts a new track. The ♫ button mutes the music and ⏭ skips to the next track.
+Music is six synthesized tracks generated live in the browser (nothing licensed or downloaded): rave, house, trance, drum and bass, synthwave and a flat-out one for the last two laps. Each runs through an intro, a main section, a breakdown and a drop, then the next comes in. Every exchange starts a new track. **MUSIC** in the pause menu turns the music off and **NEXT TRACK** skips to the next one. The menu shows the name of the track.
 
 You pedal automatically at tempo (335 W), and you steer. A sprint pushes 860 W, and about 900 W on the burn. Your **energy bar** drains slowly in the wind, grows back slowly in a draft and drops fast in a sprint. Run it dry and you're **gassed**: no sprint and 15% less power until you recover (see Energy below).
 
@@ -66,7 +78,7 @@ You pedal automatically at tempo (335 W), and you steer. A sprint pushes 860 W, 
 - **Calling the exchange:** you choose when to come in. As you ride past your pit (from 80 m before it to just beyond it) you signal, and your coach answers. If at least half your energy bar is gone, or you're 6 laps into your set, it's "Bring it in!" and you exchange the next time around. If not, it's "Ride harder!" and you stay out; ask again next lap. The thresholds are `coachEnergy` and `coachLaps` in `CFG`. The AI teams exchange every few laps all race long; the set length is picked on the menu.
 - **Exchange:** with the coach's yes your hand goes up for 3 s, then you **burn**, a sprint off the front to open a gap. Swing to the outside and lock the coaster brake to skid down to about 10 mph as you reach your pit. The bike never stops: it's the baton, and it leaves the pit at whatever speed you hand it off. Your next rider waits on the inside of the pit lane, crouched and looking back up the track. About a second before you get there they start running, timed to come up level with your saddle at your speed. You swing a leg over and step off on the wall side, and they take the bars at a run and jump on. How it goes depends on your speed and your line as you reach them:
   - **Clean:** on their right, between them and the wall, at 8 to 12 mph (`handLo` to `handHi`). They match you, take the bike at a run, and it carries its speed out of the pit. Let go of the brake under 10 mph and you soft-pedal back up to it, so braking early is safe but slow.
-  - **Blew through:** faster than they can run. You go by them, the bike skids down to a crawl, and they chase it down the track. The longer the chase, the longer they take to get on and pedalling.
+  - **Blew through:** faster than they can run. You go by them, the bike skids down to a crawl, and they chase it down the track. The longer the chase, the longer they take to get on and pedalling. Nothing slows you down for you: your legs ease off in the last 55 m, but a sprint stays on if you leave it on, and only the BRAKE gets you down to 10 mph. Come through the pit lane over 18 mph (`pitCrashV`) and one time in four (`pitCrashP`) the bike goes down. The exchange is still made, but your next rider has to pick the bike up off the cinders.
   - **Too slow:** under 8 mph there's no running exchange. They jog up, the shot cuts, and the bike leaves the pit at the crawl you brought it in at.
   - **Off the line:** on their left, or out of the pit lane at under 16 mph. They have to come across to the bike, and the shot cuts to them riding away.
   - Ride into the back of them and you crash: the exchange still counts, and the fresh rider carries on once they're back on the bike. Go past your pit flat out on the racing line and it's a miss: go around. Miss twice and the exchange is called off with a 2 s penalty.
@@ -78,7 +90,7 @@ You pedal automatically at tempo (335 W), and you steer. A sprint pushes 860 W, 
 - **Crashes and the yellow flag:** rivals go down without you too, most often in Turn 3, in a tight pack, on tired legs, sprinting wheel to wheel, and more as the race goes on. Whoever is right on their wheel goes down with them, and riding into a bike or a body on the cinders puts you down. Any crash on the track brings out the yellow: no passing and no attacks (SPRINT is off), the leader rolls round at no more than 12 mph and everyone follows, closing up behind. Once the track is clear there's one or two more laps under yellow, then the green. A yellow is a cheap time to exchange: your coach says yes after two laps of your set, and some rival teams bring their rider in too. A rider coming in still holds their place in the line, with no sprinting and no passing, until they swing out for the pit about 110 m from it. That goes for you and for rivals. A race can finish under yellow.
 - **Loose cinders:** the track is flat, with no banking, and the cinders loosen as the race goes on, so the speed you can carry through a turn drops lap by lap. Turns 3 and 4 are the worst. Sprint into them too fast and your rear wheel slides and you wobble. Keep sprinting through a turn near that limit and the wheels can wash out and put you down on your own. The chance is nothing at the green flag and grows as the cinders loosen, up to 3% for a sprint through the whole of Turns 3-4 on the last lap (less in Turns 1-2). Rivals who sprint through the turns go down the same way, twice as often as you.
 - **The finish:** rival teams make their last exchange with 8 to 14 laps to go. Attacks get more frequent with 10 to go. On the last lap every rival still on the lead lap jumps for the line, somewhere between 160 and 330 m out.
-- **Gap board:** under the exchange count, like the broadcast's ticker: the top four and you, with the gap to the leader in seconds or laps down. It turns yellow under a caution.
+- **Gap board:** under the track map, like the broadcast's ticker: the top four and you, with the gap to the leader in seconds or laps down. It turns yellow under a caution. The pause menu has the whole running order, with every team's exchange count.
 - **Bikes:** the spec bike, identical for every team. It's a single speed with a coaster brake and 46x18 gearing, 700c wheels with 32 mm tires and flat rubber pedals (no toe clips). The drop bars are taped and plugged, with no brake levers.
 - **Bots fight back:** sprint past a bot and it answers. It jumps on your wheel and sprints until its tank is empty, then it's gassed. Pick your moment.
 - **Bumps and wrecks:** every touch with another rider makes you wobble. A light rub is fine, and the wobble settles in a couple of seconds (a red glow at the screen edge shows how close you are). A hard swerve into someone, leaning on them, a second hit while you're still wobbling, or plowing into a wheel puts you down. Your front wheel is the weak spot: riding into the wheel ahead, or coming together with a rider you overlap from behind, wobbles you 1.75 times as much as the same knock on your back wheel, and it takes less closing speed to go straight down. A rival whose front wheel gets hit (by you or by another rival) can go down too. You take the rider you hit with you, and riders right behind pile in. The race drops into slow motion for a crash replay: a low trackside shot, an orbit of the pile-up, then a crane shot as the field rides away. Then it's "Your team wrecked, get on the bike and chase!" and you're back on your bike where it stopped. Tap to skip the replay. You get a couple of seconds of grace before bumps count again, and the crashed AI riders remount and chase too.
@@ -125,7 +137,7 @@ The women's fields are `L500.F` and the men's are `L500.M`. The men's / women's 
 - Each rider leaves a wake on the track that trails along the apparent wind. The wake you're drafting turns green when it's working and yellow at the edge.
 - Air streaks drift with the wind. Behind a wheel the air moves with the rider, so the streaks around you go short and quiet.
 - Flags on the stands, the flag stand and the corner flags stream downwind. Gusts lift cinder dust, the trees sway, and the goal nets move.
-- In the HUD, a wind arrow shows the wind relative to you (head, tail or cross), plus gust warnings and a draft meter.
+- In the HUD, a wind arrow shows the wind relative to you (up is on your back, down is on your nose) with its speed in mph, plus gust warnings and a draft meter.
 - The wind noise in your ears drops when you're in a draft.
 
 ## Look, and how it holds up on a phone

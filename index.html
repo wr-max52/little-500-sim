@@ -21,18 +21,27 @@
 
   /* ---------- HUD ---------- */
   #hud { position:fixed; inset:0; pointer-events:none; padding: var(--st) var(--sr) var(--sb) var(--sl); z-index:2; }
-  #top { display:flex; gap:6px; padding:8px 8px 0; align-items:stretch; }
+  #top { display:flex; justify-content:flex-end; gap:6px; padding:8px 8px 0; align-items:stretch; }   /* wind, position and lap sit top right; the map has the top left */
   .box { background:var(--hud); border-radius:9px; padding:5px 10px 6px; border:1px solid var(--line); -webkit-backdrop-filter:blur(10px) saturate(1.2); backdrop-filter:blur(10px) saturate(1.2); box-shadow:0 2px 10px rgba(0,0,0,.25); }
   .box .l { font-size:9.5px; letter-spacing:.14em; opacity:.65; font-weight:700; }
   .box .v { font-size:20px; font-weight:800; font-variant-numeric:tabular-nums; line-height:1.05; }
   .box .v small { font-size:12px; opacity:.65; font-weight:600; }
-  #top .box:first-child { border-left:3px solid #c21b1b; }
-  #windBox { margin-left:auto; display:flex; align-items:center; gap:8px; }
+  #posBox { border-left:3px solid #c21b1b; }
+  #windBox { display:flex; align-items:center; gap:8px; }
   #windArrow { width:34px; height:34px; transition:transform .15s linear; }
   #windTxt .v { font-size:15px; }
-  #windTxt .l { white-space:nowrap; }
   #gust { color:var(--warn); font-weight:800; font-size:11px; letter-spacing:.1em; }
-  #mini { position:absolute; left:calc(var(--sl) + 8px); top:calc(var(--st) + 62px); width:112px; height:72px; background:var(--hud); border-radius:9px; border:1px solid var(--line); }
+  /* Top left: the track map, with the gap board under it and the exchange warning under that when it's up. */
+  #leftCol { position:absolute; left:calc(var(--sl) + 8px); top:calc(var(--st) + 8px); display:flex; flex-direction:column; align-items:flex-start; gap:6px; pointer-events:none; }
+  #mini { display:block; width:112px; height:72px; background:var(--hud); border-radius:9px; border:1px solid var(--line); }
+  #gaps { box-sizing:border-box; min-width:112px; background:var(--hud); border:1px solid var(--line); border-radius:9px; padding:4px 8px 5px; font-size:10px; font-weight:800; line-height:1.5; }
+  #gaps .h { font-size:8px; letter-spacing:.12em; opacity:.6; margin-bottom:1px; }
+  #gaps .h.y { color:#ffd000; opacity:1; }
+  #gaps .g { display:flex; align-items:center; gap:5px; white-space:nowrap; }
+  #gaps .g i { width:7px; height:7px; border-radius:2px; flex:none; }
+  #gaps .g span { margin-left:auto; padding-left:8px; opacity:.75; font-variant-numeric:tabular-nums; }
+  #gaps .g.me { color:#ffe066; }
+  #gaps .sep { height:1px; background:var(--line); margin:2px 0; }
   #draftWrap { position:absolute; left:128px; right:128px; top:calc(var(--st) + 66px); text-align:center; max-width:340px; margin:0 auto; }
   /* Draft meter: a thin bar at the top that grows from the middle outwards. Full and green means you're tucked right in. */
   #draftBar { position:relative; height:8px; border-radius:4px; background:rgba(0,0,0,.5); overflow:hidden; border:1px solid rgba(255,255,255,.2); transition:border-color .2s, box-shadow .2s; }
@@ -62,18 +71,15 @@
   #msg { position:absolute; left:50%; top:31%; transform:translate(-50%,-50%); text-align:center; font-weight:900; font-style:italic; font-size:clamp(22px,6.4vw,54px); text-shadow:0 2px 14px rgba(0,0,0,.75), 0 0 2px rgba(0,0,0,.6); letter-spacing:.02em; opacity:0; transition:opacity .25s; width:92vw; }
   #msg small { display:block; font-style:normal; font-size:clamp(12px,3.4vw,18px); font-weight:700; opacity:.92; margin-top:4px; letter-spacing:.01em; }
   #msg.show { opacity:1; }
-  #sys { position:absolute; right:calc(var(--sr) + 8px); top:calc(var(--st) + 62px); display:flex; gap:6px; align-items:center; pointer-events:auto; }
-  /* Flag status: a little flag on a pole in the colour the flag stand is showing. On a phone held upright it hangs under the pause button, clear of the draft bar. */
-  #flagPole { position:absolute; top:calc(100% + 7px); right:40px; width:34px; height:38px; filter:drop-shadow(0 0 1px rgba(0,0,0,.8)) drop-shadow(0 2px 4px rgba(0,0,0,.5)); pointer-events:none; }
-  .desk #flagPole { right:80px; }   /* the fullscreen button shifts pause one place left */
+  #sys { position:absolute; right:calc(var(--sr) + 8px); top:calc(var(--st) + 62px); display:flex; flex-direction:column-reverse; gap:7px; align-items:flex-end; pointer-events:auto; }   /* upright phone: the flag hangs under the button, clear of the draft bar */
+  /* Flag status: a little flag on a pole in the colour the flag stand is showing. It sits beside the pause button, the only button left up here. */
+  #flagPole { position:relative; width:34px; height:34px; filter:drop-shadow(0 0 1px rgba(0,0,0,.8)) drop-shadow(0 2px 4px rgba(0,0,0,.5)); pointer-events:none; }
   #flagPole::before { content:''; position:absolute; left:0; top:0; bottom:0; width:3px; border-radius:2px; background:linear-gradient(90deg, #f4f4f4, #9a9a9a); }
   #flag { position:absolute; left:3px; right:0; top:2px; height:62%; background:#1fbf4a; clip-path:polygon(0 8%, 25% 0, 50% 8%, 75% 16%, 100% 8%, 100% 92%, 75% 100%, 50% 92%, 25% 84%, 0 92%); animation:flagWave 1.3s ease-in-out infinite alternate; }
   #flag::after { content:''; position:absolute; inset:0; background:linear-gradient(90deg, rgba(0,0,0,.18), rgba(255,255,255,.22) 30%, rgba(0,0,0,.14) 62%, rgba(255,255,255,.12)); }
   @keyframes flagWave { to { clip-path:polygon(0 8%, 25% 16%, 50% 8%, 75% 0, 100% 8%, 100% 92%, 75% 84%, 50% 92%, 25% 100%, 0 92%); } }
   @media (prefers-reduced-motion: reduce) { #flag { animation:none; } }
-  #sys button { width:34px; height:30px; border-radius:8px; border:1px solid var(--line); background:var(--hud); color:var(--cream); font-size:12px; font-weight:800; padding:0; cursor:pointer; }
-  #sys button.off { opacity:.45; text-decoration:line-through; }
-  #sys #bLine { width:auto; padding:0 9px; white-space:nowrap; }
+  #sys button { width:42px; height:34px; border-radius:9px; border:1px solid var(--line); background:var(--hud); color:var(--cream); font-size:13px; font-weight:800; padding:0; cursor:pointer; }
   #speed { position:absolute; left:calc(var(--sl) + 10px); bottom:calc(var(--sb) + 116px); overflow:hidden; background:var(--hud); border:1px solid var(--line); border-radius:9px; padding:4px 12px; font-weight:800; font-variant-numeric:tabular-nums; font-size:15px; white-space:nowrap; }
   #speed span { opacity:.6; font-weight:600; }
 
@@ -81,9 +87,6 @@
   #laneZone { pointer-events:none; width:min(56vw, 330px); padding-top:26px; }
   #laneLbl { font-size:9.5px; letter-spacing:.14em; opacity:.8; font-weight:700; display:flex; justify-content:space-between; margin-bottom:3px; text-shadow:0 1px 3px #000; }
   #lane { width:100%; height:66px; display:block; border-radius:11px; background:var(--hud); border:1px solid var(--line); }
-  #toggles { position:absolute; right:calc(var(--sr) + 8px); top:calc(var(--st) + 150px); display:flex; flex-direction:column; gap:6px; align-items:flex-end; }
-  #toggles button { pointer-events:auto; background:var(--hud); color:var(--cream); border:1px solid var(--line); border-radius:18px; padding:7px 12px; font-weight:800; font-size:12px; cursor:pointer; }
-  #toggles button.on { background:rgba(34,120,66,.85); }
   #steerHint { position:absolute; left:0; right:0; top:46%; display:flex; justify-content:space-between; padding:0 6px; font-size:34px; font-weight:900; opacity:0; transition:opacity .4s; }
   #steerHint span { background:rgba(0,0,0,.35); border-radius:50%; width:56px; height:56px; display:flex; align-items:center; justify-content:center; transition:background .1s, transform .1s; }
   #steerHint span.on { background:rgba(255,224,102,.85); color:#1a0f00; transform:scale(1.12); }
@@ -104,11 +107,36 @@
   #sprint.gassed { filter:grayscale(.8) brightness(.7); }
   #sprint.locked { opacity:.45; }
   #skip { pointer-events:auto; position:absolute; left:50%; transform:translateX(-50%); bottom:calc(var(--sb) + 214px); white-space:nowrap; background:var(--hud); color:var(--cream); border:1px solid rgba(255,255,255,.3); border-radius:20px; padding:8px 14px; font-weight:800; font-size:13px; cursor:pointer; }
-  #keys { display:none; position:absolute; left:50%; bottom:calc(var(--sb) + 10px); transform:translateX(-50%); font-size:11.5px; opacity:.8; white-space:nowrap; text-shadow:0 1px 3px #000; }
   kbd { display:inline-block; min-width:20px; text-align:center; font:700 11px/1 ui-monospace, Menlo, monospace; padding:4px 6px; margin:0 3px 0 10px; border-radius:5px; background:rgba(12,12,14,.7); border:1px solid rgba(255,255,255,.3); border-bottom-width:2px; }
-  #pause { position:fixed; inset:0; z-index:8; display:flex; align-items:center; justify-content:center; background:rgba(0,0,0,.5); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); cursor:pointer; }
-  #pause b { display:block; font-size:clamp(32px,8vw,64px); font-weight:900; font-style:italic; letter-spacing:.04em; }
-  #pause div { text-align:center; } #pause span { opacity:.8; font-weight:600; }
+  /* ---------- Pause menu: everything that isn't the race right now. The running order, exchanges, restarts, sound and controls. ---------- */
+  #pause { position:fixed; inset:0; z-index:8; display:flex; align-items:center; justify-content:center; padding:calc(var(--st) + 10px) calc(var(--sr) + 10px) calc(var(--sb) + 10px) calc(var(--sl) + 10px); background:rgba(0,0,0,.5); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); cursor:pointer; }
+  #pausePanel { cursor:default; width:min(430px, 100%); padding:14px 16px 16px; touch-action:pan-y; overscroll-behavior:contain; }
+  .pHead { display:flex; align-items:baseline; justify-content:space-between; gap:10px; }
+  .pHead h3 { margin:0; font-size:clamp(26px,7vw,34px); line-height:1; font-weight:900; font-style:italic; letter-spacing:.03em; }
+  .pHead span { font-size:11px; font-weight:800; letter-spacing:.1em; opacity:.7; text-align:right; }
+  #pause .big { margin-top:12px; padding:13px; }
+  #pause .ghost { margin-top:8px; padding:11px; }
+  #pause .ghost small { opacity:.6; margin-left:6px; font-weight:700; }
+  #pause h2 { margin:14px 0 7px; }
+  #pause .stat { margin-top:12px; gap:6px; }
+  #pause .stat > div { padding:6px 10px; }
+  #pause .stat .v { font-size:19px; }
+  #pause .stat .v.warn { color:var(--warn); }
+  #pBoard { max-height:238px; overflow-y:auto; overscroll-behavior:contain; touch-action:pan-y; background:rgba(255,255,255,.05); border-radius:10px; padding:3px 10px; font-size:12px; font-weight:800; }
+  #pBoard .g { display:flex; align-items:center; gap:7px; white-space:nowrap; padding:4px 0; }
+  #pBoard .g + .g { border-top:1px solid rgba(255,255,255,.07); }
+  #pBoard .g b { width:17px; text-align:right; opacity:.7; font-variant-numeric:tabular-nums; }
+  #pBoard .g i { width:9px; height:9px; border-radius:2px; flex:none; }
+  #pBoard .g .n { overflow:hidden; text-overflow:ellipsis; }
+  #pBoard .g em { margin-left:auto; padding-left:8px; font-style:normal; font-size:10.5px; opacity:.6; }
+  #pBoard .g .t { min-width:64px; text-align:right; opacity:.8; font-variant-numeric:tabular-nums; }
+  #pBoard .g.me { color:#ffe066; }
+  .pSet { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+  .pSet button { padding:10px 6px; border-radius:10px; border:1px solid rgba(255,255,255,.2); background:rgba(255,255,255,.07); color:var(--cream); font-weight:800; font-size:12.5px; letter-spacing:.03em; white-space:nowrap; cursor:pointer; }
+  .pSet button.on { background:rgba(34,120,66,.85); border-color:transparent; }
+  #trackName { font-size:11.5px; font-weight:700; opacity:.75; margin-top:7px; min-height:14px; }
+  #pause .ctl { font-size:12px; line-height:1.4; gap:5px 12px; }
+  @media (min-width: 700px) { #pausePanel { width:min(800px, 100%); } .pCols { display:grid; grid-template-columns:1fr 1fr; gap:0 20px; align-items:start; } }
 
   /* ---------- Panels ---------- */
   .screen { position:fixed; inset:0; z-index:4; display:flex; align-items:center; justify-content:center; padding: calc(var(--st) + 12px) 12px calc(var(--sb) + 12px); background:linear-gradient(180deg, rgba(40,0,0,.25), rgba(0,0,0,.6)); overflow-y:auto; touch-action:pan-y; }
@@ -181,31 +209,19 @@
   #exCard .stat .v { font-size:18px; } #exCard .stat .v small { font-size:11px; opacity:.7; font-weight:700; }
   #exCard .big { margin-top:10px; padding:12px; font-size:17px; }
   #exX { position:absolute; top:8px; right:8px; width:32px; height:32px; border-radius:50%; border:1px solid var(--line); background:rgba(255,255,255,.08); color:var(--cream); font-size:14px; font-weight:800; cursor:pointer; padding:0; }
-  #exCount { position:absolute; left:calc(var(--sl) + 8px); top:calc(var(--st) + 140px); background:var(--hud); border:1px solid var(--line); border-radius:9px; padding:4px 9px; font-size:11px; font-weight:800; letter-spacing:.06em; white-space:nowrap; }
-  #exCount.short { color:var(--warn); }
+  #exCount { background:var(--hud); border:1px solid var(--warn); color:var(--warn); border-radius:9px; padding:4px 9px; font-size:11px; font-weight:800; letter-spacing:.06em; white-space:nowrap; }
   /* Gap board: like the broadcast's ticker, the leaders and you with the gap to the leader */
-  #gaps { position:absolute; left:calc(var(--sl) + 8px); top:calc(var(--st) + 168px); background:var(--hud); border:1px solid var(--line); border-radius:9px; padding:4px 8px 5px; font-size:10px; font-weight:800; line-height:1.5; min-width:104px; pointer-events:none; }
-  #gaps .h { font-size:8px; letter-spacing:.12em; opacity:.6; margin-bottom:1px; }
-  #gaps .h.y { color:#ffd000; opacity:1; }
-  #gaps .g { display:flex; align-items:center; gap:5px; white-space:nowrap; }
-  #gaps .g i { width:7px; height:7px; border-radius:2px; flex:none; }
-  #gaps .g span { margin-left:auto; padding-left:8px; opacity:.75; font-variant-numeric:tabular-nums; }
-  #gaps .g.me { color:#ffe066; }
-  #gaps .sep { height:1px; background:var(--line); margin:2px 0; }
   #quals { display:grid; grid-template-columns:auto 1fr 1fr 1fr; gap:3px 10px; font-size:12px; font-weight:700; margin-top:4px; }
   #quals .row { opacity:.55; font-size:11px; }
   #quals .me { color:#ffe066; }
   #quals b { opacity:.6; }
-  #toggles .row { display:flex; gap:6px; }
-  #trackName { font-size:11px; font-weight:800; letter-spacing:.04em; text-shadow:0 1px 4px #000; opacity:0; transition:opacity .5s; white-space:nowrap; }
-  #trackName.show { opacity:.9; }
 
   /* ---------- Phone in landscape: little height, so everything hugs the edges ---------- */
   @media (max-height: 480px) {
     #top { padding-top:5px; } .box { padding:3px 8px 4px; } .box .v { font-size:16px; } #windTxt .v { font-size:13px; } #windArrow { width:28px; height:28px; }
-    #mini { top:calc(var(--st) + 50px); width:90px; height:58px; } #exCount { top:calc(var(--st) + 112px); } #gaps { top:calc(var(--st) + 138px); } #exCard { padding:10px 12px; } #exCard .note { margin-top:5px; }
-    #sys { top:calc(var(--st) + 50px); } #flagPole, .desk #flagPole { position:relative; top:auto; right:auto; height:30px; } #toggles { top:calc(var(--st) + 86px); gap:4px; } #toggles button { padding:5px 10px; font-size:11px; } #skip { bottom:calc(var(--sb) + 50px); }
-    #draftWrap { top:calc(var(--st) + 10px); left:250px; right:170px; max-width:260px; }
+    #leftCol { top:calc(var(--st) + 5px); gap:5px; } #mini { width:90px; height:58px; } #gaps { min-width:90px; } #exCard { padding:10px 12px; } #exCard .note { margin-top:5px; }
+    #sys { top:calc(var(--st) + 50px); flex-direction:row; align-items:center; } #flagPole { height:30px; } #skip { bottom:calc(var(--sb) + 50px); }
+    #draftWrap { top:calc(var(--st) + 10px); left:112px; right:270px; max-width:260px; }
     #speed { left:50%; transform:translateX(-50%); max-width:40vw; bottom:calc(var(--sb) + 12px); font-size:13px; }
     #laneZone { width:min(36vw, 300px); padding-top:14px; } #lane { height:50px; }
     #sprint { width:92px; height:92px; font-size:14px; } #btns { gap:10px; } #nrgTank { height:112px; } #brake { width:84px; height:44px; font-size:14px; } #brake small { display:none; } #steerHint { top:40%; } #pitMap { max-width:440px; margin:0 auto; }
@@ -214,18 +230,17 @@
     .how { display:none; } .big { margin-top:10px; padding:11px; } h2 { margin:10px 0 6px; }
   }
   /* ---------- Narrow phones in portrait ---------- */
-  @media (max-width: 380px) { .box { padding:4px 7px 5px; } .box .v { font-size:17px; } #windTxt .v { font-size:13px; } #draftWrap { left:124px; right:10px; top:calc(var(--st) + 104px); } #flagPole, .desk #flagPole { position:relative; top:auto; right:auto; height:30px; } #sprint { width:100px; height:100px; } #laneZone { width:52vw; } #nrg { right:calc(100% + 9px); } }
+  @media (max-width: 380px) { .box { padding:4px 7px 5px; } .box .v { font-size:17px; } #windTxt .v { font-size:13px; } #draftWrap { left:140px; right:10px; top:calc(var(--st) + 104px); } #sys { flex-direction:row; align-items:center; } #flagPole { height:30px; } #sprint { width:100px; height:100px; } #laneZone { width:52vw; } #nrg { right:calc(100% + 9px); } }
 
   /* ---------- Computer: bigger type, lane bar centred, keyboard hints ---------- */
   @media (min-width: 900px) and (min-height: 560px) {
     #top { gap:8px; padding:14px 16px 0; } .box { padding:8px 14px 9px; border-radius:11px; } .box .l { font-size:11px; } .box .v { font-size:28px; } .box .v small { font-size:15px; }
     #windArrow { width:44px; height:44px; } #windTxt .v { font-size:20px; } #gust { font-size:12px; }
-    #mini { left:16px; top:calc(var(--st) + 92px); width:176px; height:113px; } #exCount { left:16px; top:calc(var(--st) + 213px); font-size:13px; padding:6px 12px; } #gaps { left:16px; top:calc(var(--st) + 250px); font-size:12px; min-width:150px; padding:6px 12px 7px; } #gaps .h { font-size:10px; }
-    #sys { right:16px; top:calc(var(--st) + 92px); } #sys button { width:38px; height:34px; font-size:13px; } #flagPole, .desk #flagPole { position:relative; top:auto; right:auto; width:44px; height:36px; }
-    #toggles { right:16px; top:calc(var(--st) + 138px); } #toggles button { font-size:13px; padding:8px 14px; } #skip { bottom:calc(var(--sb) + 160px); font-size:14px; padding:9px 16px; }
+    #leftCol { left:16px; top:calc(var(--st) + 14px); gap:8px; } #mini { width:176px; height:113px; } #exCount { font-size:13px; padding:6px 12px; } #gaps { font-size:12px; min-width:176px; padding:6px 12px 7px; } #gaps .h { font-size:10px; }
+    #sys { right:16px; top:calc(var(--st) + 92px); flex-direction:row; align-items:center; } #sys button { width:48px; height:38px; font-size:15px; } #flagPole { width:44px; height:36px; }
+    #skip { bottom:calc(var(--sb) + 160px); font-size:14px; padding:9px 16px; }
     #draftWrap { top:calc(var(--st) + 22px); left:0; right:0; max-width:420px; } #draftBar { height:10px; border-radius:5px; } #draftTxt { font-size:13px; }
-    #keys { display:block; }
-    @media (max-width: 1139px) { #draftWrap { top:calc(var(--st) + 98px); } }   /* not wide enough to sit between the boxes */
+    @media (max-width: 1259px) { #draftWrap { top:calc(var(--st) + 98px); } }   /* not wide enough to sit between the boxes */
     #controls { justify-content:center; padding-bottom:calc(var(--sb) + 44px); }
     #laneZone { width:440px; } #lane { height:72px; } #laneLbl { font-size:11px; }
     #btns { position:absolute; right:26px; bottom:34px; gap:14px; } #brake { width:112px; height:60px; font-size:17px; } #sprint { width:124px; height:124px; font-size:18px; } #nrg { right:calc(100% + 16px); width:22px; } #nrgTank { width:20px; height:176px; }
@@ -339,27 +354,22 @@
 <div id="hud" class="hidden">
   <div id="wobV"></div>
   <div id="top">
-    <div class="box"><div class="l">POS</div><div class="v" id="hPos">3<small>/10</small></div></div>
-    <div class="box"><div class="l">LAP</div><div class="v" id="hLap">–</div></div>
-    <div class="box"><div class="l">TIME</div><div class="v" id="hTime">0:00</div></div>
-    <div class="box" id="windBox">
+    <div class="box" id="windBox" title="Wind, as it blows on you: up is on your back">
       <svg id="windArrow" viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="2"/><path d="M20 5 L28 22 L22 20 L22 35 L18 35 L18 20 L12 22 Z" fill="#9fe3ff"/></svg>
-      <div id="windTxt"><div class="l" id="windKind">WIND</div><div class="v" id="windSpd">0</div><div id="gust"></div></div>
+      <div id="windTxt"><div class="v" id="windSpd">0</div><div id="gust"></div></div>
     </div>
+    <div class="box" id="posBox"><div class="l">POS</div><div class="v" id="hPos">3<small>/10</small></div></div>
+    <div class="box"><div class="l">LAP</div><div class="v" id="hLap">–</div></div>
   </div>
-  <canvas id="mini" width="224" height="144"></canvas>
-  <div id="exCount">EXCH 0/10</div>
-  <div id="gaps"></div>
+  <div id="leftCol"><canvas id="mini" width="224" height="144"></canvas><div id="gaps"></div><div id="exCount" class="hidden"></div></div>
   <div id="draftWrap"><div id="draftBar"><div id="draftFill"></div></div><div id="draftTxt">IN THE WIND</div></div>
-  <div id="sys"><div id="flagPole" title="Flag status"><div id="flag"></div></div><button id="bMenu" class="hidden" title="Back to the menu" aria-label="Back to the menu">☰</button><button id="bLine" class="hidden" title="Restart at the line (L)">⟲ LINE</button><button id="bPause" title="Pause (P)">❚❚</button><button id="bMute" title="Mute all sound (M)">♪</button><button id="bFull" class="deskOnly" title="Fullscreen (F)">⛶</button></div>
+  <div id="sys"><div id="flagPole" title="Flag status"><div id="flag"></div></div><button id="bPause" title="Pause and race menu (P)" aria-label="Pause and race menu">❚❚</button></div>
   <div id="msg"></div>
   <div id="speed">0.0 <span>mph</span> · 0% <span>VO₂max</span></div>
   <button id="skip">SKIP TO TURN 4 ▶</button>
-  <div id="toggles"><button id="tiltBtn" class="hidden">TILT: OFF</button><div class="row"><button id="nextBtn" title="Next track">⏭</button><button id="musicBtn">♫ ON</button></div><div id="trackName"></div></div>
   <div id="steerHint"><span id="hintL">◀</span><span id="hintR">▶</span></div>
   <div id="controls">
     <div id="laneZone"><div id="laneLbl"><span>◀ INSIDE</span><span>OUTSIDE ▶</span></div><canvas id="lane" width="640" height="132"></canvas></div>
-    <div id="keys" class="deskOnly"><kbd>←</kbd><kbd>→</kbd> steer <kbd>Space</kbd> sprint <kbd>↓</kbd> brake <kbd>E</kbd> signal at your pit <kbd>P</kbd> pause <kbd>M</kbd> mute <kbd>F</kbd> fullscreen <kbd>R</kbd> restart <kbd>L</kbd> back to the line</div>
     <div id="btns"><div id="signal" class="hidden">SIGNAL<small>your pit</small></div><div id="brake">BRAKE<small>hold</small></div>
     <div id="nrg" title="Energy"><div id="nrgTrend"></div><div id="nrgTank"><div id="nrgFill"></div></div><svg id="nrgIco" viewBox="0 0 14 16"><path d="M8.5 0 1 9h4.5L4 16l9-10H8z"/></svg></div>
     <div id="sprint"><span id="sprintLbl">SPRINT</span><small id="stamTxt">30s</small></div></div>
@@ -367,7 +377,36 @@
 </div>
 
 <div id="vig"></div>
-<div id="pause" class="hidden"><div><b>PAUSED</b><span class="deskOnly">Press P or click to resume</span><span class="touchOnly">Tap to resume</span></div></div>
+<div id="pause" class="hidden" role="dialog" aria-modal="true" aria-labelledby="pTitle">
+  <div class="panel" id="pausePanel">
+    <div class="pHead"><h3 id="pTitle">PAUSED</h3><span id="pRace"></span></div>
+    <button class="big" id="pResume">RESUME ▶ <small class="deskOnly">P</small></button>
+    <div class="pCols">
+      <div>
+        <div class="stat" id="pStats"></div>
+        <h2 id="pBoardH">RUNNING ORDER</h2>
+        <div id="pBoard"></div>
+      </div>
+      <div>
+        <h2>START OVER</h2>
+        <button class="ghost hidden" id="bLine" style="margin-top:0">⟲ Restart at the line <small class="deskOnly">L</small></button>
+        <button class="ghost" id="pRestart">Restart from the pace lap <small class="deskOnly">R</small></button>
+        <button class="ghost" id="pMenu">Change team or race</button>
+        <h2>SOUND AND SETUP</h2>
+        <div class="pSet"><button id="bMute" class="on">SOUND: ON</button><button id="musicBtn">MUSIC: ON</button><button id="nextBtn">⏭ NEXT TRACK</button><button id="tiltBtn" class="hidden">TILT STEER: OFF</button><button id="bFull" class="deskOnly">⛶ FULLSCREEN</button></div>
+        <div id="trackName"></div>
+        <h2>CONTROLS</h2>
+        <dl class="ctl">
+          <dt>Steer</dt><dd><span class="deskOnly"><kbd>←</kbd><kbd>→</kbd> or <kbd>A</kbd><kbd>D</kbd></span><span class="touchOnly">Hold, tap or slide on the left or right side of the screen, or turn on tilt</span></dd>
+          <dt>Sprint</dt><dd><span class="deskOnly"><kbd>Space</kbd> turns it on and off</span><span class="touchOnly">Tap <b>SPRINT</b> to turn it on and off</span></dd>
+          <dt>Brake</dt><dd><span class="deskOnly">Hold <kbd>↓</kbd> or <kbd>S</kbd></span><span class="touchOnly">Hold <b>BRAKE</b></span></dd>
+          <dt>Exchange</dt><dd><span class="deskOnly"><kbd>E</kbd> as you pass your pit</span><span class="touchOnly">Tap <b>SIGNAL</b> as you pass your pit</span></dd>
+          <dt class="deskOnly">Game</dt><dd class="deskOnly"><kbd>P</kbd> or <kbd>Esc</kbd> this menu · <kbd>M</kbd> mute · <kbd>F</kbd> fullscreen</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+</div>
 <div id="exCard" class="hidden"></div>
 <div id="cineBars"></div>
 <div id="hitFlash"></div>
@@ -436,7 +475,7 @@
       </ol>
       <ul>
         <li>The bike never stops. It's the baton, and it leaves the pit at the speed you hand it off.</li>
-        <li><b>Too fast:</b> you blow through the pit, and the bike has to skid to a crawl while your runner chases it down.</li>
+        <li><b>Too fast:</b> you blow through the pit, and the bike has to skid to a crawl while your runner chases it down. Nothing slows you but the BRAKE: come in flat out and you may crash.</li>
         <li><b>Too slow:</b> no running exchange. They jog up and the bike leaves at a crawl.</li>
         <li><b>Off their line:</b> they have to come across to you.</li>
         <li><b>Into the back of them:</b> you crash. The exchange still counts and you ride on once you're back up.</li>
@@ -519,7 +558,9 @@ const CFG = {
   // takes it at a run. handLo..handHi (8-12 mph) is the window a runner can match. Faster and the
   // bike blows through: it skids down to handCrawl while the runner chases it. Off the runner's line
   // at up to handWide the runner comes across to the bike instead.
-  handV: 4.5, handLo: 3.6, handHi: 5.4, handCrawl: 2.2, handWide: 7.2, runDecel: 1.8, skidDecel: 3.6, penaltySec: 2, exPenaltySec: 10, pitLen: 4.88, // a pit is 16 ft
+  // Nothing slows the player for them. Blow through the pit lane over pitCrashV (18 mph) and pitCrashP
+  // of the time the bike goes down.
+  handV: 4.5, handLo: 3.6, handHi: 5.4, handCrawl: 2.2, handWide: 7.2, pitCrashV: 8, pitCrashP: 0.25, runDecel: 1.8, skidDecel: 3.6, penaltySec: 2, exPenaltySec: 10, pitLen: 4.88, // a pit is 16 ft
   paceV: 9.5,
   pullK: 1.17, chaseK: 1.3,
   // Yellow flag: the leader rolls at no more than yellowV (12 mph) and everyone follows: nobody passes.
@@ -1271,15 +1312,18 @@ function exchangeApproach(r, isAI) {
     if (isAI && dist < EX.swing) r.targetU = EX_U;
     return true;
   }
+  // The player is only nudged: the legs ease off on their own, but a sprint stays on if they want it,
+  // all the way into the pit. Slowing down is theirs to do, on the BRAKE.
+  if (!isAI) { r.power = r.sprint ? CFG.sprintW : r.v < CFG.handV ? 220 : 0; return true; }   // under 10 mph: soft-pedal back up to it
   r.sprint = false; r.power = 0;                           // stop pedalling, set up the skid
-  if (isAI) {
+  {
     r.targetU = EX_U;
     const hv = r.ai.hv, vDes = Math.sqrt(hv * hv + 2 * CFG.skidDecel * Math.max(dist + 1.0, 0));
     r.brake = r.v > vDes + 0.1 ? CFG.skidDecel : 0;
     const near = nearestAhead(r, 6);
     if (near && Math.abs(near.o.u - r.u) < 1 && near.o.v < r.v - 0.5 && dist > 20) r.targetU = W - 3.3;
     if (!r.brake && r.v < hv - 0.1) r.power = 260;        // hold the handoff speed through the pit
-  } else if (r.v < CFG.handV) r.power = 220;              // off the brake under 10 mph: soft-pedal back up to it
+  }
   return true;
 }
 
@@ -1318,7 +1362,12 @@ function checkExchange(r, now) {
     } else if ((g !== null && g < -1) || endBox) {
       // Gone by the runner too fast for them, or off their line. In the pit lane or slow enough, they
       // come after the bike. Flat out on the racing line is a miss (below).
-      if (lane || r.v <= CFG.handWide) { startChase(r, lined ? 'hot' : 'wide', now); return; }
+      if (lane || r.v <= CFG.handWide) {
+        // Flat out into the pit lane (over pitCrashV) is a gamble: pitCrashP of the time the bike goes
+        // down. The exchange is still made, but the fresh rider has to pick it up off the cinders.
+        if (r.isPlayer && !game.sprintIn && r.v > CFG.pitCrashV && Math.random() < CFG.pitCrashP) { doHandoff(r, now, 1, 'hot'); return; }
+        startChase(r, lined ? 'hot' : 'wide', now); return;
+      }
     }
   }
   if (dist < -CFG.pitLen - 0.5) {                          // went past the pit without handing off
@@ -1404,7 +1453,7 @@ function doHandoff(r, now, hit = 0, kind = 'clean') {
   r.model.setLook(riderOn(r));
   if (hit) {
     crashRider(r, hit);
-    if (r.isPlayer) { startCine(r, true); if (!music.final) music.pending = { track: (music.track + 1) % FINAL_TRACK, bar: 8 }; }
+    if (r.isPlayer) { startCine(r, kind === 'hot' ? 'hot' : true); cine.v0 = vh; if (!music.final) music.pending = { track: (music.track + 1) % FINAL_TRACK, bar: 8 }; }
     else if (Math.abs(ahead(r, player)) < 45) sfx.crash(0.5);
     return;
   }
@@ -4230,9 +4279,9 @@ function showWreckBanner() {
   if (!cine || cine.banner) return;
   cine.banner = true;
   const down = riders.filter((r) => r.crashed || r.pileUp).length;
-  $('wb1').textContent = cine.pit ? 'HIT YOUR RIDER' : 'YOUR TEAM WRECKED';
+  $('wb1').textContent = cine.pit === 'hot' ? 'TOO HOT INTO THE PIT' : cine.pit ? 'HIT YOUR RIDER' : 'YOUR TEAM WRECKED';
   $('wb2').textContent = cine.pit ? 'EXCHANGE MADE · GET UP AND CHASE!' : 'GET ON THE BIKE AND CHASE!';
-  $('wb3').textContent = cine.pit ? 'PASS TO THEIR RIGHT, BY THE WALL' : down > 1 ? `${down} RIDERS DOWN` : cine.why || '';
+  $('wb3').textContent = cine.pit === 'hot' ? `${(cine.v0 * MPS_TO_MPH).toFixed(0)} MPH IS TOO FAST TO HOLD IT UP` : cine.pit ? 'PASS TO THEIR RIGHT, BY THE WALL' : down > 1 ? `${down} RIDERS DOWN` : cine.why || '';
   const b = $('wreckBanner'); b.classList.remove('hidden', 'show'); void b.offsetWidth; b.classList.add('show');
   sfx.thud(); buzz(50);
 }
@@ -4399,7 +4448,7 @@ async function setTilt(on, quiet = false) {
   }
   tiltOn = on;
   try { localStorage.setItem('l5.tilt', on ? '1' : '0'); } catch {}
-  $('tiltBtn').textContent = on ? 'TILT: ON' : 'TILT: OFF'; $('tiltBtn').classList.toggle('on', on);
+  $('tiltBtn').textContent = on ? 'TILT STEER: ON' : 'TILT STEER: OFF'; $('tiltBtn').classList.toggle('on', on);
 }
 function tiltSteer() {
   if (!tiltOn || tiltRaw === null || tiltNeutral === null) return 0;
@@ -4475,16 +4524,23 @@ addEventListener('keyup', (e) => {
   if (['ArrowDown', 'KeyS', 'ShiftLeft', 'ShiftRight'].includes(e.code)) input.braking = false;
 });
 addEventListener('contextmenu', (e) => e.preventDefault());
-// Pause, mute, fullscreen (buttons on every device, keys on a computer)
-let muted = false;
-function setPaused(v) { if (game.state !== 'pace' && game.state !== 'race') v = false; game.paused = v; $('pause').classList.toggle('hidden', !v); if (v) { touches.clear(); input.braking = false; } if (actx) v ? actx.suspend() : actx.resume(); }
-function toggleMute() { muted = !muted; $('bMute').classList.toggle('off', muted); if (sfx.master) sfx.master.gain.value = muted ? 0 : 0.7; }
+// Pause, mute, fullscreen. The pause button is the only one on the HUD: the rest are in the pause menu (keys on a computer).
+let muted = false, openTap = false;
+function setPaused(v) { if (game.state !== 'pace' && game.state !== 'race') v = false; game.paused = v; $('pause').classList.toggle('hidden', !v); if (v) { touches.clear(); input.braking = false; drawPauseMenu(); if (document.documentElement.classList.contains('desk')) $('pResume').focus({ preventScroll: true }); } if (actx) v ? actx.suspend() : actx.resume(); }
+function toggleMute() { muted = !muted; $('bMute').classList.toggle('on', !muted); $('bMute').textContent = muted ? 'SOUND: OFF' : 'SOUND: ON'; if (sfx.master) sfx.master.gain.value = muted ? 0 : 0.7; }
 function toggleFull() { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.().catch(() => {}); }
-for (const [id, fn] of [['bMenu', toMenu], ['bLine', restartAtLine], ['bPause', () => setPaused(!game.paused)], ['bMute', toggleMute], ['bFull', toggleFull]]) $(id).addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); fn(); });
-$('pause').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); setPaused(false); });
+$('bPause').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); setPaused(!game.paused); openTap = game.paused; });
+// The menu's buttons act on click, not pointerdown, so a finger that lands on one to scroll the menu doesn't press it.
+for (const [id, fn] of [['pResume', () => setPaused(false)], ['bLine', restartAtLine], ['pRestart', () => { setPaused(false); startRace(); }], ['pMenu', toMenu], ['bMute', toggleMute], ['bFull', toggleFull]]) $(id).addEventListener('click', (e) => { e.stopPropagation(); fn(); });
+// The tap that opens the menu ends as a click on whatever the menu put under the finger (RESUME, on a phone): swallow
+// that one click, however late a slow phone delivers it. Any new press is a new tap, so it clears the flag.
+addEventListener('pointerdown', () => { openTap = false; }, true);
+$('pause').addEventListener('click', (e) => { if (openTap) { openTap = false; e.stopPropagation(); e.preventDefault(); } }, true);
+$('pause').addEventListener('pointerdown', (e) => { e.stopPropagation(); if (e.target === e.currentTarget) { e.preventDefault(); setPaused(false); } });   // a tap outside the menu rides on
 document.addEventListener('visibilitychange', () => { if (document.hidden) setPaused(true); });
 addEventListener('keydown', (e) => {
   if (e.repeat || e.metaKey || e.ctrlKey) return;
+  if (game.paused && !['KeyP', 'Escape', 'KeyM', 'KeyF', 'KeyR', 'KeyL'].includes(e.code)) return;   // the menu is up: Enter and Space press its buttons, not the race's
   if (e.code === 'KeyP' || e.code === 'Escape') setPaused(!game.paused);
   else if (e.code === 'KeyM') toggleMute();
   else if (e.code === 'KeyF') toggleFull();
@@ -4520,7 +4576,7 @@ function initAudio() {
 // into the pits, every exchange starts a new track, and the last two laps get a track of their own.
 const music = { on: true, pos: 0, next: 0, level: 0, sprint: 0, breakdown: false, timer: null, track: 0, pending: null, final: false };
 try { music.on = localStorage.getItem('l5.music') !== '0'; } catch {}
-let mBus, mFilt, mDuck, mSend, mDelay, whiteBuf, trackT = 0;
+let mBus, mFilt, mDuck, mSend, mDelay, whiteBuf;
 const FORM_BARS = 64, FINAL_TRACK = 5;
 // chords are MIDI triads, one per bar (or per `bpc` bars). Lead notes are [step, note, length in
 // 16ths]: a MIDI note, or with `rel` an index into the chord's tones so the tune follows the chords.
@@ -4629,7 +4685,7 @@ function setTrack(k, bar, t, crash) {
   if (crash) vCrash(t);
   if (changed) showTrack();
 }
-function showTrack() { const el = $('trackName'); el.textContent = `♫ ${TRACKS[music.track].name}`; el.classList.add('show'); clearTimeout(trackT); trackT = setTimeout(() => el.classList.remove('show'), 4500); }
+function showTrack() { $('trackName').textContent = `♫ ${music.pending && music.pending.track !== music.track ? `Next up: ${TRACKS[music.pending.track].name}` : TRACKS[music.track].name}`; }   // read in the pause menu
 // Top of a bar: take a queued track change, or move on when the form has run its course.
 function musicBar(t) {
   const P = music.pending, T = TRACKS[music.track];
@@ -4703,16 +4759,17 @@ function musicUpdate(dt) {
   if (party) f = 6500;
   mFilt.frequency.setTargetAtTime(f, actx.currentTime, st === 'race' ? 0.15 : 0.5);
 }
-function updateMusicBtn() { const b = $('musicBtn'); b.textContent = music.on ? '♫ ON' : '♫ OFF'; b.classList.toggle('on', music.on); }
-$('musicBtn').addEventListener('pointerdown', (e) => {
-  e.preventDefault(); e.stopPropagation(); initAudio();
+function updateMusicBtn() { const b = $('musicBtn'); b.textContent = music.on ? 'MUSIC: ON' : 'MUSIC: OFF'; b.classList.toggle('on', music.on); }
+$('musicBtn').addEventListener('click', (e) => {
+  e.stopPropagation(); initAudio();
   music.on = !music.on; try { localStorage.setItem('l5.music', music.on ? '1' : '0'); } catch {}
   if (mBus) mBus.gain.setTargetAtTime(music.on ? 0.34 : 0, actx.currentTime, 0.1);
   updateMusicBtn();
 });
-$('nextBtn').addEventListener('pointerdown', (e) => {   // skip to the next track
-  e.preventDefault(); e.stopPropagation(); initAudio();
+$('nextBtn').addEventListener('click', (e) => {   // skip to the next track (it comes in at the top of the next bar, once you ride on)
+  e.stopPropagation(); initAudio();
   music.pending = { track: ((music.pending ? music.pending.track : music.track) + 1) % TRACKS.length, bar: music.level >= 2 ? 8 : 0 };
+  showTrack();
 });
 const sfx = {
   tone(f, d, type = 'sine', v = 0.2, f2 = null) { if (!actx) return; const o = actx.createOscillator(), g = actx.createGain(); o.type = type; o.frequency.setValueAtTime(f, actx.currentTime); if (f2) o.frequency.exponentialRampToValueAtTime(f2, actx.currentTime + d); g.gain.setValueAtTime(v, actx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + d); o.connect(g).connect(sfx.master); o.start(); o.stop(actx.currentTime + d); },
@@ -4741,9 +4798,7 @@ const fmt = (t) => { const m = Math.floor(t / 60), s = t - m * 60; return `${m}:
 const fmtClock = (t) => (t < 600 ? fmt(t) : `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`);   // long races drop the tenths
 function positionOf(r) { return order.indexOf(r) + 1; }
 const miniCtx = $('mini').getContext('2d'), laneCtx = laneEl.getContext('2d');
-let lastDraftIn = false, windRot = 0, windSec = -1, windLight = false;
-// Where the wind blows to, clockwise from straight up the track (0 = on your back, 180 = on your nose).
-const WIND_KINDS = ['TAILWIND', 'TAIL-CROSS →', 'CROSS → OUT', 'HEAD-CROSS →', 'HEADWIND', '← HEAD-CROSS', 'CROSS ← IN', '← TAIL-CROSS'];
+let lastDraftIn = false, windRot = 0;
 function updateHUD(dt) {
   if (!player) return;
   msgT -= dt; if (msgT <= 0) $('msg').classList.remove('show');
@@ -4751,26 +4806,18 @@ function updateHUD(dt) {
   $('hPos').innerHTML = `${pos}<small>/${riders.length}</small>`;
   const lap = clamp(raceLaps(p.d) + 1, 1, game.totalLaps), short = game.reqEx - p.exCount;
   $('hLap').innerHTML = game.state === 'pace' ? 'PACE' : p.armed ? `<small>PIT</small> ${Math.max(0, exDist(p)).toFixed(0)}<small>m</small>` : game.open ? `${Math.max(1, lap - game.lapBase)}` : `${lap}<small>/${game.totalLaps}</small>`;
-  const ec = $('exCount'), ecTxt = game.open ? `EXCH ${p.exCount}` : `EXCH ${p.exCount}/${game.reqEx}`;
+  // The exchange count lives in the pause menu. It only comes up here as a warning, when the laps left are running out for the ones you still owe.
+  const ec = $('exCount'), ecTxt = `${short} EXCHANGE${short === 1 ? '' : 'S'} STILL TO MAKE`;
   if (ec.textContent !== ecTxt) ec.textContent = ecTxt;
-  ec.classList.toggle('hidden', !game.reqEx && !game.open);
-  ec.classList.toggle('short', short > 0 && game.totalLaps - lap < short * 6 + 4);
+  ec.classList.toggle('hidden', !exUrgent(p, lap));
   $('signal').classList.toggle('hidden', !(canSignal(p) && atPit(p)) || !!cine);
-  $('hTime').textContent = game.greenT ? fmtClock((p.finished ? p.finishT : game.t) - game.greenT) : '0:00.0';
   // Wind relative to the rider: arrow points where the wind blows TO (up = your direction of travel)
   const along = wind.x * p.f.hx + wind.z * p.f.hz, lat = wind.x * p.f.rx + wind.z * p.f.rz;
   // Turn the short way to the new angle. atan2 wraps at ±180°, which is dead ahead in a headwind, and the
   // arrow's CSS transition would otherwise swing the long way round through "tailwind" each time it crossed.
   windRot += ((((Math.atan2(lat, along) * 180) / Math.PI - windRot) % 360 + 540) % 360) - 180;
   $('windArrow').style.transform = `rotate(${windRot.toFixed(1)}deg)`;
-  // Eight directions, so a quartering wind is named for both things it does to you. The label holds
-  // until the wind is 5° past the edge of its sector (and a light wind until it is back over 3.5 mph),
-  // so it doesn't flicker on a boundary. Under 3 mph the wind is too weak to matter: it just says so.
-  const wDeg = (windRot % 360 + 360) % 360, wMph = wind.speed * MPS_TO_MPH;
-  if (windSec < 0 || Math.abs(((wDeg - windSec * 45 + 540) % 360) - 180) > 27.5) windSec = Math.round(wDeg / 45) % 8;
-  windLight = wMph < (windLight ? 3.5 : 3);
-  const kind = windLight ? 'LIGHT WIND' : WIND_KINDS[windSec];
-  $('windKind').textContent = kind; $('windSpd').innerHTML = `${(wind.speed * MPS_TO_MPH).toFixed(0)}<small> mph</small>`;
+  $('windSpd').innerHTML = `${(wind.speed * MPS_TO_MPH).toFixed(0)}<small> mph</small>`;
   $('gust').textContent = wind.gust > 0.4 ? 'GUST!' : '';
   // Draft meter
   const pct = Math.round(p.draft * 100);
@@ -4818,6 +4865,30 @@ function drawGaps() {
   };
   const top = order.slice(0, 4), me = top.includes(player) ? '' : `<div class="sep"></div>${row(player)}`;
   el.innerHTML = `<div class="h${game.yellow ? ' y' : ''}">${game.yellow ? 'YELLOW · HOLD POSITION' : 'GAP TO LEADER'}</div>${top.map(row).join('')}${me}`;
+}
+// Short of the required exchanges with too few laps left to space them out.
+const exUrgent = (p, lap) => game.state === 'race' && game.reqEx - p.exCount > 0 && game.totalLaps - lap < (game.reqEx - p.exCount) * 6 + 4;
+// The pause menu's race panel: where you stand, the exchanges, and the whole running order with gaps to the
+// leader in seconds or laps down. The clock is stopped while it's up, so it is drawn once as the menu opens.
+function drawPauseMenu() {
+  const p = player; if (!p) return;
+  const onPace = game.state === 'pace', rawLap = clamp(raceLaps(p.d) + 1, 1, game.totalLaps), lap = game.open ? Math.max(1, rawLap - game.lapBase) : rawLap, toGo = game.totalLaps - (onPace ? 0 : lap);
+  const tile = (l, v, sub = '', cls = '') => `<div><div class="l">${l}</div><div class="v ${cls}">${v}${sub ? ` <small>${sub}</small>` : ''}</div></div>`;
+  $('pRace').textContent = `${game.women ? 'WOMEN\'S' : 'MEN\'S'} ${game.open ? 'OPEN TRACK' : 'LITTLE 500'} · ${game.year}`;
+  $('pRestart').firstChild.textContent = game.open ? 'Start the warm up again ' : 'Restart from the pace lap ';
+  $('pStats').innerHTML = tile('RACE TIME', game.greenT ? fmtClock((p.finished ? p.finishT : game.t) - game.greenT) : '0:00.0') + tile('POSITION', positionOf(p), `of ${riders.length}`)
+    + tile('LAP', onPace ? 'PACE' : lap, onPace || game.open ? '' : `of ${game.totalLaps}`) + tile('LAPS TO GO', game.open ? 'OPEN' : toGo || 'LAST', game.open ? 'ride as long as you like' : toGo ? '' : 'lap')
+    + tile('EXCHANGES', p.exCount, game.open ? '' : `of ${game.reqEx} required`, exUrgent(p, rawLap) ? 'warn' : '') + tile('ON THE BIKE', `Rider ${(p.exCount % 4) + 1}`, 'of 4');
+  const lead = order[0];
+  const row = (r, i) => {
+    const gap = lead.d - r.d, laps = Math.floor(gap / S);
+    const g = r === lead ? 'LEADER' : r.crashed ? 'DOWN' : laps >= 1 ? `+${laps} LAP${laps > 1 ? 'S' : ''}` : `+${(gap / Math.max(lead.v, 8)).toFixed(1)}s`;
+    return `<div class="g${r.isPlayer ? ' me' : ''}"><b>${i + 1}</b><i style="background:${r.jerseyColor}"></i><span class="n">${r.team.name}</span><em>${r.exCount} exch</em><span class="t">${g}</span></div>`;
+  };
+  $('pBoardH').textContent = game.yellow ? 'RUNNING ORDER · YELLOW, HOLD POSITION' : 'RUNNING ORDER · GAP TO LEADER';
+  const board = $('pBoard'); board.innerHTML = order.map(row).join('');
+  const me = board.querySelector('.me'); if (me) board.scrollTop = Math.max(0, me.offsetTop - board.offsetTop - board.clientHeight / 2);   // keep your own row in view in a big field
+  showTrack();
 }
 function drawLane() {
   const x = laneCtx, w = laneEl.width, h = laneEl.height, p = player;
@@ -5017,7 +5088,7 @@ function startRace() {
   setField(len === 100 || (len < 100 && game.fieldPick === 'women'));
   game.sprintLaps = len < 100 ? len : 0;
   // Open track: the warm up before the race. The lap count never runs out, so nothing that waits for the closing laps or the finish ever happens.
-  game.open = len === 0; game.lapBase = 0; $('bMenu').classList.toggle('hidden', !game.open);
+  game.open = len === 0; game.lapBase = 0;
   game.totalLaps = game.open ? Infinity : game.women ? 100 : 200; game.reqEx = game.open ? 0 : game.totalLaps / 20;   // one exchange per 20 laps
   Object.assign(CFG, game.women ? WOMEN_PHYS : MEN_PHYS); CP = CFG.vo2maxW * CFG.cpFrac;
   endSprintIn();
@@ -5255,16 +5326,16 @@ function restartAtLine() {
   else flash('BACK AT THE LINE', 'Green flag · same field, same wind', 3);
 }
 
-// Open track has no finish, so its ☰ button is the way out: drop the riders and go back to the menu.
+// Out of the race and back to the setup screen, from the pause menu. Open track has no finish, so this is its way out.
 function toMenu() {
   if (game.state !== 'race' && game.state !== 'pace') return;
   setPaused(false); endSprintIn(); clearFinish(); hideExCard();
   game.exClip = null; game.exHold = false; game.timeScale = 0; game.yellow = null; cine = null; wreckZone = null;
   clearRiders(); player = null; order = [];
-  game.state = 'menu'; game.control = false; acc = 0; input.steer = 0; input.braking = false; touches.clear();
+  game.state = 'menu'; game.control = false; game.lineSnap = null; $('bLine').classList.add('hidden'); acc = 0; input.steer = 0; input.braking = false; touches.clear();
   setStandFlag('#ffcc33');
   $('hud').classList.remove('cine', 'sprintIn'); $('cineBars').classList.remove('on'); $('wreckBanner').classList.add('hidden');
-  $('hud').classList.add('hidden'); $('bMenu').classList.add('hidden'); $('menu').classList.remove('hidden');
+  $('hud').classList.add('hidden'); $('msg').classList.remove('show'); $('menu').classList.remove('hidden');
 }
 function hideExCard() { $('exCard').classList.add('hidden'); }
 
@@ -5909,6 +5980,7 @@ requestAnimationFrame(() => requestAnimationFrame(() => { const b = $('boot'); i
 
 // Test hook (used by the headless check script; harmless in play)
 window.__l5 = { THREE, scene, paceCar, setPaceCar, PACE_CARS, setYear, yearField, fieldYears, rollGrid, buildMenu, L500, get TEAMS() { return TEAMS; }, tp, get mascot() { return mascot; }, buildRider, buildPerson, simStep, STEP, aiCrash, pitCrew, runnerGap, pull, get podium() { return podium; }, skipFinish, rideOn, music, TRACKS, ahead, finishRider, signalExchange, atPit, pitRel, Q, renderer, get pixelRatio() { return pixelRatio; }, cam, camera, exDist, EX, game, input, get order() { return order; }, get riders() { return riders; }, get player() { return player; }, wind, CFG, startRace, skipSprintIn, skipToLap, lapPos, raceLaps, pitLapPos, S, LINE,
+  get player() { return player; }, game, CFG, input,
   get cine() { return cine; }, get wreckZone() { return wreckZone; }, bump, startWreck, slipChance, slipCheck,
   run(sec, fps = 60) { for (let i = 0; i < sec * fps; i++) stepFrame(1 / fps); },   // step frames by hand (headless checks)
   forceWreck() { const o = nearestAhead(player, 40)?.o || riders.find((r) => r !== player && r.active); startWreck(player, o); } };
