@@ -436,7 +436,7 @@
       </ol>
       <ul>
         <li>The bike never stops. It's the baton, and it leaves the pit at the speed you hand it off.</li>
-        <li><b>Too fast:</b> you blow through the pit, and the bike has to skid to a crawl while your runner chases it down.</li>
+        <li><b>Too fast:</b> you blow through the pit, and the bike has to skid to a crawl while your runner chases it down. Nothing slows you but the BRAKE: come in flat out and you may crash.</li>
         <li><b>Too slow:</b> no running exchange. They jog up and the bike leaves at a crawl.</li>
         <li><b>Off their line:</b> they have to come across to you.</li>
         <li><b>Into the back of them:</b> you crash. The exchange still counts and you ride on once you're back up.</li>
@@ -519,7 +519,9 @@ const CFG = {
   // takes it at a run. handLo..handHi (8-12 mph) is the window a runner can match. Faster and the
   // bike blows through: it skids down to handCrawl while the runner chases it. Off the runner's line
   // at up to handWide the runner comes across to the bike instead.
-  handV: 4.5, handLo: 3.6, handHi: 5.4, handCrawl: 2.2, handWide: 7.2, runDecel: 1.8, skidDecel: 3.6, penaltySec: 2, exPenaltySec: 10, pitLen: 4.88, // a pit is 16 ft
+  // Nothing slows the player for them. Blow through the pit lane over pitCrashV (18 mph) and pitCrashP
+  // of the time the bike goes down.
+  handV: 4.5, handLo: 3.6, handHi: 5.4, handCrawl: 2.2, handWide: 7.2, pitCrashV: 8, pitCrashP: 0.25, runDecel: 1.8, skidDecel: 3.6, penaltySec: 2, exPenaltySec: 10, pitLen: 4.88, // a pit is 16 ft
   paceV: 9.5,
   pullK: 1.17, chaseK: 1.3,
   // Yellow flag: the leader rolls at no more than yellowV (12 mph) and everyone follows: nobody passes.
@@ -1262,15 +1264,18 @@ function exchangeApproach(r, isAI) {
     if (isAI && dist < EX.swing) r.targetU = EX_U;
     return true;
   }
+  // The player is only nudged: the legs ease off on their own, but a sprint stays on if they want it,
+  // all the way into the pit. Slowing down is theirs to do, on the BRAKE.
+  if (!isAI) { r.power = r.sprint ? CFG.sprintW : r.v < CFG.handV ? 220 : 0; return true; }   // under 10 mph: soft-pedal back up to it
   r.sprint = false; r.power = 0;                           // stop pedalling, set up the skid
-  if (isAI) {
+  {
     r.targetU = EX_U;
     const hv = r.ai.hv, vDes = Math.sqrt(hv * hv + 2 * CFG.skidDecel * Math.max(dist + 1.0, 0));
     r.brake = r.v > vDes + 0.1 ? CFG.skidDecel : 0;
     const near = nearestAhead(r, 6);
     if (near && Math.abs(near.o.u - r.u) < 1 && near.o.v < r.v - 0.5 && dist > 20) r.targetU = W - 3.3;
     if (!r.brake && r.v < hv - 0.1) r.power = 260;        // hold the handoff speed through the pit
-  } else if (r.v < CFG.handV) r.power = 220;              // off the brake under 10 mph: soft-pedal back up to it
+  }
   return true;
 }
 
@@ -1309,7 +1314,12 @@ function checkExchange(r, now) {
     } else if ((g !== null && g < -1) || endBox) {
       // Gone by the runner too fast for them, or off their line. In the pit lane or slow enough, they
       // come after the bike. Flat out on the racing line is a miss (below).
-      if (lane || r.v <= CFG.handWide) { startChase(r, lined ? 'hot' : 'wide', now); return; }
+      if (lane || r.v <= CFG.handWide) {
+        // Flat out into the pit lane (over pitCrashV) is a gamble: pitCrashP of the time the bike goes
+        // down. The exchange is still made, but the fresh rider has to pick it up off the cinders.
+        if (r.isPlayer && !game.sprintIn && r.v > CFG.pitCrashV && Math.random() < CFG.pitCrashP) { doHandoff(r, now, 1, 'hot'); return; }
+        startChase(r, lined ? 'hot' : 'wide', now); return;
+      }
     }
   }
   if (dist < -CFG.pitLen - 0.5) {                          // went past the pit without handing off
@@ -1395,7 +1405,7 @@ function doHandoff(r, now, hit = 0, kind = 'clean') {
   r.model.setLook(riderOn(r));
   if (hit) {
     crashRider(r, hit);
-    if (r.isPlayer) { startCine(r, true); if (!music.final) music.pending = { track: (music.track + 1) % FINAL_TRACK, bar: 8 }; }
+    if (r.isPlayer) { startCine(r, kind === 'hot' ? 'hot' : true); cine.v0 = vh; if (!music.final) music.pending = { track: (music.track + 1) % FINAL_TRACK, bar: 8 }; }
     else if (Math.abs(ahead(r, player)) < 45) sfx.crash(0.5);
     return;
   }
@@ -3676,9 +3686,9 @@ function showWreckBanner() {
   if (!cine || cine.banner) return;
   cine.banner = true;
   const down = riders.filter((r) => r.crashed || r.pileUp).length;
-  $('wb1').textContent = cine.pit ? 'HIT YOUR RIDER' : 'YOUR TEAM WRECKED';
+  $('wb1').textContent = cine.pit === 'hot' ? 'TOO HOT INTO THE PIT' : cine.pit ? 'HIT YOUR RIDER' : 'YOUR TEAM WRECKED';
   $('wb2').textContent = cine.pit ? 'EXCHANGE MADE · GET UP AND CHASE!' : 'GET ON THE BIKE AND CHASE!';
-  $('wb3').textContent = cine.pit ? 'PASS TO THEIR RIGHT, BY THE WALL' : down > 1 ? `${down} RIDERS DOWN` : cine.why || '';
+  $('wb3').textContent = cine.pit === 'hot' ? `${(cine.v0 * MPS_TO_MPH).toFixed(0)} MPH IS TOO FAST TO HOLD IT UP` : cine.pit ? 'PASS TO THEIR RIGHT, BY THE WALL' : down > 1 ? `${down} RIDERS DOWN` : cine.why || '';
   const b = $('wreckBanner'); b.classList.remove('hidden', 'show'); void b.offsetWidth; b.classList.add('show');
   sfx.thud(); buzz(50);
 }
@@ -5356,6 +5366,7 @@ requestAnimationFrame(() => requestAnimationFrame(() => { const b = $('boot'); i
 
 // Test hook (used by the headless check script; harmless in play)
 window.__l5 = { THREE, scene, setYear, yearField, fieldYears, rollGrid, buildMenu, L500, get TEAMS() { return TEAMS; }, tp, get mascot() { return mascot; }, buildRider, buildPerson, simStep, STEP, aiCrash, pitCrew, runnerGap, pull, get podium() { return podium; }, skipFinish, rideOn, music, TRACKS, ahead, finishRider, signalExchange, atPit, pitRel, Q, renderer, get pixelRatio() { return pixelRatio; }, cam, camera, exDist, EX, game, input, get order() { return order; }, get riders() { return riders; }, get player() { return player; }, wind, CFG, startRace, skipSprintIn, skipToLap, lapPos, raceLaps, pitLapPos, S, LINE,
+  get player() { return player; }, game, CFG, input,
   get cine() { return cine; }, get wreckZone() { return wreckZone; }, bump, startWreck, slipChance, slipCheck,
   run(sec, fps = 60) { for (let i = 0; i < sec * fps; i++) stepFrame(1 / fps); },   // step frames by hand (headless checks)
   forceWreck() { const o = nearestAhead(player, 40)?.o || riders.find((r) => r !== player && r.active); startWreck(player, o); } };
