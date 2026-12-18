@@ -21,18 +21,27 @@
 
   /* ---------- HUD ---------- */
   #hud { position:fixed; inset:0; pointer-events:none; padding: var(--st) var(--sr) var(--sb) var(--sl); z-index:2; }
-  #top { display:flex; gap:6px; padding:8px 8px 0; align-items:stretch; }
+  #top { display:flex; justify-content:flex-end; gap:6px; padding:8px 8px 0; align-items:stretch; }   /* wind, position and lap sit top right; the map has the top left */
   .box { background:var(--hud); border-radius:9px; padding:5px 10px 6px; border:1px solid var(--line); -webkit-backdrop-filter:blur(10px) saturate(1.2); backdrop-filter:blur(10px) saturate(1.2); box-shadow:0 2px 10px rgba(0,0,0,.25); }
   .box .l { font-size:9.5px; letter-spacing:.14em; opacity:.65; font-weight:700; }
   .box .v { font-size:20px; font-weight:800; font-variant-numeric:tabular-nums; line-height:1.05; }
   .box .v small { font-size:12px; opacity:.65; font-weight:600; }
-  #top .box:first-child { border-left:3px solid #c21b1b; }
-  #windBox { margin-left:auto; display:flex; align-items:center; gap:8px; }
+  #posBox { border-left:3px solid #c21b1b; }
+  #windBox { display:flex; align-items:center; gap:8px; }
   #windArrow { width:34px; height:34px; transition:transform .15s linear; }
   #windTxt .v { font-size:15px; }
-  #windTxt .l { white-space:nowrap; }
   #gust { color:var(--warn); font-weight:800; font-size:11px; letter-spacing:.1em; }
-  #mini { position:absolute; left:calc(var(--sl) + 8px); top:calc(var(--st) + 62px); width:112px; height:72px; background:var(--hud); border-radius:9px; border:1px solid var(--line); }
+  /* Top left: the track map, with the gap board under it and the exchange warning under that when it's up. */
+  #leftCol { position:absolute; left:calc(var(--sl) + 8px); top:calc(var(--st) + 8px); display:flex; flex-direction:column; align-items:flex-start; gap:6px; pointer-events:none; }
+  #mini { display:block; width:112px; height:72px; background:var(--hud); border-radius:9px; border:1px solid var(--line); }
+  #gaps { box-sizing:border-box; min-width:112px; background:var(--hud); border:1px solid var(--line); border-radius:9px; padding:4px 8px 5px; font-size:10px; font-weight:800; line-height:1.5; }
+  #gaps .h { font-size:8px; letter-spacing:.12em; opacity:.6; margin-bottom:1px; }
+  #gaps .h.y { color:#ffd000; opacity:1; }
+  #gaps .g { display:flex; align-items:center; gap:5px; white-space:nowrap; }
+  #gaps .g i { width:7px; height:7px; border-radius:2px; flex:none; }
+  #gaps .g span { margin-left:auto; padding-left:8px; opacity:.75; font-variant-numeric:tabular-nums; }
+  #gaps .g.me { color:#ffe066; }
+  #gaps .sep { height:1px; background:var(--line); margin:2px 0; }
   #draftWrap { position:absolute; left:128px; right:128px; top:calc(var(--st) + 66px); text-align:center; max-width:340px; margin:0 auto; }
   /* Draft meter: a thin bar at the top that grows from the middle outwards. Full and green means you're tucked right in. */
   #draftBar { position:relative; height:8px; border-radius:4px; background:rgba(0,0,0,.5); overflow:hidden; border:1px solid rgba(255,255,255,.2); transition:border-color .2s, box-shadow .2s; }
@@ -197,7 +206,7 @@
   #exCard .stat .v { font-size:18px; } #exCard .stat .v small { font-size:11px; opacity:.7; font-weight:700; }
   #exCard .big { margin-top:10px; padding:12px; font-size:17px; }
   #exX { position:absolute; top:8px; right:8px; width:32px; height:32px; border-radius:50%; border:1px solid var(--line); background:rgba(255,255,255,.08); color:var(--cream); font-size:14px; font-weight:800; cursor:pointer; padding:0; }
-  #exCount { position:absolute; left:calc(var(--sl) + 8px); top:calc(var(--st) + 140px); background:var(--hud); border:1px solid var(--warn); color:var(--warn); border-radius:9px; padding:4px 9px; font-size:11px; font-weight:800; letter-spacing:.06em; white-space:nowrap; }
+  #exCount { background:var(--hud); border:1px solid var(--warn); color:var(--warn); border-radius:9px; padding:4px 9px; font-size:11px; font-weight:800; letter-spacing:.06em; white-space:nowrap; }
   /* Gap board: like the broadcast's ticker, the leaders and you with the gap to the leader */
   #quals { display:grid; grid-template-columns:auto 1fr 1fr 1fr; gap:3px 10px; font-size:12px; font-weight:700; margin-top:4px; }
   #quals .row { opacity:.55; font-size:11px; }
@@ -207,9 +216,9 @@
   /* ---------- Phone in landscape: little height, so everything hugs the edges ---------- */
   @media (max-height: 480px) {
     #top { padding-top:5px; } .box { padding:3px 8px 4px; } .box .v { font-size:16px; } #windTxt .v { font-size:13px; } #windArrow { width:28px; height:28px; }
-    #mini { top:calc(var(--st) + 50px); width:90px; height:58px; } #exCount { top:calc(var(--st) + 112px); } #exCard { padding:10px 12px; } #exCard .note { margin-top:5px; }
+    #leftCol { top:calc(var(--st) + 5px); gap:5px; } #mini { width:90px; height:58px; } #gaps { min-width:90px; } #exCard { padding:10px 12px; } #exCard .note { margin-top:5px; }
     #sys { top:calc(var(--st) + 50px); flex-direction:row; align-items:center; } #flagPole { height:30px; } #skip { bottom:calc(var(--sb) + 50px); }
-    #draftWrap { top:calc(var(--st) + 10px); left:250px; right:170px; max-width:260px; }
+    #draftWrap { top:calc(var(--st) + 10px); left:112px; right:270px; max-width:260px; }
     #speed { left:50%; transform:translateX(-50%); max-width:40vw; bottom:calc(var(--sb) + 12px); font-size:13px; }
     #laneZone { width:min(36vw, 300px); padding-top:14px; } #lane { height:50px; }
     #sprint { width:92px; height:92px; font-size:14px; } #btns { gap:10px; } #nrgTank { height:112px; } #brake { width:84px; height:44px; font-size:14px; } #brake small { display:none; } #steerHint { top:40%; } #pitMap { max-width:440px; margin:0 auto; }
@@ -218,17 +227,17 @@
     .how { display:none; } .big { margin-top:10px; padding:11px; } h2 { margin:10px 0 6px; }
   }
   /* ---------- Narrow phones in portrait ---------- */
-  @media (max-width: 380px) { .box { padding:4px 7px 5px; } .box .v { font-size:17px; } #windTxt .v { font-size:13px; } #draftWrap { left:124px; right:10px; top:calc(var(--st) + 104px); } #sys { flex-direction:row; align-items:center; } #flagPole { height:30px; } #sprint { width:100px; height:100px; } #laneZone { width:52vw; } #nrg { right:calc(100% + 9px); } }
+  @media (max-width: 380px) { .box { padding:4px 7px 5px; } .box .v { font-size:17px; } #windTxt .v { font-size:13px; } #draftWrap { left:140px; right:10px; top:calc(var(--st) + 104px); } #sys { flex-direction:row; align-items:center; } #flagPole { height:30px; } #sprint { width:100px; height:100px; } #laneZone { width:52vw; } #nrg { right:calc(100% + 9px); } }
 
   /* ---------- Computer: bigger type, lane bar centred, keyboard hints ---------- */
   @media (min-width: 900px) and (min-height: 560px) {
     #top { gap:8px; padding:14px 16px 0; } .box { padding:8px 14px 9px; border-radius:11px; } .box .l { font-size:11px; } .box .v { font-size:28px; } .box .v small { font-size:15px; }
     #windArrow { width:44px; height:44px; } #windTxt .v { font-size:20px; } #gust { font-size:12px; }
-    #mini { left:16px; top:calc(var(--st) + 92px); width:176px; height:113px; } #exCount { left:16px; top:calc(var(--st) + 213px); font-size:13px; padding:6px 12px; }
+    #leftCol { left:16px; top:calc(var(--st) + 14px); gap:8px; } #mini { width:176px; height:113px; } #exCount { font-size:13px; padding:6px 12px; } #gaps { font-size:12px; min-width:176px; padding:6px 12px 7px; } #gaps .h { font-size:10px; }
     #sys { right:16px; top:calc(var(--st) + 92px); flex-direction:row; align-items:center; } #sys button { width:48px; height:38px; font-size:15px; } #flagPole { width:44px; height:36px; }
     #skip { bottom:calc(var(--sb) + 160px); font-size:14px; padding:9px 16px; }
     #draftWrap { top:calc(var(--st) + 22px); left:0; right:0; max-width:420px; } #draftBar { height:10px; border-radius:5px; } #draftTxt { font-size:13px; }
-    @media (max-width: 1139px) { #draftWrap { top:calc(var(--st) + 98px); } }   /* not wide enough to sit between the boxes */
+    @media (max-width: 1259px) { #draftWrap { top:calc(var(--st) + 98px); } }   /* not wide enough to sit between the boxes */
     #controls { justify-content:center; padding-bottom:calc(var(--sb) + 44px); }
     #laneZone { width:440px; } #lane { height:72px; } #laneLbl { font-size:11px; }
     #btns { position:absolute; right:26px; bottom:34px; gap:14px; } #brake { width:112px; height:60px; font-size:17px; } #sprint { width:124px; height:124px; font-size:18px; } #nrg { right:calc(100% + 16px); width:22px; } #nrgTank { width:20px; height:176px; }
@@ -342,16 +351,14 @@
 <div id="hud" class="hidden">
   <div id="wobV"></div>
   <div id="top">
-    <div class="box"><div class="l">POS</div><div class="v" id="hPos">3<small>/10</small></div></div>
-    <div class="box"><div class="l">LAP</div><div class="v" id="hLap">–</div></div>
-    <div class="box"><div class="l">TIME</div><div class="v" id="hTime">0:00</div></div>
-    <div class="box" id="windBox">
+    <div class="box" id="windBox" title="Wind, as it blows on you: up is on your back">
       <svg id="windArrow" viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="2"/><path d="M20 5 L28 22 L22 20 L22 35 L18 35 L18 20 L12 22 Z" fill="#9fe3ff"/></svg>
-      <div id="windTxt"><div class="l" id="windKind">WIND</div><div class="v" id="windSpd">0</div><div id="gust"></div></div>
+      <div id="windTxt"><div class="v" id="windSpd">0</div><div id="gust"></div></div>
     </div>
+    <div class="box" id="posBox"><div class="l">POS</div><div class="v" id="hPos">3<small>/10</small></div></div>
+    <div class="box"><div class="l">LAP</div><div class="v" id="hLap">–</div></div>
   </div>
-  <canvas id="mini" width="224" height="144"></canvas>
-  <div id="exCount" class="hidden"></div>
+  <div id="leftCol"><canvas id="mini" width="224" height="144"></canvas><div id="gaps"></div><div id="exCount" class="hidden"></div></div>
   <div id="draftWrap"><div id="draftBar"><div id="draftFill"></div></div><div id="draftTxt">IN THE WIND</div></div>
   <div id="sys"><div id="flagPole" title="Flag status"><div id="flag"></div></div><button id="bPause" title="Pause and race menu (P)" aria-label="Pause and race menu">❚❚</button></div>
   <div id="msg"></div>
@@ -4217,9 +4224,7 @@ const fmt = (t) => { const m = Math.floor(t / 60), s = t - m * 60; return `${m}:
 const fmtClock = (t) => (t < 600 ? fmt(t) : `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`);   // long races drop the tenths
 function positionOf(r) { return order.indexOf(r) + 1; }
 const miniCtx = $('mini').getContext('2d'), laneCtx = laneEl.getContext('2d');
-let lastDraftIn = false, windRot = 0, windSec = -1, windLight = false;
-// Where the wind blows to, clockwise from straight up the track (0 = on your back, 180 = on your nose).
-const WIND_KINDS = ['TAILWIND', 'TAIL-CROSS →', 'CROSS → OUT', 'HEAD-CROSS →', 'HEADWIND', '← HEAD-CROSS', 'CROSS ← IN', '← TAIL-CROSS'];
+let lastDraftIn = false, windRot = 0;
 function updateHUD(dt) {
   if (!player) return;
   msgT -= dt; if (msgT <= 0) $('msg').classList.remove('show');
@@ -4232,21 +4237,13 @@ function updateHUD(dt) {
   if (ec.textContent !== ecTxt) ec.textContent = ecTxt;
   ec.classList.toggle('hidden', !exUrgent(p, lap));
   $('signal').classList.toggle('hidden', !(canSignal(p) && atPit(p)) || !!cine);
-  $('hTime').textContent = game.greenT ? fmtClock((p.finished ? p.finishT : game.t) - game.greenT) : '0:00.0';
   // Wind relative to the rider: arrow points where the wind blows TO (up = your direction of travel)
   const along = wind.x * p.f.hx + wind.z * p.f.hz, lat = wind.x * p.f.rx + wind.z * p.f.rz;
   // Turn the short way to the new angle. atan2 wraps at ±180°, which is dead ahead in a headwind, and the
   // arrow's CSS transition would otherwise swing the long way round through "tailwind" each time it crossed.
   windRot += ((((Math.atan2(lat, along) * 180) / Math.PI - windRot) % 360 + 540) % 360) - 180;
   $('windArrow').style.transform = `rotate(${windRot.toFixed(1)}deg)`;
-  // Eight directions, so a quartering wind is named for both things it does to you. The label holds
-  // until the wind is 5° past the edge of its sector (and a light wind until it is back over 3.5 mph),
-  // so it doesn't flicker on a boundary. Under 3 mph the wind is too weak to matter: it just says so.
-  const wDeg = (windRot % 360 + 360) % 360, wMph = wind.speed * MPS_TO_MPH;
-  if (windSec < 0 || Math.abs(((wDeg - windSec * 45 + 540) % 360) - 180) > 27.5) windSec = Math.round(wDeg / 45) % 8;
-  windLight = wMph < (windLight ? 3.5 : 3);
-  const kind = windLight ? 'LIGHT WIND' : WIND_KINDS[windSec];
-  $('windKind').textContent = kind; $('windSpd').innerHTML = `${(wind.speed * MPS_TO_MPH).toFixed(0)}<small> mph</small>`;
+  $('windSpd').innerHTML = `${(wind.speed * MPS_TO_MPH).toFixed(0)}<small> mph</small>`;
   $('gust').textContent = wind.gust > 0.4 ? 'GUST!' : '';
   // Draft meter
   const pct = Math.round(p.draft * 100);
@@ -4279,8 +4276,21 @@ function updateHUD(dt) {
   $('speed').innerHTML = hand ? `<b style="color:${hand[0]}">${(p.v * MPS_TO_MPH).toFixed(1)}</b> <span>mph</span> · <b style="color:${hand[0]}">${hand[1]}</b>` : `${(p.v * MPS_TO_MPH).toFixed(1)} <span>mph</span> · ${vo2}% <span>VO₂max</span>`;
   $('wobV').style.opacity = p.active ? (clamp(p.wobble, 0, 1) * (0.75 + 0.25 * Math.sin(game.t * 14))).toFixed(2) : 0;
   drawLane(); drawMini();
+  if ((gapsT -= dt) <= 0) { gapsT = 0.5; drawGaps(); }
   $('steerHint').classList.toggle('show', game.control && game.t - game.greenT < 8);
   $('hintL').classList.toggle('on', input.steer < -0.3); $('hintR').classList.toggle('on', input.steer > 0.3);
+}
+// The gap board: top four and you, with the gap to the leader in seconds, or laps down.
+let gapsT = 0;
+function drawGaps() {
+  const lead = order[0], el = $('gaps'); if (!lead) return;
+  const row = (r) => {
+    const i = order.indexOf(r) + 1, gap = lead.d - r.d, laps = Math.floor(gap / S);
+    const g = r === lead ? 'LEADER' : r.crashed ? 'DOWN' : laps >= 1 ? `+${laps} LAP${laps > 1 ? 'S' : ''}` : `+${(gap / Math.max(lead.v, 8)).toFixed(1)}s`;
+    return `<div class="g${r.isPlayer ? ' me' : ''}">${i}<i style="background:${r.jerseyColor}"></i>${r.team.short}<span>${g}</span></div>`;
+  };
+  const top = order.slice(0, 4), me = top.includes(player) ? '' : `<div class="sep"></div>${row(player)}`;
+  el.innerHTML = `<div class="h${game.yellow ? ' y' : ''}">${game.yellow ? 'YELLOW · HOLD POSITION' : 'GAP TO LEADER'}</div>${top.map(row).join('')}${me}`;
 }
 // Short of the required exchanges with too few laps left to space them out.
 const exUrgent = (p, lap) => game.state === 'race' && game.reqEx - p.exCount > 0 && game.totalLaps - lap < (game.reqEx - p.exCount) * 6 + 4;
@@ -4291,7 +4301,8 @@ function drawPauseMenu() {
   const onPace = game.state === 'pace', lap = clamp(raceLaps(p.d) + 1, 1, game.totalLaps), toGo = game.totalLaps - (onPace ? 0 : lap);
   const tile = (l, v, sub = '', cls = '') => `<div><div class="l">${l}</div><div class="v ${cls}">${v}${sub ? ` <small>${sub}</small>` : ''}</div></div>`;
   $('pRace').textContent = `${game.women ? 'WOMEN\'S' : 'MEN\'S'} LITTLE 500 · ${game.year}`;
-  $('pStats').innerHTML = tile('LAP', onPace ? 'PACE' : lap, onPace ? '' : `of ${game.totalLaps}`) + tile('LAPS TO GO', toGo || 'LAST', toGo ? '' : 'lap')
+  $('pStats').innerHTML = tile('RACE TIME', game.greenT ? fmtClock((p.finished ? p.finishT : game.t) - game.greenT) : '0:00.0') + tile('POSITION', positionOf(p), `of ${riders.length}`)
+    + tile('LAP', onPace ? 'PACE' : lap, onPace ? '' : `of ${game.totalLaps}`) + tile('LAPS TO GO', toGo || 'LAST', toGo ? '' : 'lap')
     + tile('EXCHANGES', p.exCount, `of ${game.reqEx} required`, exUrgent(p, lap) ? 'warn' : '') + tile('ON THE BIKE', `Rider ${(p.exCount % 4) + 1}`, 'of 4');
   const lead = order[0];
   const row = (r, i) => {
