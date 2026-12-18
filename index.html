@@ -205,7 +205,8 @@
   #exCard { position:fixed; z-index:6; left:50%; transform:translateX(-50%); bottom:calc(var(--sb) + 14px); width:min(520px, 94vw); background:rgba(16,14,14,.9); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); border:1px solid rgba(255,255,255,.15); border-radius:16px; padding:14px; box-shadow:0 18px 50px rgba(0,0,0,.65); pointer-events:auto; }
   #exCard h3 { margin:0; padding-right:34px; font-size:20px; font-weight:900; }
   .note { font-size:11.5px; opacity:.65; margin-top:8px; line-height:1.4; }
-  #exCard .stat { grid-template-columns:repeat(3,1fr); gap:6px; }
+  #exCard .stat { grid-template-columns:repeat(4,1fr); gap:6px; }
+  #exCard .stat .q { font-size:10px; font-weight:800; letter-spacing:.04em; margin-top:1px; } .perf { color:#6fe8ff; }
   #exCard .stat .v { font-size:18px; } #exCard .stat .v small { font-size:11px; opacity:.7; font-weight:700; }
   #exCard .big { margin-top:10px; padding:12px; font-size:17px; }
   #exX { position:absolute; top:8px; right:8px; width:32px; height:32px; border-radius:50%; border:1px solid var(--line); background:rgba(255,255,255,.08); color:var(--cream); font-size:14px; font-weight:800; cursor:pointer; padding:0; }
@@ -508,7 +509,8 @@
       <ol>
         <li>Once the coach says yes, you come in on the next lap. <b>Burn</b>: sprint off the front.</li>
         <li>Swing outside and hold <b>BRAKE</b> to skid down to about <b>10 mph</b> as you reach your pit. Let go under 10 mph and you soft-pedal back up to it.</li>
-        <li>Your next rider waits on the inside of the pit lane and starts running as you arrive. Pass on their <b>right</b>, between them and the wall, at <b>8 to 12 mph</b>. They take the bike at a run: a clean exchange.</li>
+        <li>Your next rider waits on the inside of the pit lane and starts running as you arrive. Pass on their <b>right</b>, between them and the wall, at <b>8 to 12 mph</b>. They take the bike at a run.</li>
+        <li>A running exchange is graded <b>Perfect, Great, Good or Rough</b> on your speed and your line. <b>Perfect</b> is 11 to 12 mph and within a metre of your runner: their run goes into the bike and you leave the pit 4 mph quicker. The gauge by your speed shows ★ when you're on it.</li>
         <li>You get a short replay and a summary of your set, then you ride on as the next rider with a <b>full energy bar and sprint</b>.</li>
       </ol>
       <ul>
@@ -600,6 +602,10 @@ const CFG = {
   // at up to handWide the runner comes across to the bike instead.
   // Nothing slows the player for them. Blow through the pit lane over pitCrashV (18 mph) and pitCrashP
   // of the time the bike goes down.
+  // A running exchange is graded on speed and line. handFast (11 mph) and up is fast, handPace (9.5 mph)
+  // and up is on pace, under that is the slow side of the window. Within handTight m of the runner's
+  // right is a tight line. See gradeHandoff and LAUNCH for what each grade is worth out of the pit.
+  handFast: 4.92, handPace: 4.25, handTight: 1.0,
   handV: 4.5, handLo: 3.6, handHi: 5.4, handCrawl: 2.2, handWide: 7.2, pitCrashV: 8, pitCrashP: 0.25, runDecel: 1.8, skidDecel: 3.6, penaltySec: 2, exPenaltySec: 10, pitLen: 4.88, // a pit is 16 ft
   paceV: 9.5,
   pullK: 1.17, chaseK: 1.3,
@@ -1380,7 +1386,7 @@ function checkExchange(r, now) {
   if (r.isPlayer && r.exPhase !== r._lastPhase && !game.sprintIn) {
     if (r.exPhase === 'burn') { if (game.yellow) flash('PIT NEXT', 'Yellow flag: hold your place until you swing out'); else flash('BURN!', 'Sprint off the front to open a gap'); buzz(30); }
     if (r.exPhase === 'swing') flash('SWING OUTSIDE', 'Pit lane, to the right of your waiting rider');
-    if (r.exPhase === 'brake') { flash('SLOW TO 10 MPH', 'Hold BRAKE · match your runner at 8 to 12 mph, on their right'); buzz([20, 20, 20]); }
+    if (r.exPhase === 'brake') { flash('SLOW TO 10 MPH', 'Hold BRAKE · 8 to 12 mph on your runner\'s right · 11 to 12 and tight to them is perfect'); buzz([20, 20, 20]); }
     r._lastPhase = r.exPhase;
   }
   if (game.sprintIn && r.isPlayer && dist < -CFG.pitLen + 0.3) { r.v = Math.min(r.v, CFG.handHi); doHandoff(r, now); return; }   // the intro's handoff always happens
@@ -1428,7 +1434,7 @@ function apronCam(d, h = 1.3) { const o = tp(d, W + 0.3); return new THREE.Vecto
 // The running exchange didn't happen. The bike skids down to a crawl (it never stops) and the runner
 // comes after it. hot: blew through the pit too fast to match. wide: off the runner's line.
 function startChase(r, kind, now) {
-  r.ex = { kind, t0: now, v0: r.v };
+  r.ex = { kind, t0: now, v0: r.v, lat: r.u - WAIT_U };
   r.sprint = false; r.safeT = Math.max(r.safeT, 4);
   if (!r.isPlayer || game.sprintIn) return;
   game.control = false; input.braking = false; touches.clear(); buzz([60, 40, 60]);
@@ -1470,20 +1476,38 @@ function signalExchange() {
   flash(cheap ? 'COACH: "BRING IT IN UNDER YELLOW!"' : 'COACH: "BRING IT IN!"', `Exchange next lap. Burn in ${Math.round(exDist(r) - EX.burn)} m, pit ${r.pit + 1}`, 3.2);
 }
 
+// A running exchange gets a grade from two things the rider coming in controls. Speed: the bike is the
+// baton, so the faster it changes hands (inside what a runner can match), the better. Line: lat is how
+// far to the runner's right the bike came through, and the closer it is, the less they reach across.
+//   fast + tight: perfect.  fast or tight with the other one fair: great.  one of them: good.  neither: rough.
+// LAUNCH is what the grade is worth: push is the speed the fresh rider's run adds to the bike (m/s), and
+// mount is how long (s) before they are on the pedals.
+const LAUNCH = { perfect: { push: 2.0, mount: 0.3 }, great: { push: 0.8, mount: 0.4 }, good: { push: 0, mount: 0.45 }, rough: { push: 0, mount: 0.8 } };
+const speedTier = (v) => (v >= CFG.handFast ? 2 : v >= CFG.handPace ? 1 : 0);
+const tightLine = (lat) => lat <= CFG.handTight;
+function gradeHandoff(v, lat) { return ['rough', 'good', 'great', 'perfect'][speedTier(v) + (tightLine(lat) ? 1 : 0)]; }
+
 // hit: the bike ran into the waiting rider (the side it glanced off to). The exchange still counts and
 // the fresh rider carries on, but only after picking the bike up off the cinders.
 // kind: clean (matched at a run), slow (under handLo), hot (blew through, chased down), wide (off the line).
 function doHandoff(r, now, hit = 0, kind = 'clean') {
   const vh = r.v, into = r.d - pitD(r), chaseT = r.ex ? now - r.ex.t0 : 0, v0 = r.ex ? r.ex.v0 : vh;
   const posBefore = positionOf(r), done = r.set, wt = waitingOf(r);
+  const lat = r.ex ? r.ex.lat : r.u - WAIT_U;              // how far to the runner's right the bike came in
+  // The grade of a running exchange. The intro's handoff is ridden for you, so it is a plain good one.
+  const grade = hit || kind !== 'clean' ? null : game.sprintIn && r.isPlayer ? 'good' : gradeHandoff(vh, lat);
+  const launch = grade ? LAUNCH[grade] : null;
   r.exCount++; r.armed = false; r.freshT = 25; r.brake = 0; r.ease = 0; r.onWheel = null; r.lock = null;
   r.misses = 0; r.signalT = 0; r._lastPhase = null; r.wobble = 0; r.ex = null;
-  r.handoff = { vh, v0, kind, into, chaseT, t: now, posBefore, hit: !!hit };
+  r.handoff = { vh, v0, kind, grade, lat, push: launch ? launch.push : 0, into, chaseT, t: now, posBefore, hit: !!hit };
+  if (grade === 'perfect') r.perfects = (r.perfects || 0) + 1;
   r.exLap = r.isPlayer ? Infinity : nextExLap(r.exLap, r);    // rivals ride another set; the player calls their own
   // The bike is the baton: it keeps the speed it was handed off at. A matched runner is on and pedalling
   // in a few strides. One who had to chase it takes longer to get on the longer they ran.
-  r.v = vh;
-  r.mountT = hit ? 0 : kind === 'clean' ? 0.45 : kind === 'slow' ? 1 : clamp(1.5 + 0.9 * chaseT, 2, 4.5);
+  // A well judged one is worth more than that: the fresh rider's run goes into the bike (LAUNCH).
+  r.v = vh + (launch ? launch.push : 0);
+  r.mountT = hit ? 0 : launch ? launch.mount : kind === 'slow' ? 1 : clamp(1.5 + 0.9 * chaseT, 2, 4.5);
+  r.handoff.mountT = r.mountT;
   r.mount = !hit && kind === 'clean' ? 1 : 0;              // the flying mount is only seen on a clean one; the rest cut
   r.energy = CFG.wPrime; r.effortW = 0; r.gassed = false; r.sprint = false;   // fresh rider: full bar, sprint ready
   r.targetU = 3; r.ai.lead = 0; r.ai.attack = 0; r.ai.bridging = false; r.ai.chase = false;
@@ -4886,7 +4910,10 @@ function updateHUD(dt) {
   if (nt.className !== trend) { nt.className = trend; nt.innerHTML = arrows; }
   const ng = $('nrg'); ng.classList.toggle('burn', trend === 'burn'); ng.classList.toggle('low', e < 0.2 && !p.gassed); ng.classList.toggle('gassed', p.gassed);
   // Coming in to the pit the readout turns into the handoff gauge: brake, in the window, or too slow.
-  const hand = nearPit && !p.ex && exDist(p) < EX.coast ? (p.v > CFG.handHi ? ['#ff6b5e', '▼ BRAKE'] : p.v >= CFG.handLo ? ['#3ee07a', '✓ MATCHED'] : ['#ffe066', '▲ TOO SLOW']) : null;
+  // Inside the window it also says what is between you and a perfect one: more speed, or a tighter line.
+  const pLat = p.u - WAIT_U, pTight = pLat >= WAIT_HIT - 0.15 && tightLine(pLat), pFast = speedTier(p.v) === 2;
+  const inWin = pFast && pTight ? ['#6fe8ff', '★ PERFECT'] : pFast ? ['#3ee07a', '✓ FAST · ◀ TIGHTER'] : pTight ? ['#3ee07a', '✓ MATCHED · ▲ 11 FOR PERFECT'] : ['#3ee07a', '✓ MATCHED'];
+  const hand = nearPit && !p.ex && exDist(p) < EX.coast ? (p.v > CFG.handHi ? ['#ff6b5e', '▼ BRAKE'] : p.v >= CFG.handLo ? inWin : ['#ffe066', '▲ TOO SLOW']) : null;
   $('speed').innerHTML = hand ? `<b style="color:${hand[0]}">${(p.v * MPS_TO_MPH).toFixed(1)}</b> <span>mph</span> · <b style="color:${hand[0]}">${hand[1]}</b>` : `${(p.v * MPS_TO_MPH).toFixed(1)} <span>mph</span> · ${vo2}% <span>VO₂max</span>`;
   $('wobV').style.opacity = p.active ? (clamp(p.wobble, 0, 1) * (0.75 + 0.25 * Math.sin(game.t * 14))).toFixed(2) : 0;
   drawLane(); drawMini();
@@ -5390,14 +5417,25 @@ function onPlayerExchange(r, done) {
   const pos = h.posBefore, delta = done.pos0 - pos;
   const dr = r.draftTime - done.draft0, wn = r.windTime - done.wind0;
   const mph = (v) => (v * MPS_TO_MPH).toFixed(0), win = `${mph(CFG.handLo)} to ${mph(CFG.handHi)} mph`;
-  const verdict = { clean: '<span class="up">CLEAN</span>', slow: '<span class="flat">TOO SLOW</span>', hot: '<span class="down">BLEW THROUGH</span>', wide: '<span class="down">OFF THE LINE</span>' }[h.kind];
+  // The verdict: four grades of running exchange, then the three ways of not getting one.
+  const verdict = { perfect: '<span class="perf">★ PERFECT</span>', great: '<span class="up">GREAT</span>', good: '<span class="up">GOOD</span>', rough: '<span class="flat">ROUGH</span>',
+    slow: '<span class="flat">TOO SLOW</span>', hot: '<span class="down">BLEW THROUGH</span>', wide: '<span class="down">OFF THE LINE</span>' }[h.grade || h.kind];
+  // The three things it is made of, each with its own rating: the speed you came in at, the line you
+  // came in on, and what the fresh rider got out of it.
+  const q = (cls, txt) => `<div class="q ${cls}">${txt}</div>`, vIn = h.kind === 'clean' ? h.vh : h.v0, st = speedTier(vIn);
+  const qSpeed = vIn > CFG.handHi ? q('down', 'TOO FAST') : vIn < CFG.handLo ? q('flat', 'TOO SLOW') : st === 2 ? q('perf', 'FAST') : st === 1 ? q('up', 'ON PACE') : q('flat', 'SLOW SIDE');
+  const qLine = h.kind === 'wide' || h.lat < 0 ? q('down', 'OFF THE LINE') : tightLine(h.lat) ? q('perf', 'TIGHT') : q('flat', 'WIDE');
+  const qLaunch = { perfect: q('perf', 'FLYING START'), great: q('up', 'QUICK'), good: q('up', 'AT A RUN'), rough: q('flat', 'SLOW MOUNT'), slow: q('flat', 'FROM A CRAWL'), hot: q('down', 'CHASED DOWN'), wide: q('down', 'CAME ACROSS') }[h.grade || h.kind];
   const past = Math.max(0, h.into - CFG.pitLen);
   const why = {
-    clean: `Matched your runner at ${mph(h.vh)} mph and the bike never slowed: they took it at a run.`,
+    perfect: `Fast and tight: ${mph(h.vh)} mph, right off your runner's shoulder. Their run went into the bike: it left the pit ${mph(h.push)} mph quicker than you brought it in.`,
+    great: `Matched your runner at ${mph(h.vh)} mph and they took it at a run, ${mph(h.push)} mph quicker out of the pit. ${st === 2 ? 'Tighter to them and it is perfect.' : `Bring it in at ${mph(CFG.handFast)} to ${mph(CFG.handHi)} mph and it is perfect.`}`,
+    good: `Matched your runner at ${mph(h.vh)} mph and the bike never slowed: they took it at a run. ${st === 0 ? 'More speed' : 'A tighter line'} gets them a push out of the pit.`,
+    rough: `You made the running exchange at ${mph(h.vh)} mph, but slow and wide of your runner: they had to reach across and were late on the pedals.`,
     slow: `You came in at ${mph(h.vh)} mph, too slow for a running exchange (${win}). The bike left the pit at a crawl.`,
     hot: `You came through at ${mph(h.v0)} mph, too fast to match (${win}). Your runner chased the bike ${past.toFixed(0)} m past the pit while it skidded down to ${mph(h.vh)} mph.`,
     wide: `You weren't on your runner's right at a speed they could match (${win}), so they had to come to the bike${past > 1 ? `, ${past.toFixed(0)} m past the pit` : ''}. It left at ${mph(h.vh)} mph.`,
-  }[h.kind];
+  }[h.grade || h.kind];
   const lapNow = clamp(raceLaps(r.d) + 1, 1, game.totalLaps), short = game.reqEx - r.exCount;
   if (!game.sprintIn) $('exCard').innerHTML = `<button id="exX" aria-label="Close">✕</button><h3>EXCHANGE ${r.exCount} · ${verdict}</h3>
     <div class="stat">
@@ -5406,7 +5444,9 @@ function onPlayerExchange(r, done) {
       <div><div class="l">BEST LAP</div><div class="v">${best ? best.toFixed(2) + 's' : '–'}</div></div>
       <div><div class="l">POSITION</div><div class="v">P${pos} <span class="${delta > 0 ? 'up' : delta < 0 ? 'down' : 'flat'}">${delta > 0 ? '▲' + delta : delta < 0 ? '▼' + -delta : '±0'}</span></div></div>
       <div><div class="l">IN A DRAFT</div><div class="v">${((dr / Math.max(1, dr + wn)) * 100).toFixed(0)}%</div></div>
-      <div><div class="l">HANDOFF</div><div class="v">${(h.vh * MPS_TO_MPH).toFixed(1)} <small>mph</small></div></div>
+      <div><div class="l">SPEED IN</div><div class="v">${(vIn * MPS_TO_MPH).toFixed(1)} <small>mph</small></div>${qSpeed}</div>
+      <div><div class="l">LINE</div><div class="v">${Math.abs(h.lat).toFixed(1)} <small>m ${h.lat < 0 ? 'left' : 'off'}</small></div>${qLine}</div>
+      <div><div class="l">LAUNCH</div><div class="v">${((h.vh + h.push) * MPS_TO_MPH).toFixed(1)} <small>mph</small></div>${qLaunch}</div>
     </div>
     <div class="note">${why} Rider ${(r.exCount % 4) + 1} of 4 is on the bike with a full energy bar. ${game.open ? `Lap ${lapNow - game.lapBase}` : `Lap ${lapNow} of ${game.totalLaps}`}${short > 0 ? ` · ${short} more exchange${short > 1 ? 's' : ''} required` : ''}.</div>
     <button class="big" id="rideOn">RIDE ON ▶</button><div class="note deskOnly" style="text-align:center;margin-top:6px">Press any key to ride on</div>`;
@@ -5419,7 +5459,8 @@ function onPlayerExchange(r, done) {
   game.control = false; input.braking = false; touches.clear();
   cam.mode = 'exch'; cam.pos.copy(game.exClip.cam); cam.look.set(f.x, 0.9, f.z);
   $('hud').classList.add('cine'); $('cineBars').classList.add('on');
-  sfx.cheer(3); buzz(30);
+  sfx.cheer(h.grade === 'perfect' ? 5 : 3); buzz(h.grade === 'perfect' ? [30, 40, 30, 40, 60] : 30);
+  if (h.grade === 'perfect' && !game.sprintIn) sfx.ding();
   if (!music.final && !game.sprintIn) music.pending = { track: (music.track + 1) % FINAL_TRACK, bar: 8 };   // new rider, new track
 }
 function updateExClip(rdt) {
@@ -5448,7 +5489,8 @@ function rideOn() {
     flash('YOU\'RE ON THE BIKE', `${game.sprintLaps} laps to go · P${pos}${lead !== p ? ` · ${Math.max(1, Math.round(lead.d - p.d))} m to the leader` : ''} · fresh legs, full energy bar`, 3.6); sfx.whoosh(); buzz([40, 30, 40]);
     return;
   }
-  flash(`RIDER ${(player.exCount % 4) + 1} ON THE BIKE`, 'Fresh legs: full energy bar and sprint', 3); sfx.whoosh(); buzz(20);
+  const hg = player.handoff && player.handoff.grade, hp = player.handoff ? (player.handoff.push * MPS_TO_MPH).toFixed(0) : 0;
+  flash(hg === 'perfect' ? 'PERFECT EXCHANGE' : `RIDER ${(player.exCount % 4) + 1} ON THE BIKE`, hg === 'perfect' ? `Flying start: +${hp} mph out of the pit · full energy bar and sprint` : hg === 'great' ? `Quick start: +${hp} mph out of the pit · full energy bar and sprint` : 'Fresh legs: full energy bar and sprint', 3); sfx.whoosh(); buzz(20);
 }
 
 // Across the line. The first rider to finish the last lap takes the checkered flag, and after that
@@ -5653,7 +5695,7 @@ function finish() {
     <h2>YOUR RACE</h2>
     <div class="stat">
       ${tile('AVG LAP', avg ? avg.toFixed(2) + 's' : '–')}${tile('BEST LAP', best ? best.toFixed(2) + 's' : '–')}
-      ${tile('EXCHANGES', p.exCount, `of ${game.reqEx} required`, p.exShort ? 'down' : '')}${tile('LAPS LED', p.lapsLed)}
+      ${tile('EXCHANGES', p.exCount, `of ${game.reqEx} required · ${p.perfects || 0} perfect`, p.exShort ? 'down' : '')}${tile('LAPS LED', p.lapsLed)}
       ${tile('TIME IN A DRAFT', drafted.toFixed(0) + '%')}${tile('SPRINT USED', p.sprintUsed.toFixed(0) + 's')}
       ${tile('TOP SPEED', (p.topV * MPS_TO_MPH).toFixed(1), 'mph')}${tile('WRECKS', p.wrecks || 'none', '', p.wrecks ? 'down' : 'up')}
       ${tile('PENALTY', p.penalty ? '+' + p.penalty + 's' : 'none', '', p.penalty ? 'down' : 'up')}${tile('AVG SPEED', (((p.finLaps * S) / Math.max(1, raceT)) * MPS_TO_MPH).toFixed(1), 'mph')}
@@ -6019,7 +6061,7 @@ loop();
 requestAnimationFrame(() => requestAnimationFrame(() => window.__bootReady()));
 
 // Test hook (used by the headless check script; harmless in play)
-window.__l5 = { THREE, scene, paceCar, setPaceCar, PACE_CARS, setYear, yearField, fieldYears, rollGrid, buildMenu, L500, get TEAMS() { return TEAMS; }, tp, get mascot() { return mascot; }, buildRider, buildPerson, simStep, STEP, aiCrash, pitCrew, runnerGap, pull, get podium() { return podium; }, skipFinish, rideOn, music, TRACKS, ahead, finishRider, signalExchange, atPit, pitRel, Q, renderer, get pixelRatio() { return pixelRatio; }, cam, camera, exDist, EX, game, input, get order() { return order; }, get riders() { return riders; }, get player() { return player; }, wind, CFG, startRace, skipSprintIn, skipToLap, lapPos, raceLaps, pitLapPos, S, LINE,
+window.__l5 = { THREE, scene, paceCar, setPaceCar, PACE_CARS, setYear, yearField, fieldYears, rollGrid, buildMenu, L500, get TEAMS() { return TEAMS; }, tp, get mascot() { return mascot; }, buildRider, buildPerson, simStep, STEP, aiCrash, pitCrew, runnerGap, pull, get podium() { return podium; }, skipFinish, rideOn, music, TRACKS, ahead, finishRider, signalExchange, atPit, pitRel, Q, renderer, get pixelRatio() { return pixelRatio; }, cam, camera, exDist, EX, game, input, get order() { return order; }, get riders() { return riders; }, get player() { return player; }, wind, CFG, startRace, skipSprintIn, skipToLap, lapPos, WAIT_U, gradeHandoff, LAUNCH, raceLaps, pitLapPos, S, LINE,
   get player() { return player; }, game, CFG, input,
   get cine() { return cine; }, get wreckZone() { return wreckZone; }, bump, startWreck, slipChance, slipCheck,
   run(sec, fps = 60) { for (let i = 0; i < sec * fps; i++) stepFrame(1 / fps); },   // step frames by hand (headless checks)
