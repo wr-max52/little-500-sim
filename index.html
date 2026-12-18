@@ -129,12 +129,14 @@
   .year select option { color:#111; }
   .year button:hover, .year select:hover { background:rgba(255,255,255,.12); }
   .jersey { width:26px; height:26px; border-radius:6px 6px 4px 4px; flex:none; position:relative; box-shadow:inset 0 -3px 0 rgba(0,0,0,.25); }
-  #fieldTag { display:inline-block; margin:2px 0 10px; padding:6px 11px; border-radius:8px; background:rgba(153,0,0,.55); border:1px solid rgba(255,255,255,.22); font-size:12px; font-weight:800; letter-spacing:.06em; }
-  #fieldTag b { color:#ffd9d9; }
   .seg { display:flex; gap:6px; flex-wrap:wrap; }
   .seg button { flex:1; min-width:70px; padding:10px 6px; border-radius:10px; border:2px solid transparent; background:rgba(255,255,255,.07); color:var(--cream); font-weight:800; font-size:13px; cursor:pointer; }
   .seg button:hover { background:rgba(255,255,255,.12); }
   .seg button.sel { border-color:var(--cream); background:rgba(255,255,255,.16); }
+  /* Race picker: the two full races side by side as big buttons, the three short modes in a row under them. */
+  #raceLen { display:grid; grid-template-columns:repeat(6, 1fr); }
+  #raceLen button { grid-column:span 2; min-width:0; }
+  #raceLen button.main { grid-column:span 3; padding:22px 6px; font-size:18px; letter-spacing:.03em; }
   .big { width:100%; margin-top:16px; padding:15px; border:none; border-radius:14px; background:linear-gradient(180deg,#b30d0d,#8a0000); color:#fff; font-size:19px; font-weight:900; letter-spacing:.08em; box-shadow:0 5px 0 #4d0000; cursor:pointer; }
   .big small { font-size:11px; opacity:.7; letter-spacing:.04em; margin-left:8px; font-weight:700; }
   .big:hover { filter:brightness(1.1); }
@@ -348,7 +350,7 @@
   <div id="exCount">EXCH 0/10</div>
   <div id="gaps"></div>
   <div id="draftWrap"><div id="draftBar"><div id="draftFill"></div></div><div id="draftTxt">IN THE WIND</div></div>
-  <div id="sys"><div id="flagPole" title="Flag status"><div id="flag"></div></div><button id="bLine" class="hidden" title="Restart at the line (L)">⟲ LINE</button><button id="bPause" title="Pause (P)">❚❚</button><button id="bMute" title="Mute all sound (M)">♪</button><button id="bFull" class="deskOnly" title="Fullscreen (F)">⛶</button></div>
+  <div id="sys"><div id="flagPole" title="Flag status"><div id="flag"></div></div><button id="bMenu" class="hidden" title="Back to the menu" aria-label="Back to the menu">☰</button><button id="bLine" class="hidden" title="Restart at the line (L)">⟲ LINE</button><button id="bPause" title="Pause (P)">❚❚</button><button id="bMute" title="Mute all sound (M)">♪</button><button id="bFull" class="deskOnly" title="Fullscreen (F)">⛶</button></div>
   <div id="msg"></div>
   <div id="speed">0.0 <span>mph</span> · 0% <span>VO₂max</span></div>
   <button id="skip">SKIP TO TURN 4 ▶</button>
@@ -376,8 +378,11 @@
 <section id="menu" class="screen">
   <div class="panel">
     <h1>LITTLE <b>500</b><br/>SIM</h1>
-    <div class="sub">Bill Armstrong Stadium · quarter-mile cinder oval · 10-team field. Ride the whole race, from the pace lap to the checkered flag. You call every exchange; your coach decides if you've earned it.</div>
-    <div id="fieldTag"></div>
+    <div class="sub">Welcome to Bill Armstrong Stadium. Choose the race you want to win, if you've got what it takes.</div>
+    <h2>YEAR <span style="opacity:.6" id="yearNote"></span></h2>
+    <div class="year"><button id="yearPrev" aria-label="Earlier year">◀</button><select id="yearSel" aria-label="Year of the field"></select><button id="yearNext" aria-label="Later year">▶</button></div>
+    <h2>MEN'S OR WOMEN'S <span style="opacity:.6" id="fieldNote"></span></h2>
+    <div class="seg" id="fieldSel"><button data-v="men">Men's</button><button data-v="women">Women's</button></div>
     <div id="bootErr" class="hidden" role="alert"></div>
     <div class="col"><h2>YOUR TEAM <span style="opacity:.6" id="teamNote"></span></h2>
     <div id="teams"></div>
@@ -387,10 +392,8 @@
     <h2>QUALIFYING <span style="opacity:.6">(4 laps, best time takes the pole · rows of 3)</span></h2>
     <div id="quals"></div>
     </div>
-    <div class="col"><h2>RACE LENGTH <span style="opacity:.6">(the men ride 200 laps, about 2 hours · the women ride 100, about 1:10)</span></h2>
-    <div class="seg" id="raceLen"><button data-v="5">Last 5 laps</button><button data-v="10">Last 10 laps</button><button data-v="100">Women's 100</button><button data-v="200" class="sel">Men's 200</button></div>
-    <div id="fieldRow" class="hidden"><h2>WHICH RACE <span style="opacity:.6" id="fieldNote"></span></h2>
-    <div class="seg" id="fieldSel"><button data-v="men">Men's</button><button data-v="women">Women's</button></div></div>
+    <div class="col"><h2>RACE <span style="opacity:.6">(the men ride 200 laps, about 2 hours · the women ride 100, about 1:10)</span></h2>
+    <div class="seg" id="raceLen"><button data-v="100" class="main">Women's 100</button><button data-v="200" class="main sel">Men's 200</button><button data-v="5">Last 5</button><button data-v="10">Last 10</button><button data-v="0">Open track</button></div>
     <h2>WIND</h2>
     <div class="seg" id="windSel"><button data-v="calm">Calm</button><button data-v="breezy" class="sel">Breezy</button><button data-v="gusty">Gusty</button></div>
     <button class="big" id="go">TO THE LINE <small class="deskOnly">Enter ↵</small></button>
@@ -408,11 +411,13 @@
       <h2>THE RULES</h2>
       <ul>
         <li><b>Two races:</b> the men have raced 200 laps here since 1951. The women have raced 100 since 1988, the year after four Kappa Alpha Theta riders tried to qualify for the men's race. Same track, same bikes, same exchanges, same checkered flag.</li>
+        <li><b>The year:</b> every men's field since 1951 and every women's since 1988. The year changes which teams you can pick, their names and their jerseys: yellow for the defending champion, green for the pole winner, white for the Spring Series winner. The race itself stays the same.</li>
         <li><b>Winning:</b> first across the line after the last lap.</li>
         <li><b>Exchanges:</b> one for every 20 laps: at least 10 in the men's 200, and 5 in the women's 100. Each one you're short costs 10 s at the finish.</li>
         <li><b>Calling one:</b> you decide when to come in. Signal as you ride past your pit. Your coach says yes once you've burned half your energy bar or ridden 6 laps of your set. Otherwise it's "Ride harder!" and you go around again.</li>
         <li><b>Late in the race:</b> signal with two laps or fewer to go and it's "No time left, good luck". You ride it home.</li>
         <li><b>Last 5</b> and <b>Last 10</b> drop you into the end of the men's or the women's race, whichever you pick: your team makes its last exchange, you get on the bike with fresh legs, and you sprint it home.</li>
+        <li><b>Open track</b> is the warm up before the race: no pace lap, no flags to win, no finish. The field is already riding (drafting, attacking, exchanging) and your coach says "run exchanges": your team hands off, you get on, and you ride as long as you like. The coach says yes every time you signal. There's a lap counter and an exchange counter, and the <b>☰</b> button takes you back to the menu.</li>
       </ul>
       <h2>HOW TO RIDE</h2>
       <ul>
@@ -437,9 +442,6 @@
         <li><b>Past your pit flat out:</b> it's a miss. Go around and try again.</li>
       </ul>
     </div>
-    <h2>YEAR <span style="opacity:.6" id="yearNote"></span></h2>
-    <div class="year"><button id="yearPrev" aria-label="Earlier year">◀</button><select id="yearSel" aria-label="Year of the field"></select><button id="yearNext" aria-label="Later year">▶</button></div>
-    <div class="sub" style="margin:6px 0 0">Every men's field since 1951 and every women's since 1988. The year changes which teams you can pick, their names and their jerseys: yellow for the defending champion, green for the pole winner, white for the Spring Series winner. The race itself stays the same.</div>
     </div>
   </div>
 </section>
@@ -1357,7 +1359,7 @@ function signalExchange() {
   }
   const used = Math.round((1 - nrg(r)) * 100), setLaps = (r.d - r.set.d0) / S;
   const cheap = game.yellow && setLaps >= 2;   // under yellow the pack isn't racing: a cheap exchange
-  if (nrg(r) > CFG.coachEnergy && setLaps < CFG.coachLaps && !cheap) {
+  if (nrg(r) > CFG.coachEnergy && setLaps < CFG.coachLaps && !cheap && !game.open) {   // open track is exchange practice: the coach always says yes
     r.signalT = 1.2; r.coachNo = (r.coachNo || 0) + 1; buzz([50, 40, 50]); sfx.tone(196, 0.28, 'sawtooth', 0.12, 150);
     flash('COACH: "RIDE HARDER!"', `${used}% burned, ${setLaps.toFixed(1)} laps into your set. Burn ${Math.round((1 - CFG.coachEnergy) * 100)}% or ride ${CFG.coachLaps} laps, then signal again`, 3.2);
     return;
@@ -3922,7 +3924,7 @@ let muted = false;
 function setPaused(v) { if (game.state !== 'pace' && game.state !== 'race') v = false; game.paused = v; $('pause').classList.toggle('hidden', !v); if (v) { touches.clear(); input.braking = false; } if (actx) v ? actx.suspend() : actx.resume(); }
 function toggleMute() { muted = !muted; $('bMute').classList.toggle('off', muted); if (sfx.master) sfx.master.gain.value = muted ? 0 : 0.7; }
 function toggleFull() { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.().catch(() => {}); }
-for (const [id, fn] of [['bLine', restartAtLine], ['bPause', () => setPaused(!game.paused)], ['bMute', toggleMute], ['bFull', toggleFull]]) $(id).addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); fn(); });
+for (const [id, fn] of [['bMenu', toMenu], ['bLine', restartAtLine], ['bPause', () => setPaused(!game.paused)], ['bMute', toggleMute], ['bFull', toggleFull]]) $(id).addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); fn(); });
 $('pause').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); setPaused(false); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) setPaused(true); });
 addEventListener('keydown', (e) => {
@@ -4177,7 +4179,8 @@ const sfx = {
 // ---------- HUD ----------
 let msgT = 0;
 // Event text: what just happened and what to do. It always stays up 3 to 5 s, long enough to read.
-function flash(title, sub = '', sec = 3.5) { const m = $('msg'); m.innerHTML = `${title}${sub ? `<small>${sub}</small>` : ''}`; m.classList.add('show'); msgT = clamp(sec, 3, 5); }
+// hold: stay up for the full sec (the intro's cards), not the usual 3 to 5 s
+function flash(title, sub = '', sec = 3.5, hold = false) { const m = $('msg'); m.innerHTML = `${title}${sub ? `<small>${sub}</small>` : ''}`; m.classList.add('show'); msgT = hold ? sec : clamp(sec, 3, 5); }
 const fmt = (t) => { const m = Math.floor(t / 60), s = t - m * 60; return `${m}:${s.toFixed(1).padStart(4, '0')}`; };
 const fmtClock = (t) => (t < 600 ? fmt(t) : `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`);   // long races drop the tenths
 function positionOf(r) { return order.indexOf(r) + 1; }
@@ -4191,10 +4194,10 @@ function updateHUD(dt) {
   const p = player, pos = positionOf(p);
   $('hPos').innerHTML = `${pos}<small>/${riders.length}</small>`;
   const lap = clamp(raceLaps(p.d) + 1, 1, game.totalLaps), short = game.reqEx - p.exCount;
-  $('hLap').innerHTML = game.state === 'pace' ? 'PACE' : p.armed ? `<small>PIT</small> ${Math.max(0, exDist(p)).toFixed(0)}<small>m</small>` : `${lap}<small>/${game.totalLaps}</small>`;
-  const ec = $('exCount'), ecTxt = `EXCH ${p.exCount}/${game.reqEx}`;
+  $('hLap').innerHTML = game.state === 'pace' ? 'PACE' : p.armed ? `<small>PIT</small> ${Math.max(0, exDist(p)).toFixed(0)}<small>m</small>` : game.open ? `${Math.max(1, lap - game.lapBase)}` : `${lap}<small>/${game.totalLaps}</small>`;
+  const ec = $('exCount'), ecTxt = game.open ? `EXCH ${p.exCount}` : `EXCH ${p.exCount}/${game.reqEx}`;
   if (ec.textContent !== ecTxt) ec.textContent = ecTxt;
-  ec.classList.toggle('hidden', !game.reqEx);
+  ec.classList.toggle('hidden', !game.reqEx && !game.open);
   ec.classList.toggle('short', short > 0 && game.totalLaps - lap < short * 6 + 4);
   $('signal').classList.toggle('hidden', !(canSignal(p) && atPit(p)) || !!cine);
   $('hTime').textContent = game.greenT ? fmtClock((p.finished ? p.finishT : game.t) - game.greenT) : '0:00.0';
@@ -4312,7 +4315,7 @@ function drawMini() {
 }
 
 // ---------- Game flow ----------
-const game = { state: 'menu', t: 0, control: false, greenT: 0, teamIdx: 0, race: 'M', year: Math.max(...fieldYears('M')), windKind: 'breezy', endT: 0, totalLaps: 200, women: false, fieldPick: null, sprintLaps: 0, sprintIn: null, reqEx: 10, winner: null, white: false, exClip: null, exHold: false };
+const game = { state: 'menu', t: 0, control: false, greenT: 0, teamIdx: 0, race: 'M', year: Math.max(...fieldYears('M')), windKind: 'breezy', endT: 0, totalLaps: 200, women: false, fieldPick: 'men', sprintLaps: 0, open: false, lapBase: 0, sprintIn: null, reqEx: 10, winner: null, white: false, exClip: null, exHold: false };
 
 // Qualifying order and pit picks. You're P3, so P1 and P2 pick before you; the rest pick after.
 // Qualifications: four timed laps, one rider each, with three exchanges at the line. The fastest time
@@ -4402,9 +4405,8 @@ function setYear(year) {
 // The years on offer follow the race: the men's go back to 1951, the women's to 1988.
 function fillYears() { $('yearSel').innerHTML = fieldYears(game.race).reverse().map((y) => `<option value="${y}">${y}</option>`).join(''); $('yearSel').value = game.year; }
 { const sel = $('yearSel');
-  const show = () => $('teams').scrollIntoView({ block: 'center', behavior: 'smooth' });   // the list is up the page from the setting
-  sel.onchange = () => { setYear(+sel.value); show(); };
-  const step = (d) => { const years = fieldYears(game.race), y = years[years.indexOf(game.year) + d]; if (y) { setYear(y); show(); } };
+  sel.onchange = () => setYear(+sel.value);
+  const step = (d) => { const years = fieldYears(game.race), y = years[years.indexOf(game.year) + d]; if (y) setYear(y); };
   $('yearPrev').onclick = () => step(-1); $('yearNext').onclick = () => step(1); }
 // Which race: the men's (200 laps) or the women's (100). Each has its own teams, so the team list,
 // the years, the qualifying times, the pit picks and the flags on the main stand all follow the field.
@@ -4415,29 +4417,31 @@ function setField(women) {
   const years = fieldYears(game.race), year = years.reduce((a, y) => (Math.abs(y - game.year) < Math.abs(a - game.year) ? y : a));
   game.year = year; fillYears(); setYear(year);
 }
-// The race length buttons. A full race names its field: 100 laps is the women's race and 200 is the
-// men's. Last 5 and Last 10 can be either, so a men's / women's toggle shows under them. It starts
-// with neither picked (until a full race has been chosen), and the race can't start until one is.
-function syncMenu(picked = true) {   // picked: a button was pressed (false for the first draw, which leaves the toggle empty)
-  const v = +$('raceLen').querySelector('.sel').dataset.v, short = v < 100;
-  if (!short && picked) game.fieldPick = v === 100 ? 'women' : 'men';
-  $('fieldRow').classList.toggle('hidden', !short);
+// The race buttons and the men's / women's toggle at the top of the menu. A full race names its field:
+// 100 laps is the women's race and 200 is the men's, so picking one moves the toggle. Last 5, Last 10
+// and Open track (data-v 0) can be either, and ride whichever field the toggle is on (the men's to start).
+function syncMenu() {
+  const v = +$('raceLen').querySelector('.sel').dataset.v, short = v < 100, w = game.fieldPick === 'women';
+  if (!short && (v === 100) !== w) { game.fieldPick = v === 100 ? 'women' : 'men'; return syncMenu(); }   // a full race names its field
   for (const b of $('fieldSel').querySelectorAll('button')) b.classList.toggle('sel', b.dataset.v === game.fieldPick);
-  const need = short && !game.fieldPick;
-  if (game.fieldPick) setField(game.fieldPick === 'women');
-  $('fieldNote').textContent = need ? '(pick one to ride)' : `(the last ${v} of ${game.fieldPick === 'women' ? 100 : 200} laps)`;
-  $('fieldTag').innerHTML = need ? 'Pick the <b>men\'s</b> or the <b>women\'s</b> race'
-    : game.women ? '<b>WOMEN\'S LITTLE 500</b> · 100 laps, 25 miles · raced since 1988' : '<b>MEN\'S LITTLE 500</b> · 200 laps, 50 miles · raced since 1951';
-  if ($('bootErr').classList.contains('hidden')) $('go').disabled = need;
+  setField(w);
+  $('fieldNote').textContent = !v ? `(open track with the ${w ? "women's" : "men's"} field)` : short ? `(the last ${v} of ${w ? 100 : 200} laps)`
+    : w ? '(100 laps, 25 miles · raced since 1988)' : '(200 laps, 50 miles · raced since 1951)';
 }
 for (const id of ['raceLen', 'windSel']) for (const b of $(id).querySelectorAll('button')) b.onclick = () => { $(id).querySelectorAll('button').forEach((x) => x.classList.remove('sel')); b.classList.add('sel'); if (id === 'raceLen') syncMenu(); };
-for (const b of $('fieldSel').querySelectorAll('button')) b.onclick = () => { game.fieldPick = b.dataset.v; syncMenu(); };
+// The toggle at the top. With a full race picked it moves that pick too: the women's is 100 laps, the men's 200.
+for (const b of $('fieldSel').querySelectorAll('button')) b.onclick = () => {
+  game.fieldPick = b.dataset.v;
+  const cur = $('raceLen').querySelector('.sel');
+  if (+cur.dataset.v >= 100) { cur.classList.remove('sel'); $('raceLen').querySelector(`button[data-v="${b.dataset.v === 'women' ? 100 : 200}"]`).classList.add('sel'); }
+  syncMenu();
+};
 fillYears();
 rollGrid();
 buildMenu();
-syncMenu(false);
+syncMenu();
 $('go').onclick = () => { initAudio(); startRace(); };
-$('skip').onclick = (e) => { e.stopPropagation(); if (game.sprintLaps) { skipToLap(); return; } if (game.state === 'pace' && pace.d < T3 + 48) { const k = T3 + 48 - pace.d; pace.d += k; for (const r of riders) r.d += k; cutToTurn4(); } };
+$('skip').onclick = (e) => { e.stopPropagation(); if (game.sprintLaps || game.open) { skipToLap(); return; } if (game.state === 'pace' && pace.d < T3 + 48) { const k = T3 + 48 - pace.d; pace.d += k; for (const r of riders) r.d += k; cutToTurn4(); } };
 
 function clearRiders() { hideWreckFx(); for (const r of riders) { scene.remove(r.model.root); scene.remove(r.model.body); scene.remove(r.wake); } for (const w of walkers) scene.remove(w.p.root); walkers.length = 0; riders = []; }
 
@@ -4446,10 +4450,11 @@ function startRace() {
   clearFinish();
   // The men's race is always 200 laps and the women's 100. "Last 5" and "Last 10" join either one at the end (see startSprint).
   const len = +$('raceLen').querySelector('.sel').dataset.v;
-  if (len < 100 && !game.fieldPick) return;   // Last 5 / Last 10 with no race picked yet
   setField(len === 100 || (len < 100 && game.fieldPick === 'women'));
   game.sprintLaps = len < 100 ? len : 0;
-  game.totalLaps = game.women ? 100 : 200; game.reqEx = game.totalLaps / 20;   // one exchange per 20 laps
+  // Open track: the warm up before the race. The lap count never runs out, so nothing that waits for the closing laps or the finish ever happens.
+  game.open = len === 0; game.lapBase = 0; $('bMenu').classList.toggle('hidden', !game.open);
+  game.totalLaps = game.open ? Infinity : game.women ? 100 : 200; game.reqEx = game.open ? 0 : game.totalLaps / 20;   // one exchange per 20 laps
   Object.assign(CFG, game.women ? WOMEN_PHYS : MEN_PHYS); CP = CFG.vo2maxW * CFG.cpFrac;
   endSprintIn();
   game.windKind = $('windSel').querySelector('.sel').dataset.v;
@@ -4487,7 +4492,7 @@ function startRace() {
   buildPits();
   order = [...riders];
   pace.d = frontD + 10; pace.u = 4.1; pace.v = CFG.paceV; pace.exited = false; pace.exitT = 0; paceCar.visible = true;
-  game.state = 'pace'; game.t = 0; game.control = false; game.greenT = 0; game.endT = 0; game.cutDone = false;
+  game.state = 'pace'; game.t = 0; game.control = false; game.greenT = 0; game.endT = 0; game.cutDone = false; game.cutT = 0; game.lineMsg = false;
   game.winner = null; game.white = false; game.checkered = false; game.leadLap = 0; game.exClip = null; game.exHold = false; game.yellow = null; game.yellows = 0;
   music.final = false; if (music.track === FINAL_TRACK) music.pending = { track: 0, bar: 0 };
   game.lineSnap = null; $('bLine').classList.add('hidden'); hideExCard();
@@ -4495,17 +4500,18 @@ function startRace() {
   setStandFlag('#ffcc33');
   $('menu').classList.add('hidden'); $('results').classList.add('hidden');
   $('hud').classList.remove('hidden'); $('skip').classList.remove('hidden');
-  $('skip').textContent = game.sprintLaps ? `SKIP TO LAP ${game.totalLaps - game.sprintLaps} ▶` : 'SKIP TO TURN 4 ▶';
+  $('skip').textContent = game.open ? 'SKIP ▶' : game.sprintLaps ? `SKIP TO LAP ${game.totalLaps - game.sprintLaps} ▶` : 'SKIP TO TURN 4 ▶';
   if (game.sprintLaps) { $('hud').classList.add('cine', 'sprintIn'); $('cineBars').classList.add('on'); }   // a cutscene until you're on the bike
   { const f = tp(player.d, player.u); for (let i = 0; i < NSTREAK; i++) seedStreak(i, f.x, f.z, true); }
+  if (game.open) { startOpen(); return; }
   game.paceMsg = false; sfx.cheer(3);
-  flash('"RIDERS, MOUNT YOUR SCHWINN BICYCLES!"', game.women ? 'The call that starts the Little 500. The women have answered it since 1988' : 'The call that has started every Little 500 since 1951', 3.6);
+  flash('"RIDERS, MOUNT YOUR LITTLE 500 BICYCLES!"', game.women ? 'The call that starts the Little 500. The women have answered it since 1988' : 'The call that has started every Little 500 since 1951', 30, true);   // the intro's cards each hold until the next one replaces them
 }
 
 function cutToTurn4() {
-  if (game.cutDone) return; game.cutDone = true;
+  if (game.cutDone) return; game.cutDone = true; game.cutT = game.t;
   cam.mode = 'cut'; $('skip').classList.add('hidden');
-  flash('TURN 4', game.sprintLaps ? 'Pace car pulls off. Green flag at the line.' : 'Pace car pulls off. Take control at the line.', 3);
+  flash('TURN 4', game.sprintLaps ? 'Pace car pulls off. Green flag at the line.' : 'Pace car pulls off. Take control at the line.', 30, true);
 }
 
 function paceStep(dt) {
@@ -4516,20 +4522,25 @@ function paceStep(dt) {
     r.power = 140; r.sprint = false;
   }
   const leadD = pace.d - 10;
-  if (!game.paceMsg && game.t > 3.6) {   // after the call, the PACE LAP card gets its five seconds
+  if (!game.paceMsg && game.t > 5) {   // the call gets its five seconds, then the PACE LAP card gets five more
     game.paceMsg = true;
-    flash(`${raceName()} · PACE LAP`, `${TEAMS[game.teamIdx].name} starts P3, outside of row 1 · qualified ${fmtQ(game.quals[2])} · ${game.sprintLaps ? `the last ${game.sprintLaps} laps` : `${game.totalLaps} laps`}`, 5);
+    flash(`${raceName()} · PACE LAP`, `${TEAMS[game.teamIdx].name} starts P3, outside of row 1 · qualified ${fmtQ(game.quals[2])} · ${game.sprintLaps ? `the last ${game.sprintLaps} laps` : `${game.totalLaps} laps`}`, 30, true);
   }
-  if (!game.cutDone && game.sprintLaps && game.t > 8.6) {   // after the call and the PACE LAP card have had their time
+  if (!game.cutDone && game.sprintLaps && game.t > 10) {   // after the call and the PACE LAP card have had their time
     // Sprint intro: the call and five seconds of the pace lap, then cut to the pack coming to the line for the green.
     const k = S + LINE - 30 - leadD; pace.d += k; for (const r of riders) { r.d += k; r.u = r.gridU; }
     game.cutDone = true;
     const c = tp(S + LINE + 24, -2.6), f = tp(S + LINE - 36, 4); cam.mode = 'race'; cam.raceLag = 9; cam.racePan = 5; cam.pos.set(c.x, 2.1, c.z); cam.look.set(f.x, 0.8, f.z);
-    cutFlash(); flash('GREEN FLAG NEXT', `Lap 1 of ${game.totalLaps}`, 3);
+    cutFlash(); flash('GREEN FLAG NEXT', `Lap 1 of ${game.totalLaps}`, 30, true);   // holds until the green replaces it
   }
   if (!game.cutDone) {
-    if (game.t > 5.5 && cam.mode === 'track') cam.mode = 'heli';
+    if (game.t > 5 && cam.mode === 'track') cam.mode = 'heli';
     if (leadD > T3 + 38) cutToTurn4();
+  }
+  // The run from Turn 4 to the line is a long one: after the TURN 4 card, one more that holds until the green.
+  if (!game.sprintLaps && !game.lineMsg && game.cutT && game.t > game.cutT + 5) {
+    game.lineMsg = true;
+    flash('COMING TO THE GREEN', `${game.totalLaps} laps · ${game.reqEx} exchanges required · you take control at the line`, 30, true);
   }
   if (leadD >= S + LINE - 0.01) goGreen();
 }
@@ -4556,9 +4567,18 @@ function goGreen() {
 // the riders on their own: a trackside camera watching the race come past, then the camera at your pit as they skid
 // in. The handoff clip follows, and when it ends you're the fresh rider with the laps left to race.
 const SPRINT_LAP_S = 38, SPRINT_LAP_S_W = 41;   // a real Little 500 lap averages about 38 s, exchanges included (about 41 s in the women's race)
+// Open track (the warm up before the race): no call to the bikes, no pace lap, no green flag. The field is already out there riding
+// (the same spread as the sprint intro) and your team comes straight in for an exchange: the same two
+// shots and handoff clip, and then you're on the bike. Rivals keep riding sets and exchanging for good.
+function startOpen() {
+  game.state = 'race'; game.greenT = game.t; game.cutDone = true;
+  setStandFlag('#1fbf4a');
+  for (const r of riders) { r.lastLaps = raceLaps(r.d); r.lapCross = [game.t]; r.set = newSet(r, r.startPos); r.set.i0 = 0; }
+  startSprint();
+}
 function startSprint() {
   const p = player, N = game.sprintLaps;
-  p.exLap = game.totalLaps - N - 1;                 // hand off on the lap before, so N full laps are left
+  p.exLap = game.open ? 2 : game.totalLaps - N - 1; // hand off on the lap before, so N full laps are left (open track: a couple of laps in, so nobody starts behind lap 0)
   const pD = pitD(p), d0 = pD - 120;
   // Where everyone is, in metres behind your rider: [gap, laps down]
   const spots = [[20, 0], [22.4, 0], [24.9, 0], [66, 0], [68.5, 0], [71, 0], [128, 0], [-150, 1], [205, 1]];
@@ -4567,13 +4587,14 @@ function startSprint() {
     const [gap, down] = spots[i];
     r.d = d0 - gap - down * S; r.u = 1.6 + (i % 3) * 0.5; r.targetU = r.u; r.uDot = 0; r.v = 11.6;
     r.energy = CFG.wPrime * (i < 3 ? rand(0.5, 0.8) : rand(0.35, 0.75));   // nobody but you is fresh
-    r.exCount = game.reqEx; r.exLap = Infinity;
-    // With ten to go some teams still have a last exchange to make.
-    if (N >= 8 && Math.random() < 0.5) { r.exLap = p.exLap + 2 + ((Math.random() * 4) | 0); r.energy = CFG.wPrime * rand(0.25, 0.45); }
+    r.exCount = game.open ? (Math.random() * 4) | 0 : game.reqEx; r.exLap = Infinity;
+    // With ten to go some teams still have a last exchange to make. On the open track everyone has one coming, spread over the next laps.
+    if (game.open) r.exLap = p.exLap + 1 + ((Math.random() * 8) | 0);
+    else if (N >= 8 && Math.random() < 0.5) { r.exLap = p.exLap + 2 + ((Math.random() * 4) | 0); r.energy = CFG.wPrime * rand(0.25, 0.45); }
     r.sprint = false; r.ai.attack = 0; r.ai.lead = 0;
   });
   p.d = d0; p.u = 2.4; p.targetU = p.u; p.uDot = 0; p.v = 13; p.sprint = true; p.armed = true;
-  p.energy = CFG.wPrime * 0.4; p.exCount = game.reqEx - 1; p.safeT = 60; p._lastPhase = 'burn';
+  p.energy = CFG.wPrime * 0.4; p.exCount = game.open ? 0 : game.reqEx - 1; p.safeT = 60; p._lastPhase = 'burn';
   syncLooks();
   order = [...riders].sort((a, b) => b.d - a.d);
   game.greenT = game.t - (raceLaps(order[0].d) + 1 + lapPos(order[0].d) / S) * (game.women ? SPRINT_LAP_S_W : SPRINT_LAP_S);
@@ -4592,7 +4613,8 @@ function startSprint() {
   $('hud').classList.add('cine', 'sprintIn'); $('cineBars').classList.add('on');
   { const f = tp(p.d, p.u); for (let i = 0; i < NSTREAK; i++) seedStreak(i, f.x, f.z, true); }
   cutFlash();
-  flash(`${N} LAPS TO GO`, `Lap ${game.totalLaps - N} of ${game.totalLaps} · ${p.team.name} is coming in for the last exchange`, 4.5);
+  if (game.open) flash('COACH: "RUN EXCHANGES!"', `${p.team.name} is coming in · you're up next`, 4.5);
+  else flash(`${N} LAPS TO GO`, `Lap ${game.totalLaps - N} of ${game.totalLaps} · ${p.team.name} is coming in for the last exchange`, 4.5);
 }
 function cutFlash() { const hf = $('hitFlash'); hf.classList.add('on'); setTimeout(() => hf.classList.remove('on'), 60); }
 function updateSprintIn(rdt) {
@@ -4601,7 +4623,7 @@ function updateSprintIn(rdt) {
   if (c.shot === 0 && !game.exClip && (c.rt > 4.6 || exDist(player) < 58)) {   // shot 2: beside your pit, the rider skidding in
     c.shot = 1; cam.mode = 'exch'; cam.pos.copy(c.pit);
     const f = tp(player.d, player.u); cam.look.set(f.x, 0.9, f.z);
-    flash('THE LAST EXCHANGE', 'You\'re up next', 3);
+    flash(game.open ? 'THE EXCHANGE' : 'THE LAST EXCHANGE', 'You\'re up next', 3);
   }
 }
 // Tap, Space or Enter skips the shots: the race runs ahead to the handoff and you're on the bike.
@@ -4613,7 +4635,7 @@ function skipSprintIn() {
 }
 // The skip button: from anywhere in the intro straight to the lap you picked, on the bike.
 function skipToLap() {
-  if (!game.sprintLaps || game.paused || game.control) return;
+  if (!(game.sprintLaps || game.open) || game.paused || game.control) return;
   if (game.state === 'pace') goGreen();
   if (game.sprintIn?.shot === 'start') startSprint();
   if (game.sprintIn) { game.sprintIn.rt = 9; skipSprintIn(); }
@@ -4664,10 +4686,22 @@ function restartAtLine() {
   $('hud').classList.remove('hidden'); $('skip').classList.add('hidden'); $('bLine').classList.remove('hidden');
   { const f = tp(player.d, player.u); for (let i = 0; i < NSTREAK; i++) seedStreak(i, f.x, f.z, true); }
   sfx.whoosh(); buzz(30);
-  if (game.sprintLaps) flash('BACK ON THE BIKE', `${game.sprintLaps} laps to go · same field, same wind`, 3);
+  if (game.open) flash('BACK ON THE BIKE', 'Open track · same field, same wind', 3);
+  else if (game.sprintLaps) flash('BACK ON THE BIKE', `${game.sprintLaps} laps to go · same field, same wind`, 3);
   else flash('BACK AT THE LINE', 'Green flag · same field, same wind', 3);
 }
 
+// Open track has no finish, so its ☰ button is the way out: drop the riders and go back to the menu.
+function toMenu() {
+  if (game.state !== 'race' && game.state !== 'pace') return;
+  setPaused(false); endSprintIn(); clearFinish(); hideExCard();
+  game.exClip = null; game.exHold = false; game.timeScale = 0; game.yellow = null; cine = null; wreckZone = null;
+  clearRiders(); player = null; order = [];
+  game.state = 'menu'; game.control = false; acc = 0; input.steer = 0; input.braking = false; touches.clear();
+  setStandFlag('#ffcc33');
+  $('hud').classList.remove('cine', 'sprintIn'); $('cineBars').classList.remove('on'); $('wreckBanner').classList.add('hidden');
+  $('hud').classList.add('hidden'); $('bMenu').classList.add('hidden'); $('menu').classList.remove('hidden');
+}
 function hideExCard() { $('exCard').classList.add('hidden'); }
 
 // The player's exchange: a short slow-motion clip from beside the pit with the summary of the set
@@ -4699,7 +4733,7 @@ function onPlayerExchange(r, done) {
       <div><div class="l">IN A DRAFT</div><div class="v">${((dr / Math.max(1, dr + wn)) * 100).toFixed(0)}%</div></div>
       <div><div class="l">HANDOFF</div><div class="v">${(h.vh * MPS_TO_MPH).toFixed(1)} <small>mph</small></div></div>
     </div>
-    <div class="note">${why} Rider ${(r.exCount % 4) + 1} of 4 is on the bike with a full energy bar. Lap ${lapNow} of ${game.totalLaps}${short > 0 ? ` · ${short} more exchange${short > 1 ? 's' : ''} required` : ''}.</div>
+    <div class="note">${why} Rider ${(r.exCount % 4) + 1} of 4 is on the bike with a full energy bar. ${game.open ? `Lap ${lapNow - game.lapBase}` : `Lap ${lapNow} of ${game.totalLaps}`}${short > 0 ? ` · ${short} more exchange${short > 1 ? 's' : ''} required` : ''}.</div>
     <button class="big" id="rideOn">RIDE ON ▶</button><div class="note deskOnly" style="text-align:center;margin-top:6px">Press any key to ride on</div>`;
   if (!game.sprintIn) $('exCard').classList.remove('hidden');
   if (!game.sprintIn) for (const id of ['rideOn', 'exX']) $(id).addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); rideOn(); });
@@ -4733,7 +4767,9 @@ function rideOn() {
     endSprintIn();
     p.penalty = 0; p.startPos = pos; p.set.pos0 = pos; p.topV = 0; p.draftTime = 0; p.windTime = 0; p.sprintUsed = 0;
     music.pending = { track: music.track, bar: 8 };   // the drop
+    if (game.open) { game.greenT = game.t; game.lapBase = raceLaps(p.d); }   // the clock and the lap counter start when you get on
     game.lineSnap = snapLine(); $('bLine').classList.remove('hidden');
+    if (game.open) { flash('YOU\'RE ON THE BIKE', 'Open track · the warm up before the race · signal at your pit to exchange', 3.6); sfx.whoosh(); buzz([40, 30, 40]); return; }
     flash('YOU\'RE ON THE BIKE', `${game.sprintLaps} laps to go · P${pos}${lead !== p ? ` · ${Math.max(1, Math.round(lead.d - p.d))} m to the leader` : ''} · fresh legs, full energy bar`, 3.6); sfx.whoosh(); buzz([40, 30, 40]);
     return;
   }
@@ -5017,7 +5053,8 @@ function simStep(dt) {
       if (!r.finished && lp > 0 && (lp >= game.totalLaps || game.winner)) finishRider(r, lp);
       else if (r.isPlayer && lp > 0 && !r.finished) {
         const t = r.lapCross.at(-1) - r.lapCross.at(-2), left = game.totalLaps - lp;
-        flash(`LAP ${lp}/${game.totalLaps} · ${t.toFixed(2)}s`, left === 1 ? 'WHITE FLAG · one lap to go' : left <= 5 ? `${left} laps to go` : r.armed ? 'Bring it in at your pit' : '', 3);
+        if (game.open) flash(`LAP ${lp - game.lapBase} · ${t.toFixed(2)}s`, r.armed ? 'Bring it in at your pit' : '', 3);
+        else flash(`LAP ${lp}/${game.totalLaps} · ${t.toFixed(2)}s`, left === 1 ? 'WHITE FLAG · one lap to go' : left <= 5 ? `${left} laps to go` : r.armed ? 'Bring it in at your pit' : '', 3);
       }
     }
     checkExchange(r, game.t);
