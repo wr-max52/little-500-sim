@@ -2439,11 +2439,10 @@ function limbGeo(prof, back = 0, N = 16, R = 14) {
   return g;
 }
 const LIMB_PROF = {
-  thigh: [[[0, 1.12], [0.25, 1.2], [0.7, 0.92], [1, 0.74]], 0],
-  shin: [[[0, 0.98], [0.28, 1.16], [0.62, 0.8], [1, 0.6]], 0.5],
+  thigh: [[[0, 1.1], [0.3, 1.18], [0.72, 0.9], [1, 0.76]], 0.25],
+  shin: [[[0, 0.95], [0.3, 1.18], [0.65, 0.78], [1, 0.6]], 0.6],
   upper: [[[0, 0.9], [0.3, 1.02], [1, 0.8]], 0],
   fore: [[[0, 0.92], [0.25, 1], [1, 0.62]], 0],
-  torso: [[[0, 0.9], [0.28, 0.8], [0.7, 1], [0.88, 0.97], [1, 0.84]], 0],
   foot: [[[0, 0.85], [0.35, 1], [1, 0.72]], 0],
 };
 const limbSet = (N, R) => Object.fromEntries(Object.entries(LIMB_PROF).map(([k, [prof, back]]) => [k, limbGeo(prof, back, N, R)]));
@@ -2458,6 +2457,40 @@ function splitMat(top, low, split, band = null) {
   }
   return matCache.get(k);
 }
+
+// ---------- Trunk and seat ----------
+// The trunk is modelled in metres, ring by ring: seat, waist, ribs, chest, then shoulders sloping up to
+// the neck. A ring is [t, half width, chest depth, back depth]; t runs 0 at the hip joint to 1 at the
+// shoulders. The hem hangs just outside the seat. bend arches the back, for a rider over the bars.
+function trunkGeo(secs, bend = 0, R = 22, N = 26) {
+  const n = secs.length, t0 = secs[0][0], t1 = secs[n - 1][0], pos = [], uv = [], idx = [];
+  const at = (t, k) => {
+    let i = 0; while (i < n - 2 && t > secs[i + 1][0]) i++;
+    const p0 = secs[Math.max(i - 1, 0)], p1 = secs[i], p2 = secs[i + 1], p3 = secs[Math.min(i + 2, n - 1)], h = p2[0] - p1[0], u = clamp((t - p1[0]) / h, 0, 1);
+    const m1 = (p2[k] - p0[k]) / (p2[0] - p0[0]) * h, m2 = (p3[k] - p1[k]) / (p3[0] - p1[0]) * h, u2 = u * u, u3 = u2 * u;
+    return (2 * u3 - 3 * u2 + 1) * p1[k] + (u3 - 2 * u2 + u) * m1 + (-2 * u3 + 3 * u2) * p2[k] + (u3 - u2) * m2;
+  };
+  for (let i = 0; i <= N; i++) {
+    const t = lerp(t0, t1, i / N), end = i === 0 || i === N ? 0.03 : 1, w = at(t, 1) * end, fr = at(t, 2) * end, bk = at(t, 3) * end, off = -bend * Math.sin(Math.PI * clamp(t, 0, 1));
+    for (let j = 0; j <= R; j++) { const a = (j / R) * Math.PI * 2, sx = Math.sin(a); pos.push(sx * (sx > 0 ? fr : bk) + off, t - 0.5, Math.cos(a) * w); uv.push(j / R, clamp(t, 0, 1)); }
+  }
+  for (let i = 0; i < N; i++) for (let j = 0; j < R; j++) { const a = i * (R + 1) + j, b = a + 1, c = a + R + 1; idx.push(a, b, c, b, c + 1, c); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+  return smoothSeam(g, R);
+}
+const TRUNK = [[-0.075, 0.12, 0.07, 0.08], [-0.03, 0.151, 0.087, 0.099], [0.2, 0.126, 0.084, 0.082], [0.5, 0.146, 0.098, 0.09], [0.78, 0.168, 0.104, 0.1], [0.95, 0.163, 0.084, 0.098], [1.06, 0.1, 0.052, 0.07], [1.13, 0.05, 0.035, 0.045]];
+LIMB.torso = trunkGeo(TRUNK); LIMB.ride = trunkGeo(TRUNK, 0.034);
+// The seat: a small rounded pelvis in the shorts, a little deeper behind and below the hip joint than in front.
+const seatGeo = (ws, hs) => {
+  const g = new THREE.SphereGeometry(1, ws, hs), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i); p.setXYZ(i, x * (x > 0 ? 0.078 : 0.092), y * (y > 0 ? 0.07 : 0.098), p.getZ(i) * 0.146); }
+  g.computeVertexNormals(); return g;
+};
+const SEAT = seatGeo(18, 12);
+const SOCK_AT = 0.76;  // a sock is the bottom of the shin in its own colour, from here (knee 0, ankle 1) down
+const HIP_Z = 0.085;   // hip joints, out from the middle: inside the line of the shoulders
+// The trunk from hip a to shoulder b, with the seat turning with it.
+function putTorso(m, a, b, hips) { place(m, a, b, 1, 1); hips.position.copy(a); hips.quaternion.copy(m.quaternion); }
 
 // ---------- Heads ----------
 // A head faces +x: a skull that narrows to the jaw, with a nose and ears, and the face painted on.
@@ -2656,17 +2689,16 @@ function buildPerson(shirtMat, skin, { helmet = null, shorts = '#151515', sleeve
   const leg = cuff || splitMat(shorts, skin, helmet ? 0.82 : 0.7), arm = slv || splitMat(sleeve || '#' + shirtMat.color.getHexString(), skin, 0.5);
   const two = (m, r, geo) => [mkLimb(body, m, r, true, geo), mkLimb(body, m, r, true, geo)];
   const P = {
-    thigh: two(leg, 0.078, LIMB.thigh), shin: two(cuff || sk, 0.05, LIMB.shin), foot: two(shoe, 0.05, LIMB.foot),
-    hips: mkLimb(body, sh, 0.098), torso: mkLimb(body, shirtMat, 0.15, true, LIMB.torso), yoke: mkLimb(body, yoke, 0.052),
-    ua: two(arm, 0.049, LIMB.upper), fa: two(slv || sk, 0.04, LIMB.fore), hand: [mkBall(body, sk, 0.034), mkBall(body, sk, 0.034)],
-    neck: mkLimb(body, sk, 0.043), head: buildHead(body, skin, { helmet, shades: !!look && !bare, look }),
-    sock: look ? two(null, 0.036) : null,
+    thigh: two(leg, 0.07, LIMB.thigh), shin: two(cuff || sk, 0.047, LIMB.shin), foot: two(shoe, 0.05, LIMB.foot),
+    hips: mkLimb(body, sh, 1, true, SEAT), torso: mkLimb(body, shirtMat, 1, true, LIMB.torso), yoke: mkLimb(body, yoke, 0.052),
+    ua: two(arm, 0.043, LIMB.upper), fa: two(slv || sk, 0.036, LIMB.fore), hand: [mkBall(body, sk, 0.034), mkBall(body, sk, 0.034)],
+    neck: mkLimb(body, sk, 0.04), head: buildHead(body, skin, { helmet, shades: !!look && !bare, look }),
   };
-  P.torso.userData.cap = 0.05;
+  P.torso.userData.cap = 0;
   function setLook(L) {
     const m = mat(L.skin), lg = splitMat(shorts, L.skin, helmet ? 0.82 : 0.7, band), am = splitMat(sleeve || '#' + shirtMat.color.getHexString(), L.skin, 0.5, band);
-    const sm = mat(L.shoe, { roughness: 0.4 }), gm = L.glove && !bare ? mat(L.glove) : m, so = mat(L.sock);
-    for (let i = 0; i < 2; i++) { P.thigh[i].material = cuff || lg; P.ua[i].material = slv || am; P.shin[i].material = cuff || m; P.fa[i].material = slv || m; P.foot[i].material = sm; P.hand[i].material = gm; P.sock[i].material = cuff || so; }
+    const sm = mat(L.shoe, { roughness: 0.4 }), gm = L.glove && !bare ? mat(L.glove) : m, so = splitMat(L.skin, L.sock, SOCK_AT);
+    for (let i = 0; i < 2; i++) { P.thigh[i].material = cuff || lg; P.ua[i].material = slv || am; P.shin[i].material = cuff || so; P.fa[i].material = slv || m; P.foot[i].material = sm; P.hand[i].material = gm; }
     P.neck.material = m; P.head.setLook(L);
   }
   if (look) setLook(look);
@@ -2684,16 +2716,14 @@ function buildPerson(shirtMat, skin, { helmet = null, shorts = '#151515', sleeve
       const fx = run ? Math.sin(p) * 0.38 * amp : ready ? (i ? 0.16 : -0.14) : sit ? 0.6 : 0.02 * side;
       const fy = run ? 0.09 + Math.max(0, -Math.cos(p)) * 0.2 * amp : sit ? 0.62 : 0.08;
       ik(H.x, H.y, fx, fy, 0.44, 0.44, 1, K, A);
-      const z = side * 0.1;
+      const z = side * HIP_Z;
       place(P.thigh[i], _a.set(H.x, H.y, z), _b.set(K.x, K.y, z));
       place(P.shin[i], _a.set(K.x, K.y, z), _b.set(A.x, A.y, z));
       place(P.foot[i], _a.set(A.x - 0.03, A.y - 0.04, z), _b.set(A.x + 0.15, A.y - 0.05, z), 0.036, 0.046);
-      if (P.sock) place(P.sock[i], _a.set(A.x, A.y + 0.08, z), _b.set(A.x, A.y + 0.01, z));
     }
-    place(P.hips, _a.set(H.x, H.y, -0.07), _b.set(H.x, H.y, 0.07));
     const lean = run ? 0.16 * amp : ready ? 0.2 : rail ? 0.15 : sit ? -0.07 : 0.02;
     Sh.set(H.x + lean, H.y + 0.52, 0);
-    place(P.torso, _a.set(H.x, H.y, 0), _b.copy(Sh), 0.108, 0.176);
+    putTorso(P.torso, _a.set(H.x, H.y, 0), _b.copy(Sh), P.hips);
     const lift = cheer ? 0.035 : 0;   // arms overhead lift the shoulders
     place(P.yoke, _a.set(Sh.x, Sh.y - 0.025 + lift, -0.15 + lift * 0.35), _b.set(Sh.x, Sh.y - 0.025 + lift, 0.15 - lift * 0.35));
     for (let i = 0; i < 2; i++) {
@@ -2813,6 +2843,7 @@ const ICONS = {
 // Nobody on the infield is seen as close as a rider, so their limbs and hands go in with fewer faces.
 const BAKE_LOD = new Map([[SPH, new THREE.SphereGeometry(1, 10, 7)], [CYL, (() => { const g = new THREE.CapsuleGeometry(1, 5, 3, 8); g.scale(1, 1 / 7, 1); return g; })()]]);
 for (const [k, g] of Object.entries(limbSet(10, 10))) BAKE_LOD.set(LIMB[k], g);
+BAKE_LOD.set(LIMB.torso, trunkGeo(TRUNK, 0, 12, 12)); BAKE_LOD.set(SEAT, seatGeo(10, 7));
 function bakeStatic(roots, cell = 70) {
   const by = new Map(), out = new THREE.Group();
   for (const root of roots) {
@@ -2923,12 +2954,12 @@ function buildRider(team, num, look) {
   const jm = jerseyMat(t, num), sleeve = mat(t.color, { roughness: 0.62 }), shorts = mat('#141414', { roughness: 0.55 });
   const two = (m, r, geo) => [mkLimb(bodyIn, m, r, true, geo), mkLimb(bodyIn, m, r, true, geo)];
   const B = {
-    thigh: two(null, 0.08, LIMB.thigh), shin: two(null, 0.05, LIMB.shin), sock: two(null, 0.036), foot: two(null, 0.045, LIMB.foot),
-    hips: mkLimb(bodyIn, shorts, 0.1), torso: mkLimb(bodyIn, jm, 0.15, true, LIMB.torso), yoke: mkLimb(bodyIn, sleeve, 0.052),
-    ua: two(null, 0.049, LIMB.upper), fa: two(null, 0.04, LIMB.fore), hand: [mkBall(bodyIn, null, 0.038), mkBall(bodyIn, null, 0.038)],
-    neck: mkLimb(bodyIn, null, 0.043), head: buildHead(bodyIn, look.skin, { helmet: look.helmet, shades: true, look }),
+    thigh: two(null, 0.07, LIMB.thigh), shin: two(null, 0.047, LIMB.shin), foot: two(null, 0.045, LIMB.foot),
+    hips: mkLimb(bodyIn, shorts, 1, true, SEAT), torso: mkLimb(bodyIn, jm, 1, true, LIMB.ride), yoke: mkLimb(bodyIn, sleeve, 0.052),
+    ua: two(null, 0.043, LIMB.upper), fa: two(null, 0.036, LIMB.fore), hand: [mkBall(bodyIn, null, 0.038), mkBall(bodyIn, null, 0.038)],
+    neck: mkLimb(bodyIn, null, 0.04), head: buildHead(bodyIn, look.skin, { helmet: look.helmet, shades: true, look }),
   };
-  B.torso.userData.cap = 0.05;
+  B.torso.userData.cap = 0;
   const helm = B.head.helm;
   const H = V(0, 0), K = V(0, 0), A = V(0, 0), Sh = V(0, 0), E = V(0, 0), Hd = V(0, 0);
   // Bib shorts to just above the knee and short sleeves, each with a cuff in the team's accent.
@@ -2937,8 +2968,8 @@ function buildRider(team, num, look) {
   function setLook(L) {
     cur = L;
     const m = mat(L.skin, { roughness: 0.6 }), leg = splitMat('#141414', L.skin, 0.8, t.accent), arm = splitMat(t.color, L.skin, 0.55, t.accent);
-    const sm = mat(L.shoe, { roughness: 0.4 }), gm = L.glove ? mat(L.glove) : m, so = mat(L.sock);
-    for (let i = 0; i < 2; i++) { B.thigh[i].material = leg; B.ua[i].material = arm; B.shin[i].material = B.fa[i].material = m; B.foot[i].material = sm; B.sock[i].material = so; B.hand[i].material = gm; }
+    const sm = mat(L.shoe, { roughness: 0.4 }), gm = L.glove ? mat(L.glove) : m, so = splitMat(L.skin, L.sock, SOCK_AT);
+    for (let i = 0; i < 2; i++) { B.thigh[i].material = leg; B.ua[i].material = arm; B.shin[i].material = so; B.fa[i].material = m; B.foot[i].material = sm; B.hand[i].material = gm; }
     B.neck.material = m; B.head.setLook(L);
   }
   setLook(look);
@@ -2967,17 +2998,15 @@ function buildRider(team, num, look) {
         fz = lerp(Hz + (i ? 0.1 : -0.1), z, sp);
       }
       if (dis > 0 && i === 0) { const arc = Math.sin(Math.PI * dis); tx = lerp(tx, -0.28, dis) - arc * 0.22; ty = lerp(ty, 0.34, dis) + arc * 0.42; fz = lerp(fz, 0.3, dis); }
-      const hz = Hz + z * 0.85, kz = lerp(z, (hz + fz) / 2, w);
+      const hz = Hz + z * (HIP_Z / 0.115), kz = lerp(z, (hz + fz) / 2, w);
       ik(H.x, H.y, tx, ty, 0.45, 0.45, 1, K, A);
       place(B.thigh[i], _a.set(H.x, H.y, hz), _b.set(K.x, K.y, kz));
       place(B.shin[i], _a.set(K.x, K.y, kz), _b.set(A.x, A.y, fz));
-      place(B.sock[i], _a.set(A.x, A.y + 0.08, fz), _b.set(A.x, A.y + 0.01, fz));
       place(B.foot[i], _a.set(tx - 0.05, ty - 0.045, fz), _b.set(tx + 0.13, ty - 0.06, fz), 0.033, 0.043);
     }
-    place(B.hips, _a.set(H.x, H.y, Hz - 0.075), _b.set(H.x, H.y, Hz + 0.075));
     const ang = lerp(lerp(0.72, 0.5, st) - (braking ? -0.15 : 0) + dis * 0.12, 1.38, ce);   // cheer: sitting up, no hands
     Sh.set(H.x + Math.cos(ang) * 0.55, H.y + Math.sin(ang) * 0.55, 0);
-    place(B.torso, _a.set(H.x, H.y, Hz), _b.set(Sh.x, Sh.y, Sz), 0.108, 0.176);
+    putTorso(B.torso, _a.set(H.x, H.y, Hz), _b.set(Sh.x, Sh.y, Sz), B.hips);
     // Arms overhead lift the shoulders and draw them in toward the neck.
     const sy = Sh.y - 0.02 + ce * 0.035;
     place(B.yoke, _a.set(Sh.x - 0.01, sy, Sz - 0.15 + ce * 0.012), _b.set(Sh.x - 0.01, sy, Sz + 0.15 - ce * 0.012));
@@ -3007,15 +3036,14 @@ function buildRider(team, num, look) {
     H.set(-0.13, 0.85, 0);
     const ta = 1.15 + Math.sin(t * 6.1) * 0.3 * k;
     Sh.set(H.x + Math.cos(ta) * 0.55, H.y + Math.sin(ta) * 0.55, 0);
-    place(B.torso, _a.set(H.x, H.y, 0), _b.copy(Sh), 0.108, 0.176);
+    putTorso(B.torso, _a.set(H.x, H.y, 0), _b.copy(Sh), B.hips);
     for (let i = 0; i < 2; i++) {
       const side = i ? 1 : -1;
       const a = -1.6 + side * 0.22 + Math.sin(t * 8.3 + i * 2.1) * 0.75 * k;
-      const zH = side * 0.11, zF = side * (0.16 + 0.24 * k), zK = (zH + zF) / 2;
+      const zH = side * HIP_Z, zF = side * (0.16 + 0.24 * k), zK = (zH + zF) / 2;
       ik(H.x, H.y, H.x + Math.cos(a) * 0.82, H.y + Math.sin(a) * 0.82, 0.45, 0.45, 1, K, A);
       place(B.thigh[i], _a.set(H.x, H.y, zH), _b.set(K.x, K.y, zK));
       place(B.shin[i], _a.set(K.x, K.y, zK), _b.set(A.x, A.y, zF));
-      place(B.sock[i], _a.set(lerp(K.x, A.x, 0.8), lerp(K.y, A.y, 0.8), zF), _b.set(A.x, A.y, zF));
       place(B.foot[i], _a.set(A.x - 0.04, A.y, zF), _b.set(A.x + 0.16, A.y - 0.02, zF), 0.033, 0.043);
     }
     for (let i = 0; i < 2; i++) {
@@ -3027,7 +3055,6 @@ function buildRider(team, num, look) {
       place(B.fa[i], _a.set(E.x, E.y, zE), _b.set(Hd.x, Hd.y, zH));
       B.hand[i].position.set(Hd.x, Hd.y, zH);
     }
-    place(B.hips, _a.set(H.x, H.y, -0.075), _b.set(H.x, H.y, 0.075));
     place(B.yoke, _a.set(Sh.x, Sh.y, -0.158), _b.set(Sh.x, Sh.y, 0.158));
     const cx = Math.cos(ta), sy = Math.sin(ta);
     place(B.neck, _a.set(Sh.x + cx * 0.02, Sh.y + sy * 0.02, 0), _b.set(Sh.x + cx * 0.1, Sh.y + sy * 0.1, 0));
