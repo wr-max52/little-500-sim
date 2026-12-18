@@ -259,8 +259,6 @@
     </div>
     <div class="col"><h2>RACE LENGTH <span style="opacity:.6">(the real race is 200 laps, about 2 hours)</span></h2>
     <div class="seg" id="raceLen"><button data-v="5">5 laps</button><button data-v="10">10 laps</button><button data-v="200" class="sel">Full 200</button></div>
-    <h2>RIVALS EXCHANGE EVERY</h2>
-    <div class="seg" id="setLen"><button data-v="4">4 laps</button><button data-v="6" class="sel">6 laps</button><button data-v="10">10 laps</button></div>
     <h2>WIND</h2>
     <div class="seg" id="windSel"><button data-v="calm">Calm</button><button data-v="breezy" class="sel">Breezy</button><button data-v="gusty">Gusty</button></div>
     <button class="big" id="go">TO THE LINE <small class="deskOnly">Enter ↵</small></button>
@@ -426,7 +424,6 @@ function updateWind(t, dt) {
 }
 
 // ---------- Riders & physics ----------
-let N_SET = 6;
 class Rider {
   constructor(team, grid, isPlayer) {
     this.team = team; this.grid = grid; this.isPlayer = isPlayer;
@@ -434,7 +431,7 @@ class Rider {
     this.power = 0; this.brake = 0; this.sprint = false; this.energy = CFG.wPrime; this.effortW = 0; this.gassed = false; this.signalT = 0;
     this.draft = 0; this.draftFrom = null; this.push = 0;
     this.vaAlong = 0; this.vaLat = 0; this.shift = 0;
-    this.f = {}; this.exLap = N_SET; this.armed = false; this.exCount = 0; this.lapsLed = 0; this.cheerT = 0; this.set = null; this.finished = false; this.finishT = 0; this.finLaps = 0; this.penalty = 0; this.handoff = null;
+    this.f = {}; this.exLap = Infinity; this.armed = false; this.exCount = 0; this.lapsLed = 0; this.cheerT = 0; this.set = null; this.finished = false; this.finishT = 0; this.finLaps = 0; this.penalty = 0; this.handoff = null;
     this.pit = 0; this.active = false; this.st = 0; this.phase = rand(0, 6.28); this.lean = 0; this.touchT = 0; this.skid = 0;
     this.lapCross = []; this.lastLaps = -99; this.topV = 0; this.draftTime = 0; this.windTime = 0; this.sprintUsed = 0;
     this.wobble = 0; this.safeT = 0; this.crashed = false; this.crash = null; this.pileUp = false; this.bumps = { side: { t: -9, with: null }, rear: { t: -9, with: null } }; this.wrecks = 0;
@@ -866,7 +863,7 @@ function doHandoff(r, now) {
   r.exCount++; r.armed = false; r.freshT = 25; r.brake = 0; r.ease = 0; r.onWheel = null; r.lock = null;
   r.misses = 0; r.signalT = 0; r._lastPhase = null; r._hotWarned = false; r.wobble = 0;
   r.handoff = { vh, pen, t: now, posBefore, stopDist, avail };
-  r.exLap = r.isPlayer ? Infinity : nextExLap(r.exLap);    // rivals ride another set; the player calls their own
+  r.exLap = r.isPlayer ? Infinity : nextExLap(r.exLap, r);    // rivals ride another set; the player calls their own
   r.v = Math.max(vh * 0.85, 3);                            // fresh rider was already running
   r.energy = CFG.wPrime; r.effortW = 0; r.gassed = false; r.sprint = false;   // fresh rider: full bar, sprint ready
   r.targetU = 3; r.ai.lead = 0; r.ai.attack = 0; r.ai.bridging = false; r.ai.chase = false;
@@ -876,8 +873,13 @@ function doHandoff(r, now) {
   r.model.setLook(r.exCount % 2);
   if (r.isPlayer) { $('msg').classList.remove('show'); msgT = 0; onPlayerExchange(r, done); }
 }
-// Rivals exchange every N_SET laps, give or take one, and stop when the finish is too close to bother.
-function nextExLap(from) { const n = from + Math.max(2, N_SET - (Math.random() < 0.5 ? 1 : 0)); return n > game.totalLaps - 2 ? Infinity : n; }
+// Rivals ride sets of 5 to 10 laps, picked fresh each time, and stop when the finish is too close to
+// bother. A team that still owes an exchange takes the last lap it can instead, if that set is 5+ laps.
+function nextExLap(from, r) {
+  const n = from + 5 + Math.floor(Math.random() * 6), last = game.totalLaps - 2;
+  if (n <= last) return n;
+  return r.exCount < game.reqEx && last - from >= 5 ? last : Infinity;
+}
 // A set is one rider's turn on the bike. This is where it started, for the summary at the next exchange.
 function newSet(r, pos) { return { t0: game.t, d0: r.d, pos0: pos, i0: r.lapCross.length, draft0: r.draftTime, wind0: r.windTime, sprint0: r.sprintUsed }; }
 const lapTimes = (c) => { const t = []; for (let i = 1; i < c.length; i++) t.push(c[i] - c[i - 1]); return t; };
@@ -3114,7 +3116,7 @@ function buildMenu() {
     el.appendChild(d);
   });
   drawPitMap();
-  for (const id of ['raceLen', 'setLen', 'windSel']) for (const b of $(id).querySelectorAll('button')) b.onclick = () => { $(id).querySelectorAll('button').forEach((x) => x.classList.remove('sel')); b.classList.add('sel'); };
+  for (const id of ['raceLen', 'windSel']) for (const b of $(id).querySelectorAll('button')) b.onclick = () => { $(id).querySelectorAll('button').forEach((x) => x.classList.remove('sel')); b.classList.add('sel'); };
 }
 rollGrid();
 buildMenu();
@@ -3125,7 +3127,6 @@ function clearRiders() { hideWreckFx(); for (const r of riders) { scene.remove(r
 
 function startRace() {
   clearFinish();
-  N_SET = +$('setLen').querySelector('.sel').dataset.v;
   game.totalLaps = +$('raceLen').querySelector('.sel').dataset.v;
   game.reqEx = Math.round(game.totalLaps / 20);   // one exchange per 20 laps: 10 in the full race, 1 in a 10-lap race, none in 5
   game.windKind = $('windSel').querySelector('.sel').dataset.v;
@@ -3147,7 +3148,7 @@ function startRace() {
   gridTeams.forEach((team, i) => {
     const r = new Rider(team, i, i === 2);
     r.pit = pits[i];
-    r.exLap = r.isPlayer ? Infinity : nextExLap(0);   // the player calls their own
+    r.exLap = r.isPlayer ? Infinity : nextExLap(0, r);   // the player calls their own
     const row = Math.floor(i / 3), col = i % 3;
     r.gridD = -row * 3.8; r.gridU = i === 9 ? lanes[0] : lanes[col];
     r.d = frontD + r.gridD; r.u = r.gridU; r.targetU = r.u; r.v = CFG.paceV;
@@ -3215,14 +3216,14 @@ function snapLine() {
     for (const [k, v] of Object.entries(r)) if (v === null || typeof v !== 'object') o[k] = v;
     return { ...o, team: r.team, jerseyTeam: r.jerseyTeam, ai: { ...r.ai }, set: { ...r.set }, lapCross: [...r.lapCross] };
   };
-  return { t: game.t, nSet: N_SET, windKind: game.windKind, wind: { ...wind, ph: [...wind.ph] }, pace: { ...pace }, riders: riders.map(riderSnap) };
+  return { t: game.t, windKind: game.windKind, wind: { ...wind, ph: [...wind.ph] }, pace: { ...pace }, riders: riders.map(riderSnap) };
 }
 function restartAtLine() {
   const s = game.lineSnap;
   if (!s || (game.state !== 'race' && game.state !== 'results')) return;
   setPaused(false);
   clearFinish(); clearRiders(); hideExCard();
-  N_SET = s.nSet; game.windKind = s.windKind; Object.assign(wind, s.wind, { ph: [...s.wind.ph] });
+  game.windKind = s.windKind; Object.assign(wind, s.wind, { ph: [...s.wind.ph] });
   for (const o of s.riders) {
     const r = new Rider(o.team, o.grid, o.isPlayer);
     Object.assign(r, o, { ai: { ...o.ai }, set: { ...o.set }, lapCross: [...o.lapCross] });
