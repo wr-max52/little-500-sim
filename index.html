@@ -264,7 +264,7 @@ class Rider {
     this.pit = 0; this.active = false; this.st = 0; this.phase = rand(0, 6.28); this.lean = 0; this.touchT = 0; this.skid = 0;
     this.lapCross = []; this.lastLaps = -99; this.topV = 0; this.draftTime = 0; this.windTime = 0; this.sprintUsed = 0;
     this.ai = { tempo: rand(325, 345), sprintW: rand(800, 900), aggr: rand(0.25, 1), pull: rand(9, 22), hv: rand(2.3, 4.7),
-      lead: 0, attack: 0, decide: 0, bridging: false, soft: false };
+      lead: 0, attack: 0, decide: 0, bridging: false, soft: false, chase: false, pBehind: false };
   }
 }
 let riders = [], player = null, order = [];
@@ -361,6 +361,26 @@ function nearestAhead(r, maxC = 30) {
 function aiControl(r, dt) {
   const A = r.ai, sl = lapPos(r.d);
   if (r.armed && exchangeApproach(r, true)) return;
+  // Got passed by the player on a sprint? Answer it: chase their wheel and empty the whole tank.
+  const P = player;
+  if (P && P.active && !P.exchanged && !r.exchanged) {
+    const wasBehind = A.pBehind, isAhead = P.d > r.d;
+    if (wasBehind && isAhead && P.sprint && Math.abs(P.u - r.u) < 6 && P.d - r.d < 8 && !r.gassed && r.stamina > 2 && !A.chase) {
+      A.chase = true; A.attack = 0; A.bridging = false;
+      if (P.isPlayer) flash(`${r.team.short} RESPONDS`, 'They\'re emptying the tank to chase you', 1.6);
+    }
+    A.pBehind = !isAhead;
+  }
+  if (A.chase) {
+    if (r.gassed || r.stamina <= 0) A.chase = false;
+    else {
+      r.sprint = true;
+      const c = P.d - r.d;   // tuck into the player's wake (it slides with the crosswind)
+      r.targetU = clamp(P.u + Math.max(Math.min(c, 2.4) - 0.6, 0) * P.shift + (c < 1.6 ? (r.u < P.u ? -0.8 : 0.8) : 0), 0.6, RACE_U_MAX);
+      r.power = A.sprintW; r.brake = 0;
+      return;
+    }
+  }
   A.decide -= dt;
   const near = nearestAhead(r, 30);
   if (A.decide <= 0) {

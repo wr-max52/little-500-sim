@@ -25,6 +25,7 @@ You pedal automatically at tempo (335 W), and you steer. A sprint pushes 860 W, 
 - **Pits:** 33 pit slots of 16 ft each, spaced all the way around the outside of the track. Teams pick in qualifying order: P1 and P2 pick before you, and you pick yours on the menu map.
 - **Exchange:** you signal (a hand up for 3 s), then **burn**, a sprint off the front to open a gap. Swing to the outside, lock the coaster brake to skid into your pit, and hand off under 16 mph to a teammate who is already running. Your outgoing rider has to stop by the end of the next pit, or the team takes a 2 s penalty. Too fast through your box means you miss it and go around. Half the AI teams exchange a lap earlier than you, so you can watch how it's done.
 - **Bikes:** the spec bike, identical for every team. It's a single speed with a coaster brake and 46x18 gearing, 700c wheels with 32 mm tires and flat rubber pedals (no toe clips). The drop bars are taped and plugged, with no brake levers.
+- **Bots fight back:** sprint past a bot and it answers. It jumps on your wheel and sprints until its tank is empty, then it's gassed. Pick your moment.
 - **Scoring:** the order after every team's first exchange, with penalties counted as time. The exchange card shows your average lap, your best lap, the handoff speed and positions gained or lost from P3.
 
 ## Physics
