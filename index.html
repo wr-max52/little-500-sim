@@ -1654,6 +1654,25 @@ function ik(hx, hy, tx, ty, l1, l2, bend, J, E) {
   const ex = tx - J.x, ey = ty - J.y, el = Math.hypot(ex, ey) || 1;
   E.x = J.x + (ex / el) * l2; E.y = J.y + (ey / el) * l2;
 }
+// 2-bone IK in 3D: the joint J bows toward pole (changed in place). The target h is pulled in to arm's reach.
+function ik3(s, h, l1, l2, pole, J) {
+  _t.subVectors(h, s); const d0 = _t.length() || 1e-4, d = clamp(d0, 0.05, l1 + l2 - 1e-3); _t.multiplyScalar(1 / d0);
+  h.copy(s).addScaledVector(_t, d);
+  const a = (l1 * l1 - l2 * l2 + d * d) / (2 * d), up = Math.sqrt(Math.max(0, l1 * l1 - a * a));
+  pole.addScaledVector(_t, -pole.dot(_t)); if (pole.lengthSq() < 1e-8) pole.set(0, -1, 0); pole.normalize();
+  J.copy(s).addScaledVector(_t, a).addScaledVector(pole, up);
+}
+// One arm of the victory salute, shared by the winner on the bike and the riders on the podium.
+// s: shoulder. e, h: the elbow and hand at rest, moved to the salute as k goes 0 → 1. The hands sweep
+// out and up to a V, wide m out from the shoulder. The elbow stays soft and sits ahead of the arm, the
+// way a real one bends, never behind it. l1, l2: upper arm and forearm.
+function saluteArm(s, e, h, side, k, pump, wide = 0.315, l1 = 0.3, l2 = 0.32) {
+  _p3.copy(e).addScaledVector(s, -0.5).addScaledVector(h, -0.5).normalize().lerp(_b.set(0.75, -0.2, side * 0.3), k);
+  const arc = Math.sin(Math.PI * k), reach = (l1 + l2) * 0.975;
+  h.lerp(_b.set(s.x - 0.03, s.y + Math.sqrt(reach * reach - wide * wide) + pump, s.z + side * (wide + pump)), k); h.x += arc * 0.06; h.z += side * arc * 0.1;
+  ik3(s, h, l1, l2, _p3, e);
+}
+const _s3 = new THREE.Vector3(), _h3 = new THREE.Vector3(), _e3 = new THREE.Vector3(), _p3 = new THREE.Vector3();
 const PIV = new THREE.Vector3(0, 1.1, 0);   // rider body pivot (mid-torso), in bike coordinates
 const matCache = new Map();
 function mat(color, opts = {}) {
@@ -1882,7 +1901,8 @@ function buildPerson(shirtMat, skin, { helmet = null, shorts = '#151515', sleeve
   const H = new THREE.Vector3(), K = new THREE.Vector3(), A = new THREE.Vector3(), Sh = new THREE.Vector3(), E = new THREE.Vector3(), Hd = new THREE.Vector3();
   // look: head turned (rad, + to the left). ready: crouched, weight forward, set to run.
   // reach: right arm out ahead for the bars of the bike coming up on that side.
-  function anim(mode, ph, amp = 1, look = 0, reach = 0) {
+  // wide: how far out from the shoulder the hands go in the cheer's V (narrower when standing in a row).
+  function anim(mode, ph, amp = 1, look = 0, reach = 0, wide = 0.315) {
     const run = mode === 'run', cheer = mode === 'cheer', ready = mode === 'ready', rail = mode === 'rail';   // rail: forearms on a fence rail in front of them   // cheer: arms in the air, bouncing on the spot
     const bob = run ? Math.abs(Math.sin(ph)) * 0.05 * amp : cheer ? Math.abs(Math.sin(ph)) * 0.04 * amp : 0;
     H.set(ready ? -0.04 : 0, ready ? 0.8 : 0.92 + bob, 0);
@@ -1901,16 +1921,19 @@ function buildPerson(shirtMat, skin, { helmet = null, shorts = '#151515', sleeve
     const lean = run ? 0.16 * amp : ready ? 0.2 : rail ? 0.15 : 0.02;
     Sh.set(H.x + lean, H.y + 0.52, 0);
     place(P.torso, _a.set(H.x, H.y, 0), _b.copy(Sh), 0.108, 0.176);
-    place(P.yoke, _a.set(Sh.x, Sh.y - 0.025, -0.15), _b.set(Sh.x, Sh.y - 0.025, 0.15));
+    const lift = cheer ? 0.035 : 0;   // arms overhead lift the shoulders
+    place(P.yoke, _a.set(Sh.x, Sh.y - 0.025 + lift, -0.15 + lift * 0.35), _b.set(Sh.x, Sh.y - 0.025 + lift, 0.15 - lift * 0.35));
     for (let i = 0; i < 2; i++) {
       const side = i ? 1 : -1, p = ph + i * Math.PI + Math.PI;
       const hx = Sh.x + (run ? Math.sin(p) * 0.28 * amp : cheer ? 0.07 + Math.sin(p) * 0.07 : ready ? 0.2 : rail ? 0.25 : 0.03), hy = cheer ? Sh.y + 0.5 + Math.sin(ph * 2 + i) * 0.05 : rail ? 1.14 : Sh.y - (run ? 0.42 : ready ? 0.46 : 0.56);
       const rk = i ? reach : 0;
       ik(Sh.x, Sh.y, lerp(hx, Sh.x + 0.42, rk), lerp(hy, Sh.y - 0.2, rk), 0.3, 0.3, cheer ? 1 : -1, E, Hd);
       const z = side * 0.192, zh = z + rk * 0.2;
-      place(P.ua[i], _a.set(Sh.x, Sh.y - 0.035, z), _b.set(E.x, E.y, (z + zh) / 2));
-      place(P.fa[i], _a.set(E.x, E.y, (z + zh) / 2), _b.set(Hd.x, Hd.y, zh));
-      P.hand[i].position.set(Hd.x, Hd.y - (cheer ? -0.02 : 0.02), zh); P.hand[i].scale.set(0.03, 0.04, 0.02);
+      _s3.set(Sh.x, Sh.y - 0.035 + lift, z - side * lift * 0.4); _e3.set(E.x, E.y, (z + zh) / 2); _h3.set(Hd.x, Hd.y, zh);
+      if (cheer) saluteArm(_s3, _e3, _h3, side, 1, Math.sin(ph * 2 + i * 0.7) * 0.025, wide, 0.3, 0.3);   // the same V as the winner on the bike
+      place(P.ua[i], _s3, _e3);
+      place(P.fa[i], _e3, _h3);
+      P.hand[i].position.set(_h3.x, _h3.y - (cheer ? -0.02 : 0.02), _h3.z); P.hand[i].scale.set(0.03, 0.04, 0.02);
     }
     place(P.neck, _a.set(Sh.x + 0.01, Sh.y + 0.02, 0), _b.set(Sh.x + 0.035, Sh.y + 0.1, 0));
     P.head.g.position.set(Sh.x + 0.045, Sh.y + 0.19, 0); P.head.g.rotation.z = run ? -0.08 * amp : cheer ? 0.12 : ready ? -0.15 : 0; P.head.g.rotation.y = look;
@@ -2002,10 +2025,12 @@ function buildRider(team, num, look) {
   // st: 0 seated → 1 standing sprint. signal: left arm up (exchange signal).
   // mount: the fresh rider's flying mount, 1 → 0. From 1 they run on the bike's left with both hands on
   // the bars, then jump: hips up and across onto the saddle, right leg over the back, feet to the pedals.
+  // cheer: 0 → 1, the winner's salute: sitting up tall, hands off the bars, arms out wide in a V.
   // dis: 0 → 1, the rider coming in swings the left leg back over the saddle and stands on the right
   // pedal, ready to step off on the wall side. rp: stride phase for the running.
   function pose(phase, st, signal, gassed, braking, cheer, mount = 0, dis = 0, rp = 0) {
     cranks.rotation.z = -phase;
+    const ck = clamp(+cheer || 0, 0, 1), ce = ck * ck * (3 - 2 * ck);
     const sway = st * 0.035 * Math.sin(phase * 2);
     const q = clamp(1 - mount / 0.62, 0, 1), sp = mount > 0 ? q * q * (3 - 2 * q) : 1, off = 1 - sp, hop = mount > 0 ? Math.sin(Math.PI * sp) : 0;
     const w = Math.max(off, dis), Hz = -0.38 * off + 0.2 * dis, Sz = Hz * 0.6;
@@ -2030,24 +2055,32 @@ function buildRider(team, num, look) {
       place(B.foot[i], _a.set(tx - 0.05, ty - 0.045, fz), _b.set(tx + 0.13, ty - 0.06, fz), 0.033, 0.043);
     }
     place(B.hips, _a.set(H.x, H.y, Hz - 0.075), _b.set(H.x, H.y, Hz + 0.075));
-    const ang = cheer ? 1.2 : lerp(0.72, 0.5, st) - (braking ? -0.15 : 0) + dis * 0.12;   // cheer: sitting up, no hands
+    const ang = lerp(lerp(0.72, 0.5, st) - (braking ? -0.15 : 0) + dis * 0.12, 1.38, ce);   // cheer: sitting up, no hands
     Sh.set(H.x + Math.cos(ang) * 0.55, H.y + Math.sin(ang) * 0.55, 0);
     place(B.torso, _a.set(H.x, H.y, Hz), _b.set(Sh.x, Sh.y, Sz), 0.108, 0.176);
-    place(B.yoke, _a.set(Sh.x - 0.01, Sh.y - 0.02, Sz - 0.15), _b.set(Sh.x - 0.01, Sh.y - 0.02, Sz + 0.15));
+    // Arms overhead lift the shoulders and draw them in toward the neck.
+    const sy = Sh.y - 0.02 + ce * 0.035;
+    place(B.yoke, _a.set(Sh.x - 0.01, sy, Sz - 0.15 + ce * 0.012), _b.set(Sh.x - 0.01, sy, Sz + 0.15 - ce * 0.012));
     for (let i = 0; i < 2; i++) {
-      const z = i ? 0.2 : -0.2;
+      const z = i ? 0.2 : -0.2, side = i ? 1 : -1;
       let hx = lerp(0.535, 0.575, st), hy = lerp(0.895, 0.86, st);
-      const up = cheer || (signal && i === 0);
-      if (up) { hx = Sh.x + (cheer ? 0.05 + 0.05 * Math.sin(phase * 2 + i * 2.2) : 0.1); hy = Sh.y + 0.55; }
+      const up = signal && i === 0;
+      if (up) { hx = Sh.x + 0.1; hy = Sh.y + 0.55; }
       ik(Sh.x, Sh.y, hx, hy, 0.3, 0.32, up ? 1 : -1, E, Hd);
-      const zz = cheer ? z * 1.8 : up ? -0.32 : z, ze = (Sz + z + zz) / 2;
-      place(B.ua[i], _a.set(Sh.x, Sh.y - 0.02, Sz + z * 0.94), _b.set(E.x, E.y, ze));
-      place(B.fa[i], _a.set(E.x, E.y, ze), _b.set(Hd.x, Hd.y, zz));
-      B.hand[i].position.set(Hd.x + 0.01, Hd.y, zz);
+      const zz = up ? -0.32 : z, ze = (Sz + z + zz) / 2;
+      _s3.set(Sh.x, sy, Sz + z * (0.94 - ce * 0.07)); _e3.set(E.x, E.y, ze); _h3.set(Hd.x, Hd.y, zz);
+      if (ce > 0) {
+        // The arms ride the pedal stroke a touch, so the salute is never frozen.
+        saluteArm(_s3, _e3, _h3, side, ce, Math.sin(phase * 2 + i * 0.7) * 0.018 * ce);
+      }
+      place(B.ua[i], _s3, _e3);
+      place(B.fa[i], _e3, _h3);
+      B.hand[i].position.set(_h3.x + 0.01 * (1 - ce), _h3.y + 0.012 * ce, _h3.z + side * 0.006 * ce);
     }
+    // Head: forward of the shoulders when bent over the bars, stacked over them and chin up when sitting tall.
     const hd = gassed ? -0.03 : 0;
-    place(B.neck, _a.set(Sh.x + 0.02, Sh.y + 0.01, Sz), _b.set(Sh.x + 0.09, Sh.y + 0.065 + hd, Sz));
-    B.head.g.position.set(Sh.x + 0.135, Sh.y + 0.125 + hd, Sz); B.head.g.rotation.z = cheer ? 0.1 : gassed ? -0.42 : lerp(-0.24, -0.08, w);
+    place(B.neck, _a.set(Sh.x + 0.02 - ce * 0.015, Sh.y + 0.01, Sz), _b.set(Sh.x + 0.09 - ce * 0.05, Sh.y + 0.065 + hd + ce * 0.03, Sz));
+    B.head.g.position.set(Sh.x + 0.135 - ce * 0.075, Sh.y + 0.125 + hd + ce * 0.055, Sz); B.head.g.rotation.z = lerp(gassed ? -0.42 : lerp(-0.24, -0.08, w), 0.14, ce);
   }
   // Thrown off the bike: arms and legs splay and flail (k = 1 in the air, near 0 lying still).
   function flail(t, k) {
@@ -4132,8 +4165,10 @@ function finishRider(r, lp) {
   if (!r.isPlayer) return;
   if (game.exClip) { game.exClip.rt = 9; rideOn(); }
   r.exShort = Math.max(0, game.reqEx - r.exCount); r.penalty += r.exShort * CFG.exPenaltySec;
-  // The finish: hands off the bars, arms in the air, in slow motion. Three shots, then the podium.
-  r.cheerT = 99; game.control = false; input.braking = false; touches.clear();
+  // The finish, in slow motion: three shots, then the podium. Only the winner takes their hands off
+  // the bars and throws their arms in the air; everyone else rides it out on the bars.
+  if (game.winner === r) r.cheerT = 99;
+  game.control = false; input.braking = false; touches.clear();
   const s = tp(r.d + 9, clamp(r.u - 1.5, 0.5, W - 0.5));
   game.finCine = { rt: 0, s1: { x: s.x, z: s.z }, look: null, shot: -1, banner: false, place: riders.filter((q) => q.finished).length };
   $('msg').classList.remove('show'); msgT = 0;
@@ -4192,7 +4227,7 @@ function buildPodium(ranked) {
   const squad = (x, y, r, cheer) => {
     for (let k = 0; k < 4; k++) {
       const p = buildPerson(jerseyMat(r.jerseyTeam, r.num), null, { look: r.roster[k], bare: true, sleeve: r.jerseyTeam.color });
-      p.root.position.set(x + (k - 1.5) * 0.72, y, -0.25 + (k % 2) * 0.14); p.root.rotation.y = -Math.PI / 2 + rand(-0.18, 0.18); g.add(p.root);
+      p.root.position.set(x + (k - 1.5) * (cheer ? 0.82 : 0.72), y, -0.25 + (k % 2) * 0.14); p.root.rotation.y = -Math.PI / 2 + rand(-0.18, 0.18); g.add(p.root);
       people.push({ p, cheer, ph: rand(0, 6), sp: rand(5.5, 8) });
     }
   };
@@ -4209,7 +4244,7 @@ function buildPodium(ranked) {
     tex.push(t);
     const box = new THREE.Mesh(new THREE.BoxGeometry(3.2, h, 1.6), [white, white, white, white, new THREE.MeshStandardMaterial({ map: t, roughness: 0.7 }), white]);
     box.position.set(x, h / 2, 0); box.castShadow = box.receiveShadow = true; g.add(box);
-    squad(x, h, r, i === 0 || r.isPlayer);
+    squad(x, h, r, i === 0);   // only the winners salute
   });
   const onIt = ranked.slice(0, 3).some((e) => e.r.isPlayer);
   if (!onIt) squad(6.7, 0, player, false);
@@ -4247,7 +4282,7 @@ function buildPodium(ranked) {
 }
 function podiumFrame(dt) {
   const P = podium; P.t += dt;
-  for (const q of P.people) { q.ph += dt * q.sp; q.p.anim(q.cheer ? 'cheer' : 'stand', q.ph, 1); }
+  for (const q of P.people) { q.ph += dt * q.sp; q.p.anim(q.cheer ? 'cheer' : 'stand', q.ph, 1, 0, 0, 0.22); }
   const cp = P.conf.geometry.attributes.position.array;
   P.fall.forEach((c, i) => {
     cp[i * 3 + 1] -= c.v * dt; cp[i * 3] += Math.sin(P.t * c.w + c.ph) * 0.5 * dt; cp[i * 3 + 2] += Math.cos(P.t * c.w * 0.7 + c.ph) * 0.3 * dt;
@@ -4475,6 +4510,7 @@ function render(dt) {
     if (skidding && r.isPlayer && Math.random() < dt * 12) sfx.scrape();
     const signal = r.signalT > 0;
     if (r.cheerT > 0) r.cheerT -= dt;
+    r.cheerK = lerp(r.cheerK || 0, r.cheerT > 0 ? 1 : 0, 1 - Math.exp(-dt * 6)); if (r.cheerK < 0.002) r.cheerK = 0;
     // Exchange: the rider coming in swings off to the wall side as the runner comes level, and the
     // fresh rider's flying mount plays out over the first strides after a clean handoff.
     const rg = r.armed ? runnerGap(r) : null;
@@ -4482,7 +4518,7 @@ function render(dt) {
     if (!r.armed) r.dis = 0;
     if (r.mount > 0) r.mount = Math.max(0, r.mount - dt / 0.75);
     r.runPh = (r.runPh || 0) + dt * (2 + r.v * 2.2);
-    r.model.pose(r.phase, r.st, signal, r.gassed, r.brake > 0, r.cheerT > 0, r.mount || 0, r.dis, r.runPh);
+    r.model.pose(r.phase, r.st, signal, r.gassed, r.brake > 0, r.cheerK, r.mount || 0, r.dis, r.runPh);
     // Wake: lies along the air flowing past the rider, so it skews in a crosswind
     const am = Math.hypot(r.ax || 0, r.az || 0);
     const wk = r.wake;
