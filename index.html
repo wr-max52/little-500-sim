@@ -50,6 +50,7 @@
   #flag { width:44px; height:30px; border-radius:4px; box-shadow:0 2px 8px rgba(0,0,0,.5); border:1px solid rgba(255,255,255,.35); }
   #sys button { width:34px; height:30px; border-radius:8px; border:1px solid var(--line); background:var(--hud); color:var(--cream); font-size:12px; font-weight:800; padding:0; cursor:pointer; }
   #sys button.off { opacity:.45; text-decoration:line-through; }
+  #sys #bLine { width:auto; padding:0 9px; white-space:nowrap; }
   #speed { position:absolute; left:50%; transform:translateX(-50%); bottom:calc(var(--sb) + 134px); max-width:40vw; overflow:hidden; background:var(--hud); border:1px solid var(--line); border-radius:9px; padding:4px 12px; font-weight:800; font-variant-numeric:tabular-nums; font-size:15px; white-space:nowrap; }
   #speed span { opacity:.6; font-weight:600; }
 
@@ -73,6 +74,7 @@
   #brake.hint { animation:pulse .6s ease-in-out infinite alternate; }
   @keyframes pulse { from { box-shadow:0 0 0 0 rgba(76,140,255,.9); } to { box-shadow:0 0 0 12px rgba(76,140,255,0); } }
   #sprint { pointer-events:auto; position:relative; width:112px; height:112px; border-radius:50%; background:radial-gradient(circle at 50% 35%, #cf2020, #6d0000); border:2px solid rgba(255,255,255,.3); display:flex; align-items:center; justify-content:center; flex-direction:column; font-weight:900; font-size:16px; letter-spacing:.07em; touch-action:none; box-shadow:0 6px 20px rgba(0,0,0,.5), inset 0 2px 6px rgba(255,255,255,.25); cursor:pointer; }
+  html.zoomed body, html.zoomed #sprint, html.zoomed #brake, html.zoomed #signal { touch-action:pinch-zoom; }
   #sprint svg { position:absolute; inset:-9px; width:130px; height:130px; transform:rotate(-90deg); pointer-events:none; }
   #sprint small { font-size:12px; opacity:.85; font-weight:700; font-variant-numeric:tabular-nums; }
   #sprint.on { background:radial-gradient(circle at 50% 35%, #ffe066, #e08a00); color:#1a0f00; }
@@ -136,7 +138,7 @@
   td { padding:6px 4px; border-bottom:1px solid rgba(255,255,255,.07); }
   tr.me td { background:rgba(255,255,255,.12); font-weight:800; }
   #exCard { position:fixed; z-index:6; left:50%; transform:translateX(-50%); bottom:calc(var(--sb) + 14px); width:min(520px, 94vw); background:rgba(16,14,14,.9); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); border:1px solid rgba(255,255,255,.15); border-radius:16px; padding:14px; box-shadow:0 18px 50px rgba(0,0,0,.65); pointer-events:auto; }
-  #exCard h3 { margin:0; font-size:20px; font-weight:900; }
+  #exCard h3 { margin:0; padding-right:34px; font-size:20px; font-weight:900; }
   .note { font-size:11.5px; opacity:.65; margin-top:8px; line-height:1.4; }
   #exCard .stat { grid-template-columns:repeat(3,1fr); gap:6px; }
   #exCard .stat .v { font-size:18px; } #exCard .stat .v small { font-size:11px; opacity:.7; font-weight:700; }
@@ -220,7 +222,7 @@
   <canvas id="mini" width="224" height="144"></canvas>
   <div id="exCount">EXCH 0/10</div>
   <div id="draftWrap"><div id="draftBar"><div id="draftFill"></div></div><div id="draftTxt">IN THE WIND</div><div id="nrgBar"><div id="nrgFill"></div></div><div id="nrgTxt">ENERGY 100%</div></div>
-  <div id="sys"><div id="flag"></div><button id="bPause" title="Pause (P)">❚❚</button><button id="bMute" title="Mute all sound (M)">♪</button><button id="bFull" class="deskOnly" title="Fullscreen (F)">⛶</button></div>
+  <div id="sys"><div id="flag"></div><button id="bLine" class="hidden" title="Restart at the line (L)">⟲ LINE</button><button id="bPause" title="Pause (P)">❚❚</button><button id="bMute" title="Mute all sound (M)">♪</button><button id="bFull" class="deskOnly" title="Fullscreen (F)">⛶</button></div>
   <div id="msg"></div>
   <div id="speed">0.0 <span>mph</span> · 0% <span>VO₂max</span></div>
   <button id="skip">SKIP TO TURN 4 ▶</button>
@@ -228,7 +230,7 @@
   <div id="steerHint"><span id="hintL">◀</span><span id="hintR">▶</span></div>
   <div id="controls">
     <div id="laneZone"><div id="laneLbl"><span>◀ INSIDE</span><span>OUTSIDE ▶</span></div><canvas id="lane" width="640" height="132"></canvas></div>
-    <div id="keys" class="deskOnly"><kbd>←</kbd><kbd>→</kbd> steer <kbd>Space</kbd> sprint <kbd>↓</kbd> brake <kbd>E</kbd> signal at your pit <kbd>P</kbd> pause <kbd>M</kbd> mute <kbd>F</kbd> fullscreen <kbd>R</kbd> restart</div>
+    <div id="keys" class="deskOnly"><kbd>←</kbd><kbd>→</kbd> steer <kbd>Space</kbd> sprint <kbd>↓</kbd> brake <kbd>E</kbd> signal at your pit <kbd>P</kbd> pause <kbd>M</kbd> mute <kbd>F</kbd> fullscreen <kbd>R</kbd> restart <kbd>L</kbd> back to the line</div>
     <div id="btns"><div id="signal" class="hidden">SIGNAL<small>your pit</small></div><div id="brake">BRAKE<small>hold</small></div>
     <div id="sprint"><svg viewBox="0 0 130 130"><circle cx="65" cy="65" r="60" fill="none" stroke="rgba(0,0,0,.45)" stroke-width="8"/><circle id="stamRing" cx="65" cy="65" r="60" fill="none" stroke="#ffe066" stroke-width="8" stroke-linecap="round" stroke-dasharray="377" stroke-dashoffset="0"/></svg><span id="sprintLbl">SPRINT</span><small id="stamTxt">30s</small></div></div>
   </div>
@@ -263,7 +265,7 @@
     <div class="seg" id="windSel"><button data-v="calm">Calm</button><button data-v="breezy" class="sel">Breezy</button><button data-v="gusty">Gusty</button></div>
     <button class="big" id="go">TO THE LINE <small class="deskOnly">Enter ↵</small></button>
     <ul class="how">
-      <li class="deskOnly"><b>Keyboard:</b> ← → (or A / D) steer, Space toggles the sprint, ↓ (or S) brakes, E signals for an exchange, P pauses, M mutes, F goes fullscreen, R restarts, Enter starts.</li>
+      <li class="deskOnly"><b>Keyboard:</b> ← → (or A / D) steer, Space toggles the sprint, ↓ (or S) brakes, E signals for an exchange, P pauses, M mutes, F goes fullscreen, R restarts, L takes you back to the green flag, Enter starts.</li>
       <li><b>You auto-pedal. You steer.</b> Hold or tap the <b>left or right side</b> of the screen, slide your finger left and right, or turn on <b>tilt</b> and tip your phone. On a keyboard, use ← →.</li>
       <li>Steer in behind a wheel and its wake turns green: you're in the draft. You get pulled onto the wheel and held there. Steer to peel off, or sprint to swing out and go around.</li>
       <li><b>Energy:</b> the bar drains slowly while you ride in the wind and grows back slowly on a wheel. <b>SPRINT is a toggle</b> (or press Space). It burns the bar fast, about 22 s from full to empty. Run it dry and you're gassed: no sprint and weaker legs until you recover on a wheel.</li>
@@ -334,6 +336,8 @@ const CFG = {
   // Wheel magnet: how deep a draft grabs you, from how far back, the gap you're held at and how
   // much steering breaks the pull.
   magnetDraft: 0.08, magnetRange: 8, wheelGap: 0.5, magnetBreak: 0.25,
+  // Bots: the gap they hold behind another bot and behind you, and the room they leave beside you.
+  botGap: 0.6, botGapPlayer: 1.0, botRoom: 1.5, pullOff: 0.8,   // pullOff: how far you steer off your line before the line on your wheel comes through
   bikeLen: 1.8, width: 0.62, latSpeed: 3.0,
   turnMu: 0.55,
   // Coach: says yes to an exchange once the energy bar is down to coachEnergy, or once the rider has
@@ -374,10 +378,11 @@ const R0 = 36.5, W = 10.5, L = 90.5;
 const S = 2 * L + 2 * Math.PI * R0;
 const T1 = L, T2 = L + Math.PI * R0, T3 = 2 * L + Math.PI * R0;
 const LINE = L / 2;         // start/finish: halfway down the front straight
-// Pits: 33 slots (one per Little 500 team) spaced all the way around the outside of the track.
-// Teams pick in qualifying order. Each box is 16 ft long, painted in the outer 2.4 m of the track.
-const PIT_SLOTS = 33, PIT_SP = S / PIT_SLOTS;
-const pitS = (k) => LINE + 5 + k * PIT_SP;
+// Pits: 14 slots, seven along the outside of each straight and none in the turns. Slots 0-6 run
+// down the front straight, 7-13 down the back straight. Teams pick in qualifying order. Each box
+// is 16 ft long, painted in the outer 2.4 m of the track.
+const PIT_PER = 7, PIT_SLOTS = 2 * PIT_PER, PIT_SP = 12.4, PIT_M = 3;
+const pitS = (k) => (k < PIT_PER ? 0 : T2) + PIT_M + (k % PIT_PER) * PIT_SP;
 const PIT_U = W - 2.4;
 const RACE_U_MAX = PIT_U - 0.4;   // riders who aren't exchanging stay off the pit lane
 
@@ -549,7 +554,7 @@ function resolveCollisions() {
 // Sprint and the hold lets go, and you swing out and go around.
 function holdWheel(r) {
   r.onWheel = null; r.ease = 0; if (!r.sprint) r.boxed = 0;
-  if (r.armed || r.brake > 0 || !game.control) { r.lock = null; return; }
+  if (r.exBusy || r.brake > 0 || !game.control) { r.lock = null; return; }
   const hands = Math.abs(input.steer) < CFG.magnetBreak;
   // Lock on to the wheel you're drafting. The lock sticks while they move around, until you steer
   // off, sprint, or they get away. A nearer wheel in your way takes over.
@@ -578,9 +583,15 @@ function holdWheel(r) {
   }
   if (c < CFG.bikeLen - 0.05 && Math.abs(o.u - r.u) >= CFG.width) return;   // alongside them, not behind
   if (!r.sprint) r.targetU = clamp(center, 0.4, RACE_U_MAX);
-  // Sit a little off the wheel and match their speed: work out the push that closes to that gap,
-  // and give it no more power than that needs.
-  const vDes = o.v + clamp((c - CFG.bikeLen - CFG.wheelGap) * 1.2, -1.5, 2.5);
+  keepGap(r, o, CFG.wheelGap);
+  if (!r.sprint) r.onWheel = o;
+}
+
+// Sit `gap` metres off o's wheel and match their speed: work out the push that closes to that gap,
+// and give the rider no more power than that needs.
+function keepGap(r, o, gap) {
+  const c = ahead(o, r);
+  const vDes = o.v + clamp((c - CFG.bikeLen - gap) * 1.2, -1.5, 2.5);
   const aDes = (vDes - r.v) * 4;
   const Fres = CFG.Crr * CFG.mass * CFG.g - 0.5 * CFG.rho * CFG.CdA * Math.hypot(r.vaAlong, r.vaLat) * r.vaAlong * (1 - r.draft) * (1 - r.push);
   const need = (CFG.mass * aDes + Fres) * Math.max(r.v, 1.2);
@@ -588,7 +599,70 @@ function holdWheel(r) {
     r.power = Math.max(need, 0);
     if (need < 0) r.ease = Math.min(3, -need / (CFG.mass * Math.max(r.v, 1.2)));   // soft-pedal harder than coasting
   }
-  if (!r.sprint) r.onWheel = o;
+}
+
+// Bots hold wheels the same way: behind a rider in their lane they sit off the wheel instead of
+// leaning on it, and they leave a bit more behind the player.
+function aiHoldWheel(r) {
+  if (r.pileUp) return;
+  let best = null, bc = 1e9;
+  for (const o of riders) {
+    if (o === r || !o.active) continue;
+    const c = ahead(o, r);
+    if (c > CFG.bikeLen - 0.4 && c < CFG.magnetRange && c < bc && Math.abs(o.u - r.u) < CFG.width + 0.15) { bc = c; best = o; }
+  }
+  if (best) keepGap(r, best, best.isPlayer ? CFG.botGapPlayer : CFG.botGap);
+}
+
+// Swing off (either way) with bots lined up on your wheel and the line comes through on the other
+// side. The bot on your wheel moves first and takes the front, with a jump if it has the legs. Each
+// bot behind takes the wheel in front of it, so the whole line goes by and you slot in where you can.
+const pull = { bot: null, off: 0 };
+function pullOffCheck(dt) {
+  const P = player;
+  if (!P || !P.active || P.finished || P.exBusy || P.sprint || !game.control) { pull.bot = null; pull.off = 0; return; }
+  const behind = (lead, maxGap, self) => {   // nearest bot in lead's lane, on their wheel
+    let best = null, bc = 1e9;
+    for (const q of riders) {
+      if (q === lead || q === P || q === self || !q.active || q.finished || q.armed || q.pileUp) continue;
+      const c = ahead(lead, q);
+      if (c > CFG.bikeLen - 0.2 && c < CFG.bikeLen + maxGap && c < bc && Math.abs(lead.u - q.u) < CFG.width + 0.15) { bc = c; best = q; }
+    }
+    return best;
+  };
+  const now = behind(P, 3);
+  if (now) pull.bot = now;                                      // the bot on your wheel
+  const b = pull.bot;
+  if (!b || !b.active || ahead(P, b) > CFG.bikeLen + 4 || ahead(P, b) < 0 || b.ai.attack > 0 || b.ai.chase) { pull.bot = null; pull.off = 0; return; }
+  // Count how far you steer off your line in one direction (being carried along by a wheel you're
+  // locked onto doesn't count).
+  const steering = Math.abs(input.steer) > CFG.magnetBreak && Math.abs(P.uDot) > 0.4 && Math.sign(P.uDot) === Math.sign(input.steer);
+  if (steering && (pull.off === 0 || Math.sign(P.uDot) === Math.sign(pull.off))) pull.off += P.uDot * dt;
+  else pull.off -= Math.sign(pull.off) * Math.min(Math.abs(pull.off), dt * 0.8);
+  if (Math.abs(pull.off) < CFG.pullOff) return;
+  const dir = Math.sign(pull.off);                              // the side you went to
+  const A = b.ai;
+  A.bridging = false; A.soft = false; A.lead = 0; A.trainT = 0;
+  A.attack = rand(3, 5); b.sprint = !b.gassed && nrg(b) > 0.2;
+  b.targetU = clamp(dir > 0 ? Math.min(b.u, P.u - CFG.botRoom) : Math.max(b.u, P.u + CFG.botRoom), 0.6, RACE_U_MAX);
+  let lead = b, n = 0;
+  for (let q; n < 8 && (q = behind(lead, 3, b)); lead = q, n++) { q.ai.train = lead; q.ai.trainT = 9; q.ai.attack = 0; q.ai.bridging = false; q.ai.chase = false; }
+  flash(`${b.team.short} COMES THROUGH`, n ? `${n} more on the wheel. Slot in behind` : 'You swung off, they take the front', 1.8);
+  pull.bot = null; pull.off = 0;
+}
+
+// Bots riding alongside the player keep a clear lane between the bikes, and move over further
+// when the player steers their way, so pulling off a wheel doesn't put you into someone.
+function giveRoom(r) {
+  const P = player;
+  if (!P || !P.active || P.finished || r.pileUp || Math.abs(ahead(P, r)) > CFG.bikeLen + 0.15) return;
+  const side = r.u >= P.u ? 1 : -1, room = CFG.botRoom + (P.uDot * side > 0.3 ? 1.6 : 0);   // far enough that they move at full speed
+  const cur = (r.targetU - P.u) * side;
+  if (cur < room) {
+    let tgt = P.u + side * room;
+    if (tgt < 0.6 || tgt > RACE_U_MAX) tgt = clamp(tgt, 0.6, RACE_U_MAX);
+    r.targetU = tgt;
+  }
 }
 
 // ---------- AI ----------
@@ -599,7 +673,8 @@ function nearestAhead(r, maxC = 30) {
 }
 
 function aiControl(r, dt) {
-  const A = r.ai;
+  const A = r.ai, sl = lapPos(r.d);
+  r.ease = 0;
   if (r.finished) { r.sprint = false; r.power = 140; r.brake = 0; r.targetU = Math.min(r.targetU, RACE_U_MAX); return; }   // across the line: roll it out
   if (r.armed && exchangeApproach(r, true)) return;
   // Got passed by the player on a sprint? Answer it: chase their wheel and empty the whole tank.
@@ -617,10 +692,27 @@ function aiControl(r, dt) {
     else {
       r.sprint = true;
       const c = ahead(P, r);   // tuck into the player's wake (it slides with the crosswind)
-      r.targetU = clamp(P.u + Math.max(Math.min(c, 2.4) - 0.6, 0) * P.shift + (c < 1.6 ? (r.u < P.u ? -0.8 : 0.8) : 0), 0.6, RACE_U_MAX);
+      r.targetU = clamp(P.u + Math.max(Math.min(c, 2.4) - 0.6, 0) * P.shift + (c < CFG.bikeLen + 0.15 ? (r.u < P.u ? -CFG.botRoom : CFG.botRoom) : 0), 0.6, RACE_U_MAX);
       r.power = A.sprintW; r.brake = 0;
+      giveRoom(r); r.demandW = r.power; aiHoldWheel(r);
       return;
     }
+  }
+  // In the line that's coming through after the player swung off: stay on the wheel in front.
+  if (A.trainT > 0) {
+    A.trainT -= dt;
+    const t = A.train, c = t && t.active && !t.armed ? ahead(t, r) : -1;
+    if (c > 0.3 && c < 25) {
+      r.targetU = clamp(t.u + Math.max(Math.min(c, 2.4) - 0.6, 0) * t.shift, 0.6, RACE_U_MAX);
+      // Jump when the wheel in front jumps, and close any gap that opens. keepGap stops the overrun.
+      const fit = !r.gassed && nrg(r) > 0.15;
+      if (!r.sprint && fit && (t.sprint || c > CFG.bikeLen + 1.2)) r.sprint = true;
+      else if (r.sprint && (!fit || (!t.sprint && c < CFG.bikeLen + 0.8))) r.sprint = false;
+      r.power = r.sprint ? A.sprintW : A.tempo; r.brake = 0;
+      giveRoom(r); r.demandW = r.power; aiHoldWheel(r);
+      return;
+    }
+    A.trainT = 0; r.sprint = false;
   }
   A.decide -= dt;
   const near = nearestAhead(r, 30);
@@ -644,7 +736,7 @@ function aiControl(r, dt) {
   }
   if (A.attack > 0) { A.attack -= dt; if (A.attack <= 0) r.sprint = false; }
   if (A.bridging && (!near || near.c < 2.6)) { A.bridging = false; if (A.attack <= 0) r.sprint = false; }
-  // Stay off the pit lane on the front straight unless exchanging.
+  // Stay off the pit lane unless exchanging.
   r.targetU = Math.min(r.targetU, RACE_U_MAX);
   // A wreck on the track: riders right behind fixate on it and pile in, everyone else swings around it.
   const z = wreckZone;
@@ -660,6 +752,7 @@ function aiControl(r, dt) {
   r.power = r.sprint ? A.sprintW : A.soft ? A.tempo * 0.82 : A.tempo;
   if (r.freshT > 0) { r.freshT -= dt; r.power *= 1.05; }
   r.brake = 0;
+  giveRoom(r); r.demandW = r.power; aiHoldWheel(r);
 }
 
 // ---------- Exchange ----------
@@ -1643,6 +1736,263 @@ function buildPits() {
   }
 }
 
+// ---------- Race-day infield ----------
+// What fills the infield on race day: the mechanics' tent with bikes up on work stands, timing and
+// scoring by the line, the medical tent and its ambulance, TV camera towers, the winners' podium,
+// water tents, carts, photographers and corner marshals. Everything static is merged into one
+// vertex-coloured mesh, the lettering shares one texture and the people are three instanced meshes,
+// so the whole infield costs a handful of draw calls.
+// Placed in track coordinates (s along, u out from the inside edge, so u < 0 is infield). Two lanes
+// stay empty: the pace car's way off the track (it cuts in through Turn 3, then runs u = -16 round
+// Turn 4 and up the front straight) and the intro camera on the back straight (u = -8, looking out).
+{
+  let sink = [];
+  const folk = [], sq = { pos: [], uv: [] };
+  const _c = new THREE.Color(), _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _d = new THREE.Vector3();
+  const CRIMSON = '#8f0a0a', CREAM = '#f3eee0', WHITE = '#f4f2ea', ALU = '#c9ccd0', DARK = '#1b1c20';
+  const OFFICIAL = ['#f4f2ea', '#f4f2ea', '#9b1010', '#b61d1d'], MECH = ['#2f4d8a', '#3a66a8', '#6b7078'], MEDIC = ['#1d3557', '#f4f2ea'], PRESS = ['#2a6bb0', '#3d4a3f', '#55595e', '#c9b796'];
+  const pick = (a) => a[(Math.random() * a.length) | 0];
+  const tint = (g, hex) => { _c.set(hex); return flat(g, _c.r, _c.g, _c.b); };
+  // A frame at track coordinates: local x runs along the track, local +z faces it from the infield.
+  const I = { m: new THREE.Matrix4(), yaw: 0 };
+  const at = (s, u, turn = 0) => { const o = tp(s, u), yaw = Math.atan2(-o.hz, o.hx) + turn; return { m: new THREE.Matrix4().makeRotationY(yaw).setPosition(o.x, 0, o.z), yaw }; };
+  const put = (F, g, hex) => { if (hex) tint(g, hex); sink.push(g.applyMatrix4(F.m)); };
+  const box = (F, hex, w, h, d, x, y, z) => { const g = new THREE.BoxGeometry(w, h, d); g.translate(x, y, z); put(F, g, hex); };
+  const cyl = (F, hex, r, h, x, y, z, seg = 6, rTop = r) => { const g = new THREE.CylinderGeometry(rTop, r, h, seg); g.translate(x, y, z); put(F, g, hex); };
+  const rod = (F, hex, a, b, r = 0.025) => {
+    _d.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]); const len = _d.length();
+    const g = new THREE.CylinderGeometry(r, r, len, 5); g.applyQuaternion(_q.setFromUnitVectors(UPV, _d.normalize()));
+    g.translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); put(F, g, hex);
+  };
+  const hoop = (F, hex, R, r, x, y, z, flatOn = false, ry = 0) => { const g = new THREE.TorusGeometry(R, r, 5, 18); if (flatOn) g.rotateX(Math.PI / 2); if (ry) g.rotateY(ry); g.translate(x, y, z); put(F, g, hex); };
+  const tyre = (F, x, y, z, axisZ = true) => { const g = new THREE.CylinderGeometry(y, y, 0.2, 10); if (axisZ) g.rotateX(Math.PI / 2); else g.rotateZ(Math.PI / 2); g.translate(x, y, z); put(F, g, '#17181a'); };
+  const person = (F, x, z, yaw, shirt, y = 0) => { _v.set(x, y, z).applyMatrix4(F.m); folk.push({ x: _v.x, y: _v.y, z: _v.z, yaw: F.yaw + yaw, shirt }); };
+  const people = (F, n, x0, x1, z0, z1, shirts, yaw = null) => { for (let i = Math.max(1, Math.round(n * Q.crowd)); i > 0; i--) person(F, rand(x0, x1), rand(z0, z1), yaw == null ? rand(0, 6.28) : yaw + rand(-0.5, 0.5), pick(shirts)); };
+  const flagAt = (F, x, z, color) => { _v.set(x, 0, z).applyMatrix4(F.m); makeFlag(_v.x, 5.2, _v.z, 1.7, 1.05, color); };
+
+  // Lettering: one row of the atlas per label, 16:1.
+  const LABELS = [['LITTLE 500 MECHANICS', '#141414', CREAM], ['TIMING & SCORING', CRIMSON, CREAM], ['MEDICAL', '#f7f6f1', '#c01818'], ['MEDIA', '#1d3557', '#ffffff'], ['IU STUDENT FOUNDATION', CRIMSON, CREAM], ['RIDERS COUNCIL', CREAM, CRIMSON], ['WATER', '#1f6fb5', '#ffffff']];
+  const atlas = canvasTex(1024, 64 * LABELS.length, (x, w) => LABELS.forEach(([txt, bg, fg], i) => {
+    const y = i * 64; x.fillStyle = bg; x.fillRect(0, y, w, 64);
+    x.fillStyle = fg; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '800 46px "Helvetica Neue", Arial, sans-serif'; x.fillText(txt, w / 2, y + 35, w - 180);
+    if (txt === 'MEDICAL') for (const cx of [90, w - 90]) { x.fillRect(cx - 22, y + 24, 44, 16); x.fillRect(cx - 8, y + 10, 16, 44); }
+    x.fillStyle = 'rgba(0,0,0,.25)'; x.fillRect(0, y + 62, w, 2);
+  }));
+  // A lettered panel facing local +z (face = 1) or -z (face = -1), centred at (x, y, z).
+  const sign = (F, row, w, x, y, z, face = 1) => {
+    const h = w / 16, xl = x - (face * w) / 2, xr = x + (face * w) / 2, v1 = 1 - row / LABELS.length, v0 = v1 - 1 / LABELS.length;
+    const P = [[xl, y - h / 2], [xr, y - h / 2], [xr, y + h / 2], [xl, y + h / 2]].map(([px, py]) => new THREE.Vector3(px, py, z).applyMatrix4(F.m));
+    const UV = [[0, v0], [1, v0], [1, v1], [0, v1]];
+    for (const k of [0, 1, 2, 0, 2, 3]) { sq.pos.push(P[k].x, P[k].y, P[k].z); sq.uv.push(...UV[k]); }
+  };
+
+  // A frame tent: pyramid roof, valance, legs, an optional back wall and its name on both sides.
+  const tent = (F, w, d, hex, { eave = 2.4, peak = 1.1, back = false, label = -1 } = {}) => {
+    const r = CANOPY.toNonIndexed(); r.scale(w + 0.3, peak, d + 0.3); r.translate(0, eave, 0); r.computeVertexNormals(); put(F, r, hex);
+    box(F, hex, w, 0.3, d, 0, eave - 0.15, 0);
+    const xs = w > 5 ? [-(w / 2 - 0.06), 0, w / 2 - 0.06] : [-(w / 2 - 0.06), w / 2 - 0.06];
+    for (const x of xs) for (const sz of [-1, 1]) cyl(F, ALU, 0.03, eave - 0.3, x, (eave - 0.3) / 2, sz * (d / 2 - 0.06));
+    if (back) box(F, '#eeece4', w - 0.1, eave - 0.3, 0.04, 0, (eave - 0.3) / 2, -d / 2 + 0.05);
+    if (label >= 0) { const sw = Math.min(w - 0.3, 4.6); sign(F, label, sw, 0, eave - 0.15, d / 2 + 0.012, 1); sign(F, label, sw, 0, eave - 0.15, -d / 2 - 0.012, -1); }
+  };
+  const table = (F, hex, w, d, x, z, h = 0.76, skirt = null) => {
+    box(F, hex, w, 0.05, d, x, h, z);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) cyl(F, ALU, 0.02, h, x + sx * (w / 2 - 0.08), h / 2, z + sz * (d / 2 - 0.08), 5);
+    if (skirt) box(F, skirt, w, h - 0.06, 0.03, x, (h - 0.06) / 2 + 0.03, z + d / 2);
+  };
+  const jug = (F, x, y, z) => { cyl(F, '#e8751a', 0.17, 0.44, x, y + 0.22, z, 10); cyl(F, '#f4f2ea', 0.175, 0.05, x, y + 0.46, z, 10); };
+
+  // The spec bike, simplified to hoops and tubes, built once and stamped wherever a spare is needed.
+  const bikeGeo = (() => {
+    const keep = sink; sink = [];
+    for (const x of [-0.5, 0.5]) { hoop(I, '#1b1b1b', 0.337, 0.02, x, 0.34, 0); hoop(I, '#cfd3d8', 0.305, 0.011, x, 0.34, 0); }
+    const RA = [-0.5, 0.34, 0], FA = [0.5, 0.34, 0], BB = [-0.07, 0.28, 0], ST = [-0.2, 0.84, 0], HT = [0.39, 0.83, 0], HB = [0.43, 0.68, 0], F = '#16171a';
+    rod(I, F, BB, ST, 0.017); rod(I, F, ST, HT, 0.016); rod(I, F, BB, HB, 0.018); rod(I, F, HB, HT, 0.02);
+    rod(I, F, BB, RA, 0.012); rod(I, F, [-0.215, 0.8, 0], RA, 0.011); rod(I, F, HB, FA, 0.013);
+    rod(I, '#cfd3d8', ST, [-0.235, 0.92, 0], 0.012); box(I, '#151515', 0.26, 0.04, 0.12, -0.22, 0.94, 0);
+    rod(I, '#cfd3d8', HT, [0.45, 0.875, 0], 0.014); rod(I, '#0e0e0e', [0.45, 0.875, -0.2], [0.45, 0.875, 0.2], 0.013);
+    for (const z of [-0.2, 0.2]) { rod(I, '#0e0e0e', [0.45, 0.875, z], [0.58, 0.84, z], 0.013); rod(I, '#0e0e0e', [0.58, 0.84, z], [0.5, 0.735, z], 0.013); }
+    rod(I, '#cfd3d8', [-0.07, 0.28, 0.07], [0.07, 0.17, 0.07], 0.012);
+    const g = mergeGeos(sink); sink = keep; return g;
+  })();
+  const bike = (F, x, y, z, ry = 0) => { const g = bikeGeo.clone(); if (ry) g.rotateY(ry); g.translate(x, y, z); put(F, g); };
+  // Repair stand: a tripod and a post with the bike clamped by its seatpost, wheels off the ground.
+  const workStand = (F, x, z) => {
+    for (let i = 0; i < 3; i++) { const a = i * 2.094 + 0.5; rod(F, '#2a2d33', [x, 0.5, z], [x + Math.cos(a) * 0.5, 0.02, z + Math.sin(a) * 0.5], 0.02); }
+    rod(F, '#2a2d33', [x, 0.4, z], [x, 1.52, z], 0.028); rod(F, '#b61d1d', [x, 1.5, z], [x, 1.5, z + 0.34], 0.03);
+    bike(F, x + 0.22, 0.6, z + 0.34);
+  };
+  // Spare bikes hung by the saddle on a rail.
+  const bikeRack = (F, n = 6) => {
+    const hw = n * 0.3 + 0.2;
+    rod(F, ALU, [-hw, 0.9, 0], [hw, 0.9, 0], 0.025);
+    for (const sx of [-hw, hw]) for (const sz of [-0.5, 0.5]) rod(F, ALU, [sx, 0.9, 0], [sx, 0, sz], 0.022);
+    for (let i = 0; i < n; i++) bike(F, -hw + 0.5 + i * 0.6, 0.02, 0.22, Math.PI / 2);
+  };
+  const cart = (F, hex) => {
+    box(F, hex, 2.3, 0.45, 1.15, 0, 0.55, 0); box(F, hex, 0.5, 0.4, 1.1, 0.85, 0.97, 0);
+    box(F, '#222326', 0.5, 0.12, 1.0, -0.05, 0.84, 0); box(F, '#222326', 0.1, 0.45, 1.0, -0.33, 1.1, 0);
+    box(F, WHITE, 1.9, 0.06, 1.2, 0.05, 1.88, 0);
+    for (const sx of [-0.8, 0.9]) for (const sz of [-0.55, 0.55]) { cyl(F, '#2a2d33', 0.02, 1.1, sx, 1.32, sz, 5); tyre(F, sx * 0.95, 0.22, sz); }
+  };
+  const ambulance = (F) => {
+    box(F, '#f7f6f1', 3.5, 2.1, 2.15, -0.95, 1.55, 0); box(F, '#f7f6f1', 1.5, 1.45, 2.0, 1.5, 1.22, 0); box(F, '#f7f6f1', 1.0, 0.8, 1.95, 2.7, 0.9, 0);
+    box(F, '#1e2a36', 0.05, 0.6, 1.7, 2.26, 1.55, 0); for (const sz of [-1, 1]) box(F, '#1e2a36', 0.9, 0.5, 0.04, 1.6, 1.55, sz * 1.0);
+    box(F, '#e2572b', 3.52, 0.24, 2.17, -0.95, 1.05, 0); box(F, '#e2572b', 2.52, 0.16, 2.02, 1.95, 1.0, 0);
+    for (const sz of [-1.08, 1.08]) { box(F, '#c01818', 0.62, 0.18, 0.02, -0.95, 1.95, sz); box(F, '#c01818', 0.18, 0.62, 0.02, -0.95, 1.95, sz); }
+    box(F, '#c01818', 0.3, 0.14, 1.4, 1.1, 2.03, 0); box(F, '#55595e', 0.2, 0.25, 2.0, 3.25, 0.55, 0);
+    for (const sx of [-1.7, 2.1]) for (const sz of [-0.95, 0.95]) tyre(F, sx, 0.4, sz);
+  };
+  // Scaffold tower with a TV camera and its operator on the deck.
+  const tower = (F, h = 3.6) => {
+    const top = h + 1.05, C = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+    C.forEach(([x, z], i) => {
+      const [nx, nz] = C[(i + 1) % 4];
+      rod(F, ALU, [x, 0, z], [x, top, z], 0.035);
+      for (const y of [h / 2, h - 0.06, top]) rod(F, ALU, [x, y, z], [nx, y, nz], 0.028);
+      rod(F, ALU, [x, 0.05, z], [nx, h / 2, nz], 0.02); rod(F, ALU, [nx, h / 2, nz], [x, h - 0.06, z], 0.02);
+    });
+    box(F, '#b79a6a', 2.1, 0.08, 2.1, 0, h, 0);
+    box(F, CRIMSON, 2.06, 0.85, 0.04, 0, h + 0.5, 1.0); for (const sx of [-1, 1]) box(F, CRIMSON, 0.04, 0.85, 2.06, sx, h + 0.5, 0);
+    for (let i = 0; i < 3; i++) { const a = i * 2.094 + 1.57; rod(F, DARK, [0, h + 1.35, 0.55], [Math.cos(a) * 0.35, h + 0.04, 0.55 + Math.sin(a) * 0.35], 0.018); }
+    box(F, '#1a1a1c', 0.3, 0.3, 0.5, 0, h + 1.5, 0.6);
+    const lens = new THREE.CylinderGeometry(0.09, 0.11, 0.36, 8); lens.rotateX(Math.PI / 2); lens.translate(0, h + 1.5, 1.0); put(F, lens, '#0c0c0d');
+    person(F, 0, 0.05, 0, DARK, h + 0.04);
+  };
+  const speaker = (F, x, z) => {
+    cyl(F, DARK, 0.025, 1.9, x, 0.95, z, 5);
+    for (let i = 0; i < 3; i++) { const a = i * 2.094; rod(F, DARK, [x, 0.7, z], [x + Math.cos(a) * 0.5, 0.02, z + Math.sin(a) * 0.5], 0.015); }
+    box(F, '#141414', 0.5, 0.8, 0.42, x, 2.25, z); box(F, '#2e3035', 0.4, 0.4, 0.02, x, 2.15, z + 0.22);
+  };
+
+  // --- Front straight: the busy side, in front of the main grandstand ---
+  { // Mechanics' tent: three bikes up on stands, a bench, spare wheels, and a rack of spare bikes beside it
+    const F = at(19, -8.6);
+    tent(F, 9, 5, WHITE, { eave: 2.6, peak: 1.3, back: true, label: 0 });
+    for (const x of [-2.9, 0, 2.9]) { workStand(F, x, 0.6); person(F, x + 0.25, 0.05, rand(-0.3, 0.3), pick(MECH)); }
+    table(F, '#8a8d90', 3.2, 0.7, -2.3, -1.9, 0.9); box(F, '#b61d1d', 0.6, 0.3, 0.32, -3.2, 1.08, -1.9); box(F, '#2a2d33', 0.5, 0.22, 0.3, -1.6, 1.04, -1.9);
+    person(F, -2.4, -1.25, Math.PI, pick(MECH));
+    for (let i = 0; i < 5; i++) { hoop(F, '#1b1b1b', 0.337, 0.02, 1.2 + i * 0.55, 0.36, -2.25 + (i % 2) * 0.07); hoop(F, '#cfd3d8', 0.305, 0.011, 1.2 + i * 0.55, 0.36, -2.25 + (i % 2) * 0.07); }
+    for (let i = 0; i < 4; i++) hoop(F, '#1b1b1b', 0.33, 0.03, 3.9, 0.04 + i * 0.06, 1.7, true);
+    cyl(F, '#b61d1d', 0.025, 0.62, -4.0, 0.31, 1.6, 6); box(F, DARK, 0.3, 0.03, 0.1, -4.0, 0.02, 1.6);
+    flagAt(F, -5.3, 2.3, CRIMSON);
+    bikeRack(at(10.3, -8.2));
+    people(at(10.3, -6.6), 2, -1.5, 1.5, -0.3, 0.3, MECH, Math.PI);
+  }
+  { // Timing and scoring, just before the line
+    const F = at(37, -7.4);
+    tent(F, 7, 4, WHITE, { label: 1 });
+    table(F, CREAM, 5.8, 0.8, 0, 1.2, 0.76, CRIMSON);
+    for (let x = -2.4; x <= 2.4; x += 1.2) { box(F, '#2b2d31', 0.34, 0.02, 0.24, x, 0.8, 1.2); box(F, '#2b2d31', 0.34, 0.22, 0.02, x, 0.91, 1.07); person(F, x + rand(-0.15, 0.15), 0.45, rand(-0.2, 0.2), pick(OFFICIAL)); }
+    cyl(F, ALU, 0.03, 2.2, 4.3, 1.1, 1.9, 6); box(F, '#141414', 1.0, 0.65, 0.06, 4.3, 2.1, 1.9);
+    speaker(F, -4.6, 3.3); flagAt(F, 4.9, -1.6, CREAM);
+    people(at(46.2, -6.4), 4, -2.2, 2.2, -0.8, 0.8, OFFICIAL, 0);    // officials behind the starter's stand
+  }
+  tower(at(53.5, -6.6));
+  speaker(at(60, -4.3), 0, 0);
+  { // Winners' podium with its backdrop and the trophy table
+    const F = at(66.5, -9.4);
+    for (const [x, h] of [[0, 0.9], [-1.5, 0.6], [1.5, 0.4]]) { box(F, WHITE, 1.5, h, 1.2, x, h / 2, 0); box(F, CRIMSON, 1.42, h - 0.12, 0.02, x, h / 2 - 0.02, 0.61); }
+    box(F, CREAM, 7, 2.8, 0.05, 0, 1.9, -1.42); for (const sx of [-3.55, 3.55]) cyl(F, ALU, 0.05, 3.4, sx, 1.7, -1.42, 6);
+    const bt = canvasTex(1024, 512, (x, w, h) => {
+      x.fillStyle = CREAM; x.fillRect(0, 0, w, h); x.textAlign = 'center'; x.textBaseline = 'middle';
+      for (let j = 0; j < 4; j++) for (let i = -1; i < 4; i++) {
+        const cx = i * 290 + (j % 2 ? 205 : 60) + 80, cy = j * 128 + 64, alt = (i + j) % 2;
+        x.fillStyle = alt ? '#141414' : CRIMSON; x.font = alt ? '800 34px "Helvetica Neue", Arial, sans-serif' : 'italic 900 52px Georgia, "Times New Roman", serif';
+        x.fillText(alt ? 'IU STUDENT FOUNDATION' : 'Little 500', cx, cy, 250);
+      }
+      x.strokeStyle = CRIMSON; x.lineWidth = 14; x.strokeRect(7, 7, w - 14, h - 14);
+    });
+    const bp = new THREE.Mesh(new THREE.PlaneGeometry(7, 2.8), new THREE.MeshStandardMaterial({ map: bt, roughness: 0.8 }));
+    bp.geometry.translate(0, 1.9, -1.39); bp.geometry.applyMatrix4(F.m); bp.receiveShadow = true; scene.add(bp);
+    table(F, WHITE, 1.2, 0.7, 3.4, 0.2, 0.76, CRIMSON);
+    cyl(F, '#3a2a1c', 0.2, 0.22, 3.4, 0.9, 0.2, 10); cyl(F, '#d9b441', 0.06, 0.2, 3.4, 1.11, 0.2, 8); cyl(F, '#d9b441', 0.07, 0.42, 3.4, 1.42, 0.2, 10, 0.19);
+    flagAt(F, -4.4, -1.2, CRIMSON); flagAt(F, 4.6, -1.2, CRIMSON);
+    people(F, 3, 2.4, 4.6, 0.9, 1.6, OFFICIAL, 0);
+  }
+  { // Water for the riders
+    const F = at(79, -8);
+    tent(F, 3, 3, CRIMSON, { label: 6 }); table(F, WHITE, 2.2, 0.7, 0, 0.9, 0.76, WHITE);
+    jug(F, -0.6, 0.79, 0.9); jug(F, 0.5, 0.79, 0.9); box(F, '#d9dde2', 0.7, 0.42, 0.42, 0.9, 0.23, -0.6);
+    people(F, 3, -1.2, 1.2, -0.3, 0.3, SHIRTS, 0);
+  }
+  cart(at(29, -12.2, 0.25), '#2f6b3a');
+  for (const s of [40.5, 43, 49.5, 51, 57.5, 72, 74]) person(at(s, -3.1 - rand(0, 0.5)), 0, 0, rand(-0.7, 0.7), pick(PRESS));   // photographers on the inside
+
+  // --- Turns 1 and 2: medical, and the student foundation's row of tents ---
+  {
+    const F = at(T1 + 28, -10);
+    tent(F, 6, 4, WHITE, { back: true, label: 2 });
+    box(F, '#d8dde3', 1.9, 0.08, 0.65, -1.4, 0.55, -0.4); for (const sx of [-0.8, 0.8]) for (const sz of [-0.25, 0.25]) cyl(F, ALU, 0.02, 0.52, -1.4 + sx, 0.26, -0.4 + sz, 5);
+    table(F, WHITE, 1.6, 0.7, 1.7, -1.0); box(F, '#c01818', 0.45, 0.3, 0.3, 1.5, 0.94, -1.0);
+    people(F, 3, -2, 2.4, 0.4, 1.6, MEDIC);
+    ambulance(at(T1 + 40, -10.6));
+    cart(at(T1 + 49.5, -7, 0.2), WHITE);
+  }
+  [[60, CRIMSON, 4], [66.6, CREAM, 5], [73.2, WHITE, 6]].forEach(([ds, hex, label]) => {
+    const F = at(T1 + ds, -8.2);
+    tent(F, 3, 3, hex, { label }); table(F, WHITE, 2.2, 0.7, 0, 0.9, 0.76, label === 6 ? WHITE : CRIMSON);
+    if (label === 6) { jug(F, -0.6, 0.79, 0.9); jug(F, 0.5, 0.79, 0.9); }
+    people(F, 4, -1.6, 1.6, -0.6, 2.4, label === 6 ? SHIRTS : OFFICIAL);
+  });
+  flagAt(at(T1 + 56.5, -8.2), 0, 0, CREAM);
+  tower(at(T1 + 90, -6.2));
+
+  // --- Back straight: media and hospitality, set back behind the intro camera ---
+  {
+    const F = at(T2 + 28, -12.4);
+    tent(F, 6, 4, WHITE, { back: true, label: 3 });
+    table(F, '#8a8d90', 4, 0.7, 0, -0.6); for (const x of [-1.3, 0, 1.3]) { box(F, '#2b2d31', 0.34, 0.02, 0.24, x, 0.8, -0.6); box(F, '#2b2d31', 0.34, 0.22, 0.02, x, 0.91, -0.73); }
+    people(F, 4, -2.4, 2.4, 0.2, 1.4, PRESS);
+    tower(at(T2 + 40, -11.2));
+    [[49, CRIMSON, 4], [55.6, CREAM, 5]].forEach(([ds, hex, label]) => { const G = at(T2 + ds, -12); tent(G, 3, 3, hex, { label }); table(G, WHITE, 2.2, 0.7, 0, 0.9, 0.76, CRIMSON); people(G, 4, -1.6, 1.6, -0.6, 1.2, OFFICIAL); });
+    flagAt(at(T2 + 45.5, -12), 0, 0, CRIMSON);
+    cart(at(T2 + 63.5, -11.6, -0.2), '#2f6b3a');
+    bikeRack(at(T2 + 71, -11.4), 5);
+    people(at(T2 + 71, -10), 2, -1.4, 1.4, -0.3, 0.3, MECH, Math.PI);
+  }
+
+  // --- Turn 4: water and a cart, outside the pace car's lane ---
+  [[74, CRIMSON, 4], [80.6, WHITE, 6]].forEach(([ds, hex, label]) => {
+    const F = at(T3 + ds, -7.6);
+    tent(F, 3, 3, hex, { label }); table(F, WHITE, 2.2, 0.7, 0, 0.9, 0.76, label === 6 ? WHITE : CRIMSON);
+    if (label === 6) { jug(F, -0.6, 0.79, 0.9); jug(F, 0.5, 0.79, 0.9); }
+    people(F, 3, -1.5, 1.5, -0.5, 0.4, label === 6 ? SHIRTS : OFFICIAL);
+  });
+  cart(at(T3 + 92, -8, 0.15), WHITE);
+  // Corner marshals in yellow on the inside of every turn (none where the pace car crosses in Turn 3)
+  for (const s of [T1 + 18, T1 + 57.3, T1 + 100, T3 + 66, T3 + 101]) person(at(s, -2.9), 0, 0, rand(-0.3, 0.3), '#f2d21f');
+
+  const props = new THREE.Mesh(mergeGeos(sink), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82 }));
+  props.castShadow = props.receiveShadow = true; scene.add(props);
+  const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(sq.pos, 3)); sg.setAttribute('uv', new THREE.Float32BufferAttribute(sq.uv, 2)); sg.computeVertexNormals();
+  scene.add(new THREE.Mesh(sg, new THREE.MeshStandardMaterial({ map: atlas, roughness: 0.8 })));
+
+  // People on their feet: shirt and arms, trousers and shoes, head and hands, tinted per person.
+  const part = (g, x, y, z) => { g.translate(x, y, z); return g; };
+  const torso = new THREE.CylinderGeometry(0.2, 0.16, 0.58, 7, 1, true); torso.scale(1, 1, 0.62);
+  const sh = new THREE.SphereGeometry(0.2, 7, 4, 0, Math.PI * 2, 0, Math.PI / 2); sh.scale(1, 0.38, 0.62);
+  const arm = (sx) => { const g = new THREE.CylinderGeometry(0.05, 0.045, 0.56, 6); g.rotateZ(sx * 0.1); return part(g, sx * 0.25, 1.12, 0); };
+  const shirtGeo = flat(mergeGeos([part(torso, 0, 1.11, 0), part(sh, 0, 1.4, 0), arm(-1), arm(1)]), 1);
+  const leg = (sx) => flat(part(new THREE.BoxGeometry(0.14, 0.78, 0.16), sx * 0.09, 0.45, 0), 1);
+  const shoe = (sx) => flat(part(new THREE.BoxGeometry(0.13, 0.07, 0.26), sx * 0.09, 0.035, 0.04), 0.5);
+  const legsGeo = mergeGeos([leg(-1), leg(1), shoe(-1), shoe(1)]);
+  const head = paint(part(new THREE.SphereGeometry(0.105, 8, 6), 0, 1.585, 0), (x, y, z, o) => { o[0] = o[1] = o[2] = y > 1.64 || (z < -0.02 && y > 1.565) ? 0.22 : 1; });
+  const hand = (sx) => flat(part(new THREE.SphereGeometry(0.05, 6, 4), sx * 0.28, 0.82, 0), 1);
+  const headGeo = mergeGeos([head, hand(-1), hand(1)]);
+  const n = folk.length, PANTS = ['#2b3a55', '#3a3a3a', '#c8b48a', '#1c1c1f', '#4a5d7a'];
+  const shirts = new THREE.InstancedMesh(shirtGeo, crowdMat, n), legs = new THREE.InstancedMesh(legsGeo, crowdMat, n), heads = new THREE.InstancedMesh(headGeo, crowdMat, n);
+  const m = new THREE.Matrix4(), sc = new THREE.Vector3();
+  folk.forEach((p, i) => {
+    m.compose(_v.set(p.x, p.y, p.z), _q.setFromAxisAngle(UPV, p.yaw), sc.set(rand(0.95, 1.1), rand(0.94, 1.07), 1));
+    shirts.setMatrixAt(i, m); legs.setMatrixAt(i, m); heads.setMatrixAt(i, m);
+    shirts.setColorAt(i, _c.set(p.shirt).multiplyScalar(rand(0.85, 1)));
+    legs.setColorAt(i, _c.set(pick(PANTS)));
+    heads.setColorAt(i, _c.set(pick(SKINS)).multiplyScalar(rand(0.85, 1)));
+  });
+  shirts.castShadow = legs.castShadow = true; scene.add(shirts, legs, heads);
+}
+
 // Outgoing riders hopping off and running it out
 const walkers = [];
 function spawnWalker(r, vh) {
@@ -2316,6 +2666,18 @@ for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) brakeBtn.
 $('sprint').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); sprintPress(); });
 $('signal').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); initAudio(); signalExchange(); });
 addEventListener('pointerup', sprintRelease); addEventListener('pointercancel', sprintRelease);
+// iOS Safari ignores user-scalable=no, so two quick taps on SPRINT could zoom the page, and then
+// touch-action:none blocked the pinch back out. The zoom fires on the second tap's touchend, so swallow
+// that one (the game buttons act on pointerdown, so nothing is lost) and block pinch gestures. If the
+// page still ends up zoomed, let a pinch through until it's back at 1x.
+let lastTouchEnd = 0;
+const zoomed = () => !!window.visualViewport && visualViewport.scale > 1.01;
+document.addEventListener('touchend', (e) => {
+  if (e.timeStamp - lastTouchEnd < 350 && !zoomed()) e.preventDefault();
+  lastTouchEnd = e.timeStamp;
+}, { passive: false });
+for (const ev of ['gesturestart', 'gesturechange']) document.addEventListener(ev, (e) => { if (!zoomed()) e.preventDefault(); }, { passive: false });
+if (window.visualViewport) visualViewport.addEventListener('resize', () => document.documentElement.classList.toggle('zoomed', zoomed()));
 const laneEl = $('lane');
 addEventListener('keydown', (e) => {
   if (e.repeat) return;
@@ -2336,7 +2698,7 @@ let muted = false;
 function setPaused(v) { if (game.state !== 'pace' && game.state !== 'race') v = false; game.paused = v; $('pause').classList.toggle('hidden', !v); if (v) { touches.clear(); input.braking = false; } if (actx) v ? actx.suspend() : actx.resume(); }
 function toggleMute() { muted = !muted; $('bMute').classList.toggle('off', muted); if (sfx.master) sfx.master.gain.value = muted ? 0 : 0.7; }
 function toggleFull() { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.().catch(() => {}); }
-for (const [id, fn] of [['bPause', () => setPaused(!game.paused)], ['bMute', toggleMute], ['bFull', toggleFull]]) $(id).addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); fn(); });
+for (const [id, fn] of [['bLine', restartAtLine], ['bPause', () => setPaused(!game.paused)], ['bMute', toggleMute], ['bFull', toggleFull]]) $(id).addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); fn(); });
 $('pause').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); setPaused(false); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) setPaused(true); });
 addEventListener('keydown', (e) => {
@@ -2345,6 +2707,7 @@ addEventListener('keydown', (e) => {
   else if (e.code === 'KeyM') toggleMute();
   else if (e.code === 'KeyF') toggleFull();
   else if (e.code === 'KeyR' && (game.state === 'race' || game.state === 'pace')) { setPaused(false); startRace(); }
+  else if (e.code === 'KeyL') restartAtLine();
   else if (e.code === 'Enter') { if (game.finCine) skipFinish(); else if (game.exClip) rideOn(); else if (game.state === 'menu') $('go').click(); else if (game.state === 'results') $('again')?.click(); else if (game.state === 'pace') $('skip').click(); }
 });
 const buzz = (ms) => { try { navigator.vibrate?.(ms); } catch {} };
@@ -2681,11 +3044,11 @@ function rollGrid() {
   const others = TEAMS.filter((_, i) => i !== game.teamIdx).sort(() => Math.random() - 0.5);
   game.grid = [...others.slice(0, 2), TEAMS[game.teamIdx], ...others.slice(2)];
   const taken = new Set();
-  const aiPick = () => { // AI favors a pit on a straight with room to skid in, avoiding neighbors
+  const aiPick = () => { // AI picks a free pit at random, avoiding neighbors
     let best = 0, bs = -1;
     for (let k = 0; k < PIT_SLOTS; k++) {
       if (taken.has(k) || taken.has(k - 1) || taken.has(k + 1)) continue;
-      const f = tp(pitS(k), W); const sc = (f.curve ? 0.4 : 1) + Math.random() * 0.9;
+      const sc = Math.random();
       if (sc > bs) { bs = sc; best = k; }
     }
     if (bs < 0) { for (let k = 0; k < PIT_SLOTS; k++) if (!taken.has(k)) { best = k; break; } }
@@ -2693,11 +3056,11 @@ function rollGrid() {
   };
   game.pits = [aiPick(), aiPick(), null];
   game.pickTaken = taken;
-  if (game.myPit == null || taken.has(game.myPit)) game.myPit = [...Array(PIT_SLOTS).keys()].find((k) => !taken.has(k) && !taken.has(k - 1) && !taken.has(k + 1) && !tp(pitS(k), W).curve);
+  if (game.myPit == null || taken.has(game.myPit)) game.myPit = [...Array(PIT_SLOTS).keys()].find((k) => !taken.has(k) && !taken.has(k - 1) && !taken.has(k + 1));
 }
 function pitName(k) {
   const s = ((pitS(k) % S) + S) % S;
-  const where = s < T1 ? 'front straight' : s < T2 ? 'Turns 1–2' : s < T3 ? 'back straight' : 'Turns 3–4';
+  const where = s < T1 ? 'front straight' : 'back straight';
   return `Pit ${k + 1} · ${where}`;
 }
 const pitMap = $('pitMap'), pmx = pitMap.getContext('2d');
@@ -2764,8 +3127,8 @@ function startRace() {
   const pits = [game.pits[0], game.pits[1], game.myPit];
   for (let i = 3; i < 10; i++) {
     let best = 0, bs = -1;
-    for (let k = 0; k < PIT_SLOTS; k++) { if (taken.has(k) || taken.has(k - 1) || taken.has(k + 1)) continue; const sc = (tp(pitS(k), W).curve ? 0.4 : 1) + Math.random() * 0.9; if (sc > bs) { bs = sc; best = k; } }
-    if (bs < 0) best = [...Array(PIT_SLOTS).keys()].find((k) => !taken.has(k));
+    for (let k = 0; k < PIT_SLOTS; k++) { if (taken.has(k) || taken.has(k - 1) || taken.has(k + 1)) continue; const sc = Math.random(); if (sc > bs) { bs = sc; best = k; } }
+    if (bs < 0) { const free = [...Array(PIT_SLOTS).keys()].filter((k) => !taken.has(k)); best = free[(Math.random() * free.length) | 0]; }   // no gap left: take a pit next door
     taken.add(best); pits.push(best);
   }
   const lanes = [1.4, 4.1, 6.8];   // rows of three, all inside the pit lane line
@@ -2792,9 +3155,10 @@ function startRace() {
   game.state = 'pace'; game.t = 0; game.control = false; game.greenT = 0; game.endT = 0; game.cutDone = false;
   game.winner = null; game.white = false; game.leadLap = 0; game.exClip = null; game.exHold = false;
   music.final = false; if (music.track === FINAL_TRACK) music.pending = { track: 0, bar: 0 };
+  game.lineSnap = null; $('bLine').classList.add('hidden'); hideExCard();
   cam.mode = 'track'; { const f = tp(frontD + 8, -9); cam.pos.set(f.x, 1.4, f.z); }
   setStandFlag('#ffcc33');
-  $('menu').classList.add('hidden'); $('results').classList.add('hidden'); $('exCard').classList.add('hidden');
+  $('menu').classList.add('hidden'); $('results').classList.add('hidden');
   $('hud').classList.remove('hidden'); $('skip').classList.remove('hidden');
   { const f = tp(player.d, player.u); for (let i = 0; i < NSTREAK; i++) seedStreak(i, f.x, f.z, true); }
   flash('PACE LAP', `${TEAMS[game.teamIdx].name} starts P3, outside of row 1 · ${game.totalLaps} laps`, 4);
@@ -2827,8 +3191,52 @@ function goGreen() {
   for (const r of riders) { r.v = CFG.paceV; r.lastLaps = raceLaps(r.d); r.lapCross = [game.t]; r.set = newSet(r, r.startPos); r.set.i0 = 0; if (!r.isPlayer && Math.random() < 0.25) { r.sprint = true; r.ai.attack = rand(1.5, 3); } }
   game.control = true;
   music.pending = { track: music.track, bar: 8 };   // the drop
+  game.lineSnap = snapLine(); $('bLine').classList.remove('hidden');
   flash('GREEN FLAG!', 'Steer: hold a side, slide, or tilt · tap SPRINT', 2.6);
 }
+
+// Restart at the line: the moment the pack takes the green flag is saved, and you can go back to it
+// with the same field, grid, pits and wind. Riders keep their plain values (position, speed, energy,
+// AI temperament); models, wakes and pit tents are rebuilt.
+function snapLine() {
+  const riderSnap = (r) => {
+    const o = {};
+    for (const [k, v] of Object.entries(r)) if (v === null || typeof v !== 'object') o[k] = v;
+    return { ...o, team: r.team, jerseyTeam: r.jerseyTeam, ai: { ...r.ai }, set: { ...r.set }, lapCross: [...r.lapCross] };
+  };
+  return { t: game.t, nSet: N_SET, windKind: game.windKind, wind: { ...wind, ph: [...wind.ph] }, pace: { ...pace }, riders: riders.map(riderSnap) };
+}
+function restartAtLine() {
+  const s = game.lineSnap;
+  if (!s || (game.state !== 'race' && game.state !== 'results')) return;
+  setPaused(false);
+  clearFinish(); clearRiders(); hideExCard();
+  N_SET = s.nSet; game.windKind = s.windKind; Object.assign(wind, s.wind, { ph: [...s.wind.ph] });
+  for (const o of s.riders) {
+    const r = new Rider(o.team, o.grid, o.isPlayer);
+    Object.assign(r, o, { ai: { ...o.ai }, set: { ...o.set }, lapCross: [...o.lapCross] });
+    r.model = buildRider(r.jerseyTeam, r.num); scene.add(r.model.root);
+    r.wake = buildWake();
+    riders.push(r);
+    if (r.isPlayer) player = r;
+  }
+  buildPits();
+  order = [...riders];
+  Object.assign(pace, s.pace);
+  game.state = 'race'; game.t = s.t; game.greenT = s.t; game.control = true; game.endT = 0; game.cutDone = true;
+  game.winner = null; game.white = false; game.leadLap = 0; game.exClip = null; game.exHold = false; game.timeScale = 0;
+  music.final = false; if (music.track === FINAL_TRACK) music.pending = { track: 0, bar: 8 };
+  acc = 0; input.steer = 0; input.braking = false; touches.clear();
+  cam.mode = 'cut'; cam.shake = 0;
+  setStandFlag('#1fbf4a');
+  $('menu').classList.add('hidden'); $('results').classList.add('hidden');
+  $('hud').classList.remove('hidden'); $('skip').classList.add('hidden'); $('bLine').classList.remove('hidden');
+  { const f = tp(player.d, player.u); for (let i = 0; i < NSTREAK; i++) seedStreak(i, f.x, f.z, true); }
+  sfx.whoosh(); buzz(30);
+  flash('BACK AT THE LINE', 'Green flag · same field, same wind', 2.2);
+}
+
+function hideExCard() { $('exCard').classList.add('hidden'); }
 
 // The player's exchange: a short slow-motion clip from beside the pit with the summary of the set
 // just ridden. Then the race holds for a few seconds (or until you tap) and you ride on as the
@@ -2942,7 +3350,7 @@ function updateFinishCam(rdt) {
 // Built on the infield when the race ends: three steps in the top three teams' colours, each team's
 // four riders, the trophy on the top step, a backdrop and confetti. If you missed the podium your
 // team stands beside it.
-const POD = { x: -16, z: 18 };
+const POD = { x: 0, z: 0 };   // mid-infield, clear of the race-day tents and carts
 let podium = null;
 function buildPodium(ranked) {
   const g = new THREE.Group(); g.position.set(POD.x, 0, POD.z); scene.add(g);
@@ -3087,7 +3495,7 @@ function finish() {
     <h2>FINISHING ORDER</h2>
     <table>${rows}</table>
     <div class="note">Order at the checkered flag, with penalties counted as time. Wind: ${game.windKind}.${p.exShort ? ` You were ${p.exShort} exchange${p.exShort > 1 ? 's' : ''} short of the ${game.reqEx} required: +${p.exShort * CFG.exPenaltySec} s.` : ''}</div>
-    <button class="big" id="again">RIDE IT AGAIN</button><button class="ghost" id="toMenu">Change team / settings</button>`;
+    <button class="big" id="again">RIDE IT AGAIN</button><button class="ghost" id="lineAgain">⟲ Restart at the line <small class="deskOnly">L</small></button><button class="ghost" id="toMenu">Change team / settings</button>`;
   // The podium scene behind the stats: the bikes are parked, the teams are on the steps.
   for (const r of riders) { r.model.root.visible = false; r.model.body.visible = false; r.wake.visible = false; }
   for (const w of walkers) w.p.root.visible = false;
@@ -3095,6 +3503,7 @@ function finish() {
   buildPodium(ranked);
   $('results').classList.add('podium'); $('results').classList.remove('hidden'); $('resPanel').scrollTop = 0;
   $('again').onclick = () => startRace();
+  $('lineAgain').onclick = restartAtLine;
   $('toMenu').onclick = () => { clearFinish(); $('results').classList.add('hidden'); $('menu').classList.remove('hidden'); };
   if (pos <= 3) sfx.cheer(12);
   setTimeout(() => $('fade').classList.remove('on'), 150);
@@ -3113,25 +3522,27 @@ function simStep(dt) {
   const act = riders.filter((r) => r.active);
   for (const r of act) { r.f = tp(r.d, r.u, r.f); computeAero(r); }
   computeDrafts(act);
+  pullOffCheck(dt);
   for (const r of act) {
     if (!r.active) continue;   // went down earlier this step
     if (r.isPlayer && !r.finished) {
       if (game.exClip) {
         // The exchange clip: your teammate rolls out of the pit and back into the race on their own.
         input.steer = 0; r.targetU = 3; r.power = CFG.tempoW; r.brake = 0; r.sprint = false; r.demandW = r.power;
-        r.onWheel = null; r.lock = null; r.ease = 0;
+        r.onWheel = null; r.lock = null; r.ease = 0; r.exBusy = false;
       } else {
         // Steering: input sets how fast you move across the track (full lock ≈ 2.4 m/s sideways).
         input.steer = game.control ? lerp(input.steer, readSteer(), 1 - Math.exp(-dt * 14)) : 0;
         r.targetU = clamp(r.u + input.steer * 1.5, 0.4, W - 0.4);
-        if (!(r.armed && exchangeApproach(r, false))) { r.power = r.sprint ? CFG.sprintW : CFG.tempoW; r.brake = 0; }
+        r.exBusy = !!(r.armed && exchangeApproach(r, false));   // into the burn, swing or brake for the pit
+        if (!r.exBusy) { r.power = r.sprint ? CFG.sprintW : CFG.tempoW; r.brake = 0; }
         if (input.braking && game.control) { r.brake = CFG.skidDecel; r.power = 0; r.sprint = false; }
         if (r.wobble > 0) r.power *= 1 - 0.12 * Math.min(1, r.wobble);
         r.demandW = r.power;
         holdWheel(r);
       }
       if (r.draft > 0.12) r.draftTime += dt; else r.windTime += dt;
-    } else { aiControl(r, dt); r.demandW = r.power; }
+    } else { r.demandW = null; aiControl(r, dt); if (r.demandW == null) r.demandW = r.power; }
     integrate(r, dt);
   }
   resolveCollisions();
@@ -3155,6 +3566,29 @@ function simStep(dt) {
   // Pace car leaves the track into the infield through Turn 4
   if (!pace.exited) pace.exited = true;
 }
+
+// The sim steps at a fixed 60 Hz but frames land whenever the screen wants them (120 Hz, or unevenly),
+// so a frame can hold zero, one or two steps. Drawn raw, riders stutter against the smooth camera.
+// Instead each frame draws the blend of the last two steps, by how far it is into the next one.
+const _bl = [];
+function movers(out) {
+  out.length = 0;
+  for (const r of riders) { out.push(r); if (r.crash) out.push(r.crash.bike, r.crash.body); }
+  if (game.state === 'pace') out.push(pace);
+  return out;
+}
+function snapPrev() { for (const o of movers(_bl)) { o.pd = o.d; o.pu = o.u; o.py = o.y; } }
+function blendIn(a) {
+  let n = 0;
+  for (const o of movers(_bl)) {
+    if (o.pd === undefined || Math.abs(o.d - o.pd) > 2) continue;   // new this step, or it jumped (restart, skip): draw it where it is
+    o.cd = o.d; o.cu = o.u; o.cy = o.y;
+    o.d = lerp(o.pd, o.d, a); o.u = lerp(o.pu, o.u, a); if (o.py !== undefined) o.y = lerp(o.py, o.y, a);
+    _bl[n++] = o;
+  }
+  return n;
+}
+function blendOut(n) { for (let i = 0; i < n; i++) { const o = _bl[i]; o.d = o.cd; o.u = o.cu; if (o.py !== undefined) o.y = o.cy; } }
 
 const _rw = new THREE.Vector3();
 function render(dt) {
@@ -3360,10 +3794,13 @@ function stepFrame(raw) {
     // In slow motion the step shrinks too, so the action stays smooth instead of stepping at 17 Hz.
     acc += dt; let n = 0;
     const step = STEP * Math.min(1, ts), maxN = 5 * Math.max(1, ts);
-    while (acc >= step && n < maxN) { simStep(step); acc -= step; n++; }
+    while (acc >= step && n < maxN) { snapPrev(); simStep(step); acc -= step; n++; }
     if (n === maxN) acc = 0;
+    game.alpha = clamp(acc / step, 0, 1);
   } else { game.t += dt; updateWind(game.t, dt); }
-  if (game.state === 'results' && podium) podiumFrame(dt); else if (game.state === 'menu' || game.state === 'results') menuCam(dt); else render(dt);
+  if (game.state === 'results' && podium) podiumFrame(dt);
+  else if (game.state === 'menu' || game.state === 'results') menuCam(dt);
+  else { const n = blendIn(game.alpha ?? 1); render(dt); blendOut(n); }
 }
 // Menu backdrop: slow orbit of the stadium
 function menuCam(dt) {
@@ -3379,7 +3816,7 @@ setupWind('breezy');
 loop();
 
 // Test hook (used by the headless check script; harmless in play)
-window.__l5 = { get podium() { return podium; }, skipFinish, rideOn, music, TRACKS, ahead, finishRider, signalExchange, atPit, pitRel, Q, renderer, get pixelRatio() { return pixelRatio; }, cam, camera, exDist, EX, game, input, get order() { return order; }, get riders() { return riders; }, get player() { return player; }, wind, CFG, startRace, lapPos, raceLaps, pitLapPos, S, LINE,
+window.__l5 = { pull, get podium() { return podium; }, skipFinish, rideOn, music, TRACKS, ahead, finishRider, signalExchange, atPit, pitRel, Q, renderer, get pixelRatio() { return pixelRatio; }, cam, camera, exDist, EX, game, input, get order() { return order; }, get riders() { return riders; }, get player() { return player; }, wind, CFG, startRace, lapPos, raceLaps, pitLapPos, S, LINE,
   get cine() { return cine; }, get wreckZone() { return wreckZone; }, bump, startWreck,
   run(sec, fps = 60) { for (let i = 0; i < sec * fps; i++) stepFrame(1 / fps); },   // step frames by hand (headless checks)
   forceWreck() { const o = nearestAhead(player, 40)?.o || riders.find((r) => r !== player && r.active); startWreck(player, o); } };
