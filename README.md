@@ -14,6 +14,7 @@ A browser bike-race sim of the men's Little 500 at Bill Armstrong Stadium. It is
 | Signal for an exchange | Tap **SIGNAL**. It shows above BRAKE as you ride past your pit | E |
 | Pause / mute all sound | The ❚❚ and ♪ buttons, top right | P (or Esc) / M |
 | Fullscreen / restart | | F / R |
+| Restart at the line (back to the green flag, same field and wind) | **⟲ LINE**, top right, or **Restart at the line** on the results screen | L |
 | Start, skip the pace lap | **TO THE LINE**, **SKIP TO TURN 4** | Enter |
 
 The bar at the bottom shows the **draft zone**: where the pocket behind the wheel ahead sits, so you can steer into it.
