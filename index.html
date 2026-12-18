@@ -615,7 +615,7 @@ const CFG = {
   // Yellow flag: the leader rolls at no more than yellowV (just under 16 mph, a 60 s lap) and everyone follows:
   // nobody passes. A rider off the back closes up at up to yellowCatch (21 mph). crashRate is how often a rival goes
   // down on their own, per second in a tight pack on a straight. Turn 3 is several times worse.
-  yellowV: 7, yellowCatch: 9.4, crashRate: 1e-5,   // a rival on the front pulls at this times its tempo, then sits up and lets the next one through
+  yellowV: 7, yellowCatch: 9.4, yellowDown: 3, yellowWindow: 10, crashRate: 1e-5,   // a rival on the front pulls at this times its tempo, then sits up and lets the next one through
   // Sprinting through a turn on loose cinders can wash the wheels out. It takes a sprint at more than
   // slipV of the speed the turn will hold. slipMax is the player's chance of going down over one whole
   // sprinted pass of Turns 3-4 on the last lap; it is nothing at the green flag and grows as the cinders
@@ -889,7 +889,7 @@ class Rider {
     this.f = {}; this.exLap = Infinity; this.armed = false; this.exCount = 0; this.lapsLed = 0; this.cheerT = 0; this.set = null; this.finished = false; this.finishT = 0; this.finLaps = 0; this.penalty = 0; this.handoff = null;
     this.pit = 0; this.active = false; this.st = 0; this.phase = rand(0, 6.28); this.lean = 0; this.touchT = 0; this.skid = 0;
     this.lapCross = []; this.lastLaps = -99; this.topV = 0; this.draftTime = 0; this.windTime = 0; this.sprintUsed = 0;
-    this.wobble = 0; this.safeT = 0; this.crashed = false; this.crash = null; this.pileUp = false; this.bumps = { side: { t: -9, with: null }, rear: { t: -9, with: null } }; this.wrecks = 0;
+    this.wobble = 0; this.safeT = 0; this.crashed = false; this.crashT = -99; this.crash = null; this.pileUp = false; this.bumps = { side: { t: -9, with: null }, rear: { t: -9, with: null } }; this.wrecks = 0;
     this.ai = { tempo: CFG.tempoW * rand(0.97, 1.03), sprintW: CFG.sprintW * rand(0.93, 1.047), aggr: rand(0.25, 1), pull: rand(9, 22), hv: rand(4.0, 5.0),
       lead: 0, attack: 0, through: false, trainJ: 0, decide: 0, bridging: false, soft: false, chase: false, pBehind: false, passing: 0, softFor: rand(2.5, 5), jump: rand(160, 330) };
   }
@@ -4085,13 +4085,12 @@ function startWreck(p, other, why = '') {   // other: who you tangled with (nobo
     if (ahead(p, r) < 2.4) { crashRider(r); n++; }
     else if (Math.random() < 0.85) { r.pileUp = true; n++; }
   }
-  startCine(p); cine.why = why;
-  startYellow();
+  startCine(p); cine.why = why; game.crashWhere = null;
 }
 // The player's crash replay. pit: they rode into their own waiting rider at the exchange.
 // Rivals crash without you too: on the loose cinders in Turn 3 more than anywhere, in a tight pack,
 // on tired legs, sprinting wheel to wheel, and more as the track breaks up late in the race. Whoever
-// is right on the faller's wheel goes down with them, and the race goes yellow while it's cleared.
+// is right on the faller's wheel goes down with them. Three or more down and the race goes yellow.
 const turnZone = (d) => {
   const lp = (d % S + S) % S;   // track position (tp's s): turns 1-2 are T1..T2, turns 3-4 are T3..S
   return lp >= T3 + (Math.PI * R0) / 2 ? 4 : lp >= T3 ? 3 : lp >= T1 && lp < T2 ? 1 : 0;
@@ -4150,7 +4149,9 @@ function aiCrash(r) {
   const z = turnZone(r.d), where = z === 3 ? 'TURN 3' : z === 4 ? 'TURN 4' : z === 1 ? 'TURNS 1-2' : (r.d % S + S) % S < T1 ? 'THE FRONT STRAIGHT' : 'THE BACK STRAIGHT';
   const near = player && Math.abs(ahead(r, player)) < 70;
   if (near) sfx.crash(Math.abs(ahead(r, player)) < 25 ? 0.8 : 0.45);
-  startYellow(`CRASH IN ${where}`, `${down.map((o) => o.team.short).join(', ')} down`);
+  game.crashWhere = where;
+  // One or two riders down and the race stays green (see updateYellow for when the yellow comes out).
+  if (near && !cine && !game.yellow && down.length < CFG.yellowDown) flash(`CRASH IN ${where}`, `${down.map((o) => o.team.short).join(', ')} down · still green, keep racing`, 3);
 }
 // Yellow flag: hold your position, no passing, no attacks. The field rolls round behind the leader
 // and bunches up while the crash is cleared, then gets one more lap under yellow and goes green.
@@ -4163,6 +4164,12 @@ function startYellow(title = 'YELLOW FLAG', why = 'Crash on the track') {
   if (!cine) flash(title, `${why} · yellow flag: hold your position, no passing`, 3.4);
 }
 function updateYellow() {
+  // The yellow only comes out for a real pile-up: yellowDown (3) or more riders down within
+  // yellowWindow seconds of each other. One or two down and the race stays green.
+  if (!game.yellow) {
+    const down = riders.filter((r) => r.crashT > game.t - CFG.yellowWindow && r.crashT <= game.t);
+    if (down.length >= CFG.yellowDown) startYellow(game.crashWhere ? `CRASH IN ${game.crashWhere}` : 'YELLOW FLAG', `${down.length} riders down`);
+  }
   const y = game.yellow; if (!y) return;
   if (y.endLap == null && game.t - y.t0 > 8 && !riders.some((r) => r.crashed)) {
     y.endLap = game.leadLap + 1 + (Math.random() < 0.4 ? 1 : 0);
@@ -6087,7 +6094,7 @@ requestAnimationFrame(() => requestAnimationFrame(() => window.__bootReady()));
 // Test hook (used by the headless check script; harmless in play)
 window.__l5 = { THREE, scene, paceCar, setPaceCar, PACE_CARS, setYear, yearField, fieldYears, rollGrid, buildMenu, L500, get TEAMS() { return TEAMS; }, tp, get mascot() { return mascot; }, buildRider, buildPerson, simStep, STEP, aiCrash, pitCrew, runnerGap, pull, get podium() { return podium; }, skipFinish, rideOn, music, TRACKS, ahead, finishRider, signalExchange, atPit, pitRel, Q, renderer, get pixelRatio() { return pixelRatio; }, cam, camera, exDist, EX, game, input, get order() { return order; }, get riders() { return riders; }, get player() { return player; }, wind, CFG, startRace, skipSprintIn, skipToLap, lapPos, WAIT_U, gradeHandoff, LAUNCH, raceLaps, pitLapPos, S, LINE,
   get player() { return player; }, game, CFG, input, pitCrashChance,
-  get cine() { return cine; }, get wreckZone() { return wreckZone; }, bump, startWreck, slipChance, slipCheck,
+  get cine() { return cine; }, get wreckZone() { return wreckZone; }, bump, startWreck, startYellow, slipChance, slipCheck,
   run(sec, fps = 60) { for (let i = 0; i < sec * fps; i++) stepFrame(1 / fps); },   // step frames by hand (headless checks)
   forceWreck() { const o = nearestAhead(player, 40)?.o || riders.find((r) => r !== player && r.active); startWreck(player, o); } };
 </script>
