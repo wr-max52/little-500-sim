@@ -345,10 +345,11 @@ const R0 = 36.5, W = 10.5, L = 90.5;
 const S = 2 * L + 2 * Math.PI * R0;
 const T1 = L, T2 = L + Math.PI * R0, T3 = 2 * L + Math.PI * R0;
 const LINE = L / 2;         // start/finish: halfway down the front straight
-// Pits: 33 slots (one per Little 500 team) spaced all the way around the outside of the track.
-// Teams pick in qualifying order. Each box is 16 ft long, painted in the outer 2.4 m of the track.
-const PIT_SLOTS = 33, PIT_SP = S / PIT_SLOTS;
-const pitS = (k) => LINE + 5 + k * PIT_SP;
+// Pits: 14 slots, seven along the outside of each straight and none in the turns. Slots 0-6 run
+// down the front straight, 7-13 down the back straight. Teams pick in qualifying order. Each box
+// is 16 ft long, painted in the outer 2.4 m of the track.
+const PIT_PER = 7, PIT_SLOTS = 2 * PIT_PER, PIT_SP = 12.4, PIT_M = 3;
+const pitS = (k) => (k < PIT_PER ? 0 : T2) + PIT_M + (k % PIT_PER) * PIT_SP;
 const PIT_U = W - 2.4;
 const RACE_U_MAX = PIT_U - 0.4;   // riders who aren't exchanging stay off the pit lane
 
@@ -658,7 +659,7 @@ function aiControl(r, dt) {
   }
   if (A.attack > 0) { A.attack -= dt; if (A.attack <= 0) r.sprint = false; }
   if (A.bridging && (!near || near.c < 2.6)) { A.bridging = false; if (A.attack <= 0) r.sprint = false; }
-  // Stay off the pit lane on the front straight unless exchanging.
+  // Stay off the pit lane unless exchanging.
   r.targetU = Math.min(r.targetU, RACE_U_MAX);
   // A wreck on the track: riders right behind fixate on it and pile in, everyone else swings around it.
   const z = wreckZone;
@@ -2801,11 +2802,11 @@ function rollGrid() {
   const others = TEAMS.filter((_, i) => i !== game.teamIdx).sort(() => Math.random() - 0.5);
   game.grid = [...others.slice(0, 2), TEAMS[game.teamIdx], ...others.slice(2)];
   const taken = new Set();
-  const aiPick = () => { // AI favors a pit on a straight with room to skid in, avoiding neighbors
+  const aiPick = () => { // AI picks a free pit at random, avoiding neighbors
     let best = 0, bs = -1;
     for (let k = 0; k < PIT_SLOTS; k++) {
       if (taken.has(k) || taken.has(k - 1) || taken.has(k + 1)) continue;
-      const f = tp(pitS(k), W); const sc = (f.curve ? 0.4 : 1) + Math.random() * 0.9;
+      const sc = Math.random();
       if (sc > bs) { bs = sc; best = k; }
     }
     if (bs < 0) { for (let k = 0; k < PIT_SLOTS; k++) if (!taken.has(k)) { best = k; break; } }
@@ -2813,11 +2814,11 @@ function rollGrid() {
   };
   game.pits = [aiPick(), aiPick(), null];
   game.pickTaken = taken;
-  if (game.myPit == null || taken.has(game.myPit)) game.myPit = [...Array(PIT_SLOTS).keys()].find((k) => !taken.has(k) && !taken.has(k - 1) && !taken.has(k + 1) && !tp(pitS(k), W).curve);
+  if (game.myPit == null || taken.has(game.myPit)) game.myPit = [...Array(PIT_SLOTS).keys()].find((k) => !taken.has(k) && !taken.has(k - 1) && !taken.has(k + 1));
 }
 function pitName(k) {
   const s = ((pitS(k) % S) + S) % S;
-  const where = s < T1 ? 'front straight' : s < T2 ? 'Turns 1–2' : s < T3 ? 'back straight' : 'Turns 3–4';
+  const where = s < T1 ? 'front straight' : 'back straight';
   return `Pit ${k + 1} · ${where}`;
 }
 const pitMap = $('pitMap'), pmx = pitMap.getContext('2d');
@@ -2881,8 +2882,8 @@ function startRace() {
   const pits = [game.pits[0], game.pits[1], game.myPit];
   for (let i = 3; i < 10; i++) {
     let best = 0, bs = -1;
-    for (let k = 0; k < PIT_SLOTS; k++) { if (taken.has(k) || taken.has(k - 1) || taken.has(k + 1)) continue; const sc = (tp(pitS(k), W).curve ? 0.4 : 1) + Math.random() * 0.9; if (sc > bs) { bs = sc; best = k; } }
-    if (bs < 0) best = [...Array(PIT_SLOTS).keys()].find((k) => !taken.has(k));
+    for (let k = 0; k < PIT_SLOTS; k++) { if (taken.has(k) || taken.has(k - 1) || taken.has(k + 1)) continue; const sc = Math.random(); if (sc > bs) { bs = sc; best = k; } }
+    if (bs < 0) { const free = [...Array(PIT_SLOTS).keys()].filter((k) => !taken.has(k)); best = free[(Math.random() * free.length) | 0]; }   // no gap left: take a pit next door
     taken.add(best); pits.push(best);
   }
   const lanes = [1.4, 4.1, 6.8];   // rows of three, all inside the pit lane line
