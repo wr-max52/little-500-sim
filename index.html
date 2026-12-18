@@ -319,7 +319,7 @@
       <li><b>BRAKE</b> (the button above SPRINT, or ↓) locks the coaster brake and skids you any time.</li>
       <li>The wind hits whoever is at the front. In a crosswind the draft pocket slides sideways, so follow the green wake.</li>
       <li><b>Calling the exchange:</b> you decide when to come in. As you ride past your pit, hit <b>SIGNAL</b> (or E). Your coach says yes once you've burned half your energy bar or ridden 6 laps of your set. Otherwise it's "Ride harder!" and you go around again. Signal with two laps or fewer to go and it's "No time left, good luck": you ride it home.</li>
-      <li><b>Exchange:</b> once the coach says yes you come in on the next lap: <b>burn</b> (sprint off the front), swing outside, and hold <b>BRAKE</b> to skid into your pit. Your next rider waits on the inside of the pit lane: pass on their <b>right</b>, between them and the wall, and hand off under 16 mph. Pass on their left and there's no exchange. Ride into them and you crash; the exchange still counts and you ride on once you're back up. If you come in too hot or too deep, your outgoing rider can't stop by the end of the next pit and you take a 2 s penalty. You get a short replay and a summary of your set, then you ride on as the next rider with a <b>full energy bar and sprint</b>.</li>
+      <li><b>Exchange:</b> once the coach says yes you come in on the next lap: <b>burn</b> (sprint off the front), swing outside, and hold <b>BRAKE</b> to skid down to about <b>10 mph</b> as you reach your pit. The bike never stops: it's the baton, and it leaves the pit at the speed you hand it off. Your next rider waits on the inside of the pit lane and starts running as you arrive. Pass on their <b>right</b>, between them and the wall, at <b>8 to 12 mph</b> and they take the bike at a run: a clean exchange. Let go of the brake under 10 mph and you soft-pedal back up to it. <b>Too fast</b> and you blow through the pit: the bike has to skid to a crawl while your runner chases it down. <b>Too slow</b> and there's no running exchange: they jog up and the bike leaves at a crawl. <b>Off their line</b> and they have to come across to you. Ride into the back of them and you crash; the exchange still counts and you ride on once you're back up. Go past your pit flat out and it's a miss: go around and try again. You get a short replay and a summary of your set, then you ride on as the next rider with a <b>full energy bar and sprint</b>.</li>
       <li><b>The race:</b> first across the line after the last lap wins. In the full 200 your team has to make at least 10 exchanges, and each one you're short costs 10 s at the finish. <b>Last 5</b> and <b>Last 10</b> drop you into the end of the race: your team makes its last exchange, you get on the bike with fresh legs, and you sprint it home.</li>
       <li><b>Bumps:</b> a light rub is fine, but you'll wobble. Shove into someone, keep leaning on them, or hit a wheel hard and you'll go down and take riders with you. Get back on and chase.</li>
     </ul></div>
@@ -393,7 +393,11 @@ const CFG = {
   // signalPast m beyond its far end. exPenaltySec is the time added at the finish for each exchange
   // a team is short of the required number.
   coachEnergy: 0.5, coachLaps: 6, signalLead: 80, signalPast: 20,
-  handoffMax: 7.2, runDecel: 1.8, skidDecel: 3.6, penaltySec: 2, exPenaltySec: 10, pitLen: 4.88, // a pit is 16 ft
+  // Handoff: the bike never stops. The rider coming in slows to handV (10 mph) and the fresh rider
+  // takes it at a run. handLo..handHi (8-12 mph) is the window a runner can match. Faster and the
+  // bike blows through: it skids down to handCrawl while the runner chases it. Off the runner's line
+  // at up to handWide the runner comes across to the bike instead.
+  handV: 4.5, handLo: 3.6, handHi: 5.4, handCrawl: 2.2, handWide: 7.2, runDecel: 1.8, skidDecel: 3.6, penaltySec: 2, exPenaltySec: 10, pitLen: 4.88, // a pit is 16 ft
   paceV: 9.5,
   pullK: 1.17, chaseK: 1.3,
   // Yellow flag: the leader rolls at yellowV (about 18 mph) and nobody passes. crashRate is how often a
@@ -501,7 +505,7 @@ class Rider {
     this.pit = 0; this.active = false; this.st = 0; this.phase = rand(0, 6.28); this.lean = 0; this.touchT = 0; this.skid = 0;
     this.lapCross = []; this.lastLaps = -99; this.topV = 0; this.draftTime = 0; this.windTime = 0; this.sprintUsed = 0;
     this.wobble = 0; this.safeT = 0; this.crashed = false; this.crash = null; this.pileUp = false; this.bumps = { side: { t: -9, with: null }, rear: { t: -9, with: null } }; this.wrecks = 0;
-    this.ai = { tempo: rand(325, 345), sprintW: rand(800, 900), aggr: rand(0.25, 1), pull: rand(9, 22), hv: rand(2.3, 4.7),
+    this.ai = { tempo: rand(325, 345), sprintW: rand(800, 900), aggr: rand(0.25, 1), pull: rand(9, 22), hv: rand(4.0, 5.0),
       lead: 0, attack: 0, through: false, trainJ: 0, decide: 0, bridging: false, soft: false, chase: false, pBehind: false, passing: 0, softFor: rand(2.5, 5), jump: rand(160, 330) };
   }
 }
@@ -908,8 +912,13 @@ function aiControl(r, dt) {
 // ---------- Exchange ----------
 // How it's done (IDS "Anatomy of an exchange", VeloNews, Escape Collective): signal the lap before,
 // "burn" (a ~20 s sprint off the front to open a gap), swing to the outside of the pack before the
-// last turn ahead of your pit, then lock the coaster brake and skid into your 16-ft pit. Your teammate
-// is already running and hops on. The outgoing rider has to stop by the end of the next pit.
+// last turn ahead of your pit, then lock the coaster brake and skid down to a run as you reach your
+// 16-ft pit. The bike never stops: it's the baton. Your teammate is already running, takes the bars
+// at the bike's own speed and jumps on, and the bike carries that speed out of the pit.
+//   matched (handLo..handHi, on the runner's right): a clean running exchange.
+//   too fast: the bike blows through the pit and has to skid to a crawl while the runner chases it down.
+//   too slow: no running exchange. The runner jogs up, the shot cuts, and the bike leaves at a crawl.
+//   off the line: the runner comes across to the bike, and the shot cuts to them riding away.
 const EX = { signal: 430, burn: 270, swing: 110, coast: 55 };
 // The waiting rider stands on the inside of the pit lane and the bike comes in on their right, between
 // them and the wall. Within WAIT_HIT of them is a collision; EX_U is the line the bots ride in on.
@@ -918,16 +927,21 @@ const WAIT_U = PIT_U + 0.45, WAIT_HIT = 0.5, EX_U = W - 0.8;
 // the track. About a second out they start running (RUN.a m/s², up to RUN.max m/s), still looking back,
 // timed to come up level with the saddle at the bike's own speed. The incoming rider steps off on the
 // wall side and the fresh rider takes the bars at a run: the bike changes hands once they're level.
-const RUN = { back: 1.5, a: 4.5, max: 8, level: 0.6, match: 0.7 };
+const RUN = { back: 1.5, a: 4.5, max: 5.8, level: 0.6, match: 0.7, side: 0.42 };   // side: how far to the bike's left they run
 const waitingOf = (r) => pitCrew.find((c) => c.rider === r)?.waiting;
 // How far the fresh rider is ahead of the saddle (- behind), or null when they aren't out.
-function runnerGap(r) { const wt = waitingOf(r); return wt && wt.root.visible ? wrapD(wt.cur.s - r.d) - 0.3 : null; }
+function runnerGap(r) { const wt = waitingOf(r); return wt && wt.root.visible ? wrapD(wt.d - r.d) - 0.3 : null; }
 // Exchange spot: the first pass of your pit after completing exLap laps.
 const pitD = (r) => LINE + (r.exLap + 1) * S + pitLapPos(r.pit);
 function exDist(r) { return pitD(r) - r.d; }
 function exchangeApproach(r, isAI) {
   const dist = exDist(r);
   r.brake = 0;
+  if (r.ex) {                                              // missed the running exchange: skid to a crawl and let the runner come
+    r.sprint = false; r.brake = r.v > CFG.handCrawl ? CFG.skidDecel : 0; r.power = r.v < CFG.handCrawl - 0.3 ? 200 : 0;
+    r.targetU = r.ex.kind === 'wide' ? Math.max(r.u, PIT_U + 0.2) : r.u;
+    return true;
+  }
   if (dist > EX.burn) return false;                       // still racing (just signalling)
   if (dist > EX.coast) {                                   // the burn
     if (isAI) { if (nrg(r) > 0.03 && !r.gassed) r.sprint = true; r.power = r.sprint ? r.ai.sprintW * 1.04 : r.ai.tempo; }
@@ -942,8 +956,8 @@ function exchangeApproach(r, isAI) {
     r.brake = r.v > vDes + 0.1 ? CFG.skidDecel : 0;
     const near = nearestAhead(r, 6);
     if (near && Math.abs(near.o.u - r.u) < 1 && near.o.v < r.v - 0.5 && dist > 20) r.targetU = W - 3.3;
-  }
-  if (r.v < 1.8 && dist > 0) r.power = 160;               // roll up to the pit
+    if (!r.brake && r.v < hv - 0.1) r.power = 260;        // hold the handoff speed through the pit
+  } else if (r.v < CFG.handV) r.power = 220;              // off the brake under 10 mph: soft-pedal back up to it
   return true;
 }
 
@@ -960,12 +974,33 @@ function checkExchange(r, now) {
   if (r.isPlayer && r.exPhase !== r._lastPhase && !game.sprintIn) {
     if (r.exPhase === 'burn') { flash('BURN!', 'Sprint off the front to open a gap'); buzz(30); }
     if (r.exPhase === 'swing') flash('SWING OUTSIDE', 'Pit lane, to the right of your waiting rider');
-    if (r.exPhase === 'brake') { flash('SKID IT IN', 'Hold BRAKE · hand off under 16 mph'); buzz([20, 20, 20]); }
+    if (r.exPhase === 'brake') { flash('SLOW TO 10 MPH', 'Hold BRAKE · match your runner at 8 to 12 mph, on their right'); buzz([20, 20, 20]); }
     r._lastPhase = r.exPhase;
   }
-  if (game.sprintIn && r.isPlayer && dist < -CFG.pitLen + 0.3) { r.v = Math.min(r.v, CFG.handoffMax); doHandoff(r, now); return; }   // the intro's handoff always happens
+  if (game.sprintIn && r.isPlayer && dist < -CFG.pitLen + 0.3) { r.v = Math.min(r.v, CFG.handHi); doHandoff(r, now); return; }   // the intro's handoff always happens
+  const wt = waitingOf(r), g = runnerGap(r);               // g: how far the runner is ahead of the saddle
+  if (r.ex) {                                              // the runner is chasing the bike down
+    const beside = wt && Math.abs(wt.u - (r.u - RUN.side)) < 0.5;
+    // They can't get on a bike that's still skidding away from them: it has to be down to a crawl.
+    if (g === null || (Math.abs(g) < RUN.level && beside && r.v <= CFG.handCrawl + 0.3) || now - r.ex.t0 > 14) doHandoff(r, now, 0, r.ex.kind);
+    return;
+  }
+  const lane = r.u >= PIT_U - 0.3, off = r.u - (wt ? wt.u : WAIT_U);   // off: + is to the right of the runner
+  if (dist <= 3 && dist >= -CFG.pitLen - 0.5) {
+    // Rode into the back of them: down you go, but the bike changes hands.
+    if (g !== null && Math.abs(g) < 0.9 && Math.abs(off) < WAIT_HIT - 0.12 && r.v - wt.v > 2) { doHandoff(r, now, off < 0 ? -1 : 1); return; }
+    const lined = lane && off >= WAIT_HIT - 0.15, endBox = dist < -CFG.pitLen + 0.4;
+    if (lined && r.v <= CFG.handHi) {
+      // The bike changes hands once the runner is level with the saddle and up to its speed.
+      if (g === null || (g < RUN.level && wt.v > r.v - RUN.match) || endBox) { doHandoff(r, now, 0, r.v < CFG.handLo ? 'slow' : 'clean'); return; }
+    } else if ((g !== null && g < -1) || endBox) {
+      // Gone by the runner too fast for them, or off their line. In the pit lane or slow enough, they
+      // come after the bike. Flat out on the racing line is a miss (below).
+      if (lane || r.v <= CFG.handWide) { startChase(r, lined ? 'hot' : 'wide', now); return; }
+    }
+  }
   if (dist < -CFG.pitLen - 0.5) {                          // went past the pit without handing off
-    r.exLap++; r._hotWarned = false; r._sideWarned = false; r.misses = (r.misses || 0) + 1;
+    r.exLap++; r.misses = (r.misses || 0) + 1;
     // The player gets one more lap to make the exchange. A second miss calls it off and costs time.
     if (r.isPlayer) {
       buzz([60, 40, 60]);
@@ -974,19 +1009,23 @@ function checkExchange(r, now) {
         flash('EXCHANGE CALLED OFF', `Missed your pit twice: +${CFG.penaltySec} s. Signal again as you ride past it`, 4);
       } else flash('MISSED THE EXCHANGE', 'Go around and bring it in next lap', 4);
     }
-    return;
   }
-  if (dist <= 0 && dist >= -CFG.pitLen - 0.4 && r.u >= PIT_U - 0.3) {
-    const off = r.u - WAIT_U;                              // + is to the right of the waiting rider
-    if (Math.abs(off) < WAIT_HIT) doHandoff(r, now, off < 0 ? -1 : 1);   // rode into them: down you go, but the bike changes hands
-    else if (off < 0) { if (r.isPlayer && !r._sideWarned) { r._sideWarned = true; flash('WRONG SIDE', 'Pass to the right of your rider, by the wall'); } }
-    else if (r.v <= CFG.handoffMax) {   // the bike changes hands once the runner is level with the saddle
-      const g = runnerGap(r);
-      const wt = waitingOf(r);
-      if (g === null || (g < RUN.level && wt.v > r.v - RUN.match) || dist < -CFG.pitLen + 0.4) doHandoff(r, now);
-    }
-    else if (r.isPlayer && !r._hotWarned) { r._hotWarned = true; flash('TOO HOT', 'Under 16 mph to hand off'); }
-  }
+}
+// A camera spot at the foot of the wall, d along the track: just off the pit lane and in front of the
+// team canopies, looking back down the lane at the bike coming in.
+function apronCam(d, h = 1.3) { const o = tp(d, W + 0.3); return new THREE.Vector3(o.x, h, o.z); }
+// The running exchange didn't happen. The bike skids down to a crawl (it never stops) and the runner
+// comes after it. hot: blew through the pit too fast to match. wide: off the runner's line.
+function startChase(r, kind, now) {
+  r.ex = { kind, t0: now, v0: r.v };
+  r.sprint = false; r.safeT = Math.max(r.safeT, 4);
+  if (!r.isPlayer || game.sprintIn) return;
+  game.control = false; input.braking = false; touches.clear(); buzz([60, 40, 60]);
+  flash(kind === 'hot' ? 'BLEW THROUGH THE PIT' : 'OFF YOUR RUNNER\'S LINE', kind === 'hot' ? `${(r.v * MPS_TO_MPH).toFixed(0)} mph is too fast to match. Your runner is chasing the bike down` : 'Your runner is coming across to the bike', 3.5);
+  // A wide shot from the apron up ahead: the bike skidding, the runner coming after it.
+  const f = tp(r.d, r.u);
+  cam.mode = 'exch'; cam.pos.copy(apronCam(r.d + 13, 1.5)); cam.look.set(f.x, 0.9, f.z);
+  $('hud').classList.add('cine'); $('cineBars').classList.add('on');
 }
 
 // The player calls the exchange. Riding past the pit they signal, and the coach answers: yes if at
@@ -1015,31 +1054,32 @@ function signalExchange() {
   }
   // Yes: the exchange is the next pass of the pit, a lap from here.
   r.exLap = lapN;
-  r.armed = true; r.signalT = 3; r.sprint = false; r._lastPhase = 'signal'; r._hotWarned = false; r._sideWarned = false;
+  r.armed = true; r.signalT = 3; r.sprint = false; r._lastPhase = 'signal';
   sfx.ding(); buzz(30);
   flash(cheap ? 'COACH: "BRING IT IN UNDER YELLOW!"' : 'COACH: "BRING IT IN!"', `Exchange next lap. Burn in ${Math.round(exDist(r) - EX.burn)} m, pit ${r.pit + 1}`, 3.2);
 }
 
 // hit: the bike ran into the waiting rider (the side it glanced off to). The exchange still counts and
 // the fresh rider carries on, but only after picking the bike up off the cinders.
-function doHandoff(r, now, hit = 0) {
-  const vh = r.v, into = r.d - pitD(r);
-  const stopDist = (vh * vh) / (2 * CFG.runDecel) + 0.4;
-  const avail = PIT_SP + CFG.pitLen - into;                // to the end of the next pit
-  const pen = !hit && stopDist > avail ? CFG.penaltySec : 0;
-  r.penalty += pen;
-  const posBefore = positionOf(r), done = r.set;
+// kind: clean (matched at a run), slow (under handLo), hot (blew through, chased down), wide (off the line).
+function doHandoff(r, now, hit = 0, kind = 'clean') {
+  const vh = r.v, into = r.d - pitD(r), chaseT = r.ex ? now - r.ex.t0 : 0, v0 = r.ex ? r.ex.v0 : vh;
+  const posBefore = positionOf(r), done = r.set, wt = waitingOf(r);
   r.exCount++; r.armed = false; r.freshT = 25; r.brake = 0; r.ease = 0; r.onWheel = null; r.lock = null;
-  r.misses = 0; r.signalT = 0; r._lastPhase = null; r._hotWarned = false; r._sideWarned = false; r.wobble = 0;
-  r.handoff = { vh, pen, t: now, posBefore, stopDist, avail, hit: !!hit };
+  r.misses = 0; r.signalT = 0; r._lastPhase = null; r.wobble = 0; r.ex = null;
+  r.handoff = { vh, v0, kind, into, chaseT, t: now, posBefore, hit: !!hit };
   r.exLap = r.isPlayer ? Infinity : nextExLap(r.exLap, r);    // rivals ride another set; the player calls their own
-  r.v = Math.max(vh * 0.85, 3);                            // fresh rider was already running
+  // The bike is the baton: it keeps the speed it was handed off at. A matched runner is on and pedalling
+  // in a few strides. One who had to chase it takes longer to get on the longer they ran.
+  r.v = vh;
+  r.mountT = hit ? 0 : kind === 'clean' ? 0.45 : kind === 'slow' ? 1 : clamp(1.5 + 0.9 * chaseT, 2, 4.5);
+  r.mount = !hit && kind === 'clean' ? 1 : 0;              // the flying mount is only seen on a clean one; the rest cut
   r.energy = CFG.wPrime; r.effortW = 0; r.gassed = false; r.sprint = false;   // fresh rider: full bar, sprint ready
   r.targetU = 3; r.ai.lead = 0; r.ai.attack = 0; r.ai.bridging = false; r.ai.chase = false;
   r.set = newSet(r, posBefore);
   if (!hit) spawnWalker(r, vh);
-  const wt = waitingOf(r); if (wt) wt.root.visible = false;
-  r.model.setLook(r.exCount % 2);
+  if (wt) wt.root.visible = false;
+  r.model.setLook(r.exCount % 2, wt && wt.skin);
   if (hit) {
     crashRider(r, hit);
     if (r.isPlayer) { startCine(r, true); if (!music.final) music.pending = { track: (music.track + 1) % FINAL_TRACK, bar: 8 }; }
@@ -1047,6 +1087,46 @@ function doHandoff(r, now, hit = 0) {
     return;
   }
   if (r.isPlayer) { $('msg').classList.remove('show'); msgT = 0; onPlayerExchange(r, done); }
+}
+// The fresh rider (and the pit) for each team. They wait short of the box looking back up the track,
+// run to meet the bike at its own speed, and go after it if it gets by them.
+function stepRunners(dt) {
+  for (const c of pitCrew) {
+    const r = c.rider, wt = c.waiting;
+    if (!wt) continue;
+    if (!wt.root.visible) {   // the next rider steps up once the team's exchange is on
+      if (!(r.armed && exDist(r) < 260 && exDist(r) > 30)) continue;
+      wt.d = pitS(r.pit) - RUN.back; wt.u = W + 0.6; wt.v = 0; wt.pd = undefined; wt.root.visible = true;
+      wt.head.helm.material = r.model.lookHelm((r.exCount + 1) % 2);
+    }
+    let vCmd = 0; wt.ready = false; wt.look = 0; wt.reach = 0; wt.back = false;
+    if (r.armed) {
+      const gap = exDist(r), g = wrapD(wt.d - r.d) - 0.3;   // g: how far the runner is ahead of the saddle
+      const k6 = 1 - Math.exp(-dt * 6), k2 = 1 - Math.exp(-dt * 2);
+      if (r.ex) {   // after the bike: flat out up to it, then onto its left side
+        vCmd = g < -0.3 ? RUN.max : Math.max(0, r.v + clamp(-g * 2, -1.5, 1));
+        wt.u = lerp(wt.u, r.u - RUN.side, 1 - Math.exp(-dt * (g > -4 ? 5 : 1.5)));
+        wt.reach = clamp(1 + g / 2.5, 0, 1);
+      } else if (gap > 80) {   // missed it (or not round yet): walk back to the spot for the next pass
+        wt.u = lerp(wt.u, W + 0.6, k2);
+        const back = wrapD(pitS(r.pit) - RUN.back - wt.d); if (Math.abs(back) > 0.1) { wt.d += Math.sign(back) * Math.min(Math.abs(back), 1.4 * dt); wt.back = true; }
+        wt.v = 0;
+      } else {
+        // Out to the inside of the pit lane, leaving the wall side open for the bike.
+        wt.u = lerp(wt.u, WAIT_U, k2);
+        // Run so the gap closes to nothing just as the runner gets up to the bike's speed: the closing
+        // speed is what a RUN.a stop from the gap would allow. Planned on the speed the bike should have
+        // when it gets to them (it may still be skidding down).
+        const vb = g > 0 ? Math.min(r.v, r.isPlayer && !game.sprintIn ? CFG.handHi : r.ai.hv + 0.4) : r.v;
+        if (gap < 30 && g > -3) vCmd = Math.min(RUN.max, g > 0 ? Math.max(0, vb - Math.sqrt(RUN.a * g)) : r.v + Math.min(2, -g * 2));
+        wt.ready = gap < 60;
+        wt.look = gap < 60 ? clamp(g / 3, 0, 1) : 0;   // eyes on the bike until it's level
+        // Alongside, on a bike that's on their right: close in and reach for the bars.
+        if (g < 1.5 && wt.v > 1 && r.u - wt.u > 0.3) { wt.u = lerp(wt.u, Math.max(WAIT_U, r.u - RUN.side), k6); wt.reach = clamp(1 - g / 1.5, 0, 1); }
+      }
+    }
+    if (!wt.back) { wt.v += clamp(vCmd - wt.v, -RUN.a * 1.5 * dt, RUN.a * dt); wt.d += wt.v * dt; }
+  }
 }
 // Rivals ride sets of 5 to 10 laps, picked fresh each time, and stop when the finish is too close to
 // bother. A team that still owes an exchange takes the last lap it can instead, if that set is 5+ laps.
@@ -1743,7 +1823,8 @@ function buildPerson(shirtMat, skin, { helmet = null, shorts = '#151515', sleeve
   P.torso.userData.cap = 0.05;
   const H = new THREE.Vector3(), K = new THREE.Vector3(), A = new THREE.Vector3(), Sh = new THREE.Vector3(), E = new THREE.Vector3(), Hd = new THREE.Vector3();
   // look: head turned (rad, + to the left). ready: crouched, weight forward, set to run.
-  function anim(mode, ph, amp = 1, look = 0) {
+  // reach: right arm out ahead for the bars of the bike coming up on that side.
+  function anim(mode, ph, amp = 1, look = 0, reach = 0) {
     const run = mode === 'run', cheer = mode === 'cheer', ready = mode === 'ready';   // cheer: arms in the air, bouncing on the spot
     const bob = run ? Math.abs(Math.sin(ph)) * 0.05 * amp : cheer ? Math.abs(Math.sin(ph)) * 0.04 * amp : 0;
     H.set(ready ? -0.04 : 0, ready ? 0.8 : 0.92 + bob, 0);
@@ -1765,17 +1846,18 @@ function buildPerson(shirtMat, skin, { helmet = null, shorts = '#151515', sleeve
     for (let i = 0; i < 2; i++) {
       const side = i ? 1 : -1, p = ph + i * Math.PI + Math.PI;
       const hx = Sh.x + (run ? Math.sin(p) * 0.28 * amp : cheer ? 0.07 + Math.sin(p) * 0.07 : ready ? 0.2 : 0.03), hy = cheer ? Sh.y + 0.5 + Math.sin(ph * 2 + i) * 0.05 : Sh.y - (run ? 0.42 : ready ? 0.46 : 0.56);
-      ik(Sh.x, Sh.y, hx, hy, 0.3, 0.3, cheer ? 1 : -1, E, Hd);
-      const z = side * 0.192;
-      place(P.ua[i], _a.set(Sh.x, Sh.y - 0.035, z), _b.set(E.x, E.y, z));
-      place(P.fa[i], _a.set(E.x, E.y, z), _b.set(Hd.x, Hd.y, z));
-      P.hand[i].position.set(Hd.x, Hd.y - (cheer ? -0.02 : 0.02), z); P.hand[i].scale.set(0.03, 0.04, 0.02);
+      const rk = i ? reach : 0;
+      ik(Sh.x, Sh.y, lerp(hx, Sh.x + 0.42, rk), lerp(hy, Sh.y - 0.2, rk), 0.3, 0.3, cheer ? 1 : -1, E, Hd);
+      const z = side * 0.192, zh = z + rk * 0.2;
+      place(P.ua[i], _a.set(Sh.x, Sh.y - 0.035, z), _b.set(E.x, E.y, (z + zh) / 2));
+      place(P.fa[i], _a.set(E.x, E.y, (z + zh) / 2), _b.set(Hd.x, Hd.y, zh));
+      P.hand[i].position.set(Hd.x, Hd.y - (cheer ? -0.02 : 0.02), zh); P.hand[i].scale.set(0.03, 0.04, 0.02);
     }
     place(P.neck, _a.set(Sh.x + 0.01, Sh.y + 0.02, 0), _b.set(Sh.x + 0.035, Sh.y + 0.1, 0));
     P.head.g.position.set(Sh.x + 0.045, Sh.y + 0.19, 0); P.head.g.rotation.z = run ? -0.08 * amp : cheer ? 0.12 : ready ? -0.15 : 0; P.head.g.rotation.y = look;
   }
   anim('stand', 0);
-  return { root, anim };
+  return { root, anim, head: P.head };
 }
 
 // ---------- Rider + bike model ----------
@@ -1856,41 +1938,60 @@ function buildRider(team, num) {
     B.neck.material = m; B.head.setSkin(sk);
   }
   setSkin(skin);
-  function setLook(i) { helm.material = helmMat(looks[i] === looks[0] && i === 1 ? '#222222' : looks[i]); setSkin(SKINS[(Math.random() * SKINS.length) | 0]); }
+  let curSkin = skin;
+  function setSkin2(sk) { curSkin = sk; setSkin(sk); }
+  const lookHelm = (i) => helmMat(looks[i] === looks[0] && i === 1 ? '#222222' : looks[i]);
+  // A new rider on the bike: the other helmet, and the skin of the teammate who was waiting for it.
+  function setLook(i, sk) { helm.material = lookHelm(i); setSkin2(sk || SKINS[(Math.random() * SKINS.length) | 0]); }
   // st: 0 seated → 1 standing sprint. signal: left arm up (exchange signal).
-  function pose(phase, st, signal, gassed, braking, cheer) {
+  // mount: the fresh rider's flying mount, 1 → 0. From 1 they run on the bike's left with both hands on
+  // the bars, then jump: hips up and across onto the saddle, right leg over the back, feet to the pedals.
+  // dis: 0 → 1, the rider coming in swings the left leg back over the saddle and stands on the right
+  // pedal, ready to step off on the wall side. rp: stride phase for the running.
+  function pose(phase, st, signal, gassed, braking, cheer, mount = 0, dis = 0, rp = 0) {
     cranks.rotation.z = -phase;
     const sway = st * 0.035 * Math.sin(phase * 2);
-    H.set(lerp(-0.23, -0.1, st) + sway, lerp(0.985, 1.09, st) + (gassed ? Math.sin(phase * 0.5) * 0.01 : 0), 0);
+    const q = clamp(1 - mount / 0.62, 0, 1), sp = mount > 0 ? q * q * (3 - 2 * q) : 1, off = 1 - sp, hop = mount > 0 ? Math.sin(Math.PI * sp) : 0;
+    const w = Math.max(off, dis), Hz = -0.38 * off + 0.2 * dis, Sz = Hz * 0.6;
+    H.set(lerp(lerp(-0.23, -0.1, st) + sway, -0.3, off) + dis * 0.07, lerp(lerp(0.985, 1.09, st) + (gassed ? Math.sin(phase * 0.5) * 0.01 : 0), 0.9 + Math.abs(Math.sin(rp)) * 0.04, off) + hop * 0.17 + dis * 0.08, 0);
     for (let i = 0; i < 2; i++) {
       const a = -phase + (i ? Math.PI : 0), z = i ? 0.115 : -0.115;
       const px = BB.x + Math.cos(a) * 0.17, py = BB.y + Math.sin(a) * 0.17;
       pedals[i].position.set(px, py, i ? 0.13 : -0.13);
-      ik(H.x, H.y, px - 0.03, py + 0.07, 0.45, 0.45, 1, K, A);
-      place(B.thigh[i], _a.set(H.x, H.y, z * 0.85), _b.set(K.x, K.y, z));
-      place(B.shin[i], _a.set(K.x, K.y, z), _b.set(A.x, A.y, z));
-      place(B.sock[i], _a.set(A.x, A.y + 0.08, z), _b.set(A.x, A.y + 0.01, z));
-      place(B.foot[i], _a.set(px - 0.08, py + 0.025, z), _b.set(px + 0.1, py + 0.01, z), 0.033, 0.043);
+      let tx = px - 0.03, ty = py + 0.07, fz = z;   // ankle
+      if (off > 0) {
+        const p = rp + i * Math.PI;
+        tx = lerp(H.x + Math.sin(p) * 0.36, tx, sp) - (i ? hop * 0.3 : 0);
+        ty = lerp(0.1 + Math.max(0, -Math.cos(p)) * 0.2, ty, sp) + (i ? hop * 0.34 : hop * 0.05);
+        fz = lerp(Hz + (i ? 0.1 : -0.1), z, sp);
+      }
+      if (dis > 0 && i === 0) { const arc = Math.sin(Math.PI * dis); tx = lerp(tx, -0.28, dis) - arc * 0.22; ty = lerp(ty, 0.34, dis) + arc * 0.42; fz = lerp(fz, 0.3, dis); }
+      const hz = Hz + z * 0.85, kz = lerp(z, (hz + fz) / 2, w);
+      ik(H.x, H.y, tx, ty, 0.45, 0.45, 1, K, A);
+      place(B.thigh[i], _a.set(H.x, H.y, hz), _b.set(K.x, K.y, kz));
+      place(B.shin[i], _a.set(K.x, K.y, kz), _b.set(A.x, A.y, fz));
+      place(B.sock[i], _a.set(A.x, A.y + 0.08, fz), _b.set(A.x, A.y + 0.01, fz));
+      place(B.foot[i], _a.set(tx - 0.05, ty - 0.045, fz), _b.set(tx + 0.13, ty - 0.06, fz), 0.033, 0.043);
     }
-    place(B.hips, _a.set(H.x, H.y, -0.075), _b.set(H.x, H.y, 0.075));
-    const ang = cheer ? 1.2 : lerp(0.72, 0.5, st) - (braking ? -0.15 : 0);   // cheer: sitting up, no hands
+    place(B.hips, _a.set(H.x, H.y, Hz - 0.075), _b.set(H.x, H.y, Hz + 0.075));
+    const ang = cheer ? 1.2 : lerp(0.72, 0.5, st) - (braking ? -0.15 : 0) + dis * 0.12;   // cheer: sitting up, no hands
     Sh.set(H.x + Math.cos(ang) * 0.55, H.y + Math.sin(ang) * 0.55, 0);
-    place(B.torso, _a.set(H.x, H.y, 0), _b.copy(Sh), 0.108, 0.176);
-    place(B.yoke, _a.set(Sh.x - 0.01, Sh.y - 0.02, -0.15), _b.set(Sh.x - 0.01, Sh.y - 0.02, 0.15));
+    place(B.torso, _a.set(H.x, H.y, Hz), _b.set(Sh.x, Sh.y, Sz), 0.108, 0.176);
+    place(B.yoke, _a.set(Sh.x - 0.01, Sh.y - 0.02, Sz - 0.15), _b.set(Sh.x - 0.01, Sh.y - 0.02, Sz + 0.15));
     for (let i = 0; i < 2; i++) {
       const z = i ? 0.2 : -0.2;
       let hx = lerp(0.535, 0.575, st), hy = lerp(0.895, 0.86, st);
       const up = cheer || (signal && i === 0);
       if (up) { hx = Sh.x + (cheer ? 0.05 + 0.05 * Math.sin(phase * 2 + i * 2.2) : 0.1); hy = Sh.y + 0.55; }
       ik(Sh.x, Sh.y, hx, hy, 0.3, 0.32, up ? 1 : -1, E, Hd);
-      const zz = cheer ? z * 1.8 : up ? -0.32 : z;
-      place(B.ua[i], _a.set(Sh.x, Sh.y - 0.02, z * 0.94), _b.set(E.x, E.y, (z + zz) / 2));
-      place(B.fa[i], _a.set(E.x, E.y, (z + zz) / 2), _b.set(Hd.x, Hd.y, zz));
+      const zz = cheer ? z * 1.8 : up ? -0.32 : z, ze = (Sz + z + zz) / 2;
+      place(B.ua[i], _a.set(Sh.x, Sh.y - 0.02, Sz + z * 0.94), _b.set(E.x, E.y, ze));
+      place(B.fa[i], _a.set(E.x, E.y, ze), _b.set(Hd.x, Hd.y, zz));
       B.hand[i].position.set(Hd.x + 0.01, Hd.y, zz);
     }
     const hd = gassed ? -0.03 : 0;
-    place(B.neck, _a.set(Sh.x + 0.02, Sh.y + 0.01, 0), _b.set(Sh.x + 0.09, Sh.y + 0.065 + hd, 0));
-    B.head.g.position.set(Sh.x + 0.135, Sh.y + 0.125 + hd, 0); B.head.g.rotation.z = cheer ? 0.1 : gassed ? -0.42 : -0.24;
+    place(B.neck, _a.set(Sh.x + 0.02, Sh.y + 0.01, Sz), _b.set(Sh.x + 0.09, Sh.y + 0.065 + hd, Sz));
+    B.head.g.position.set(Sh.x + 0.135, Sh.y + 0.125 + hd, Sz); B.head.g.rotation.z = cheer ? 0.1 : gassed ? -0.42 : lerp(-0.24, -0.08, w);
   }
   // Thrown off the bike: arms and legs splay and flail (k = 1 in the air, near 0 lying still).
   function flail(t, k) {
@@ -1924,7 +2025,7 @@ function buildRider(team, num) {
     B.head.g.position.set(Sh.x + cx * 0.19, Sh.y + sy * 0.19, 0); B.head.g.rotation.z = ta - Math.PI / 2;
   }
   pose(0, 0, false, false, false);
-  return { root, lean, wheels, pose, flail, setLook, B, helm, body };
+  return { root, lean, wheels, pose, flail, setLook, lookHelm, skin: () => curSkin, B, helm, body };
 }
 
 // ---------- Draft wakes (the visible slipstream) ----------
@@ -2056,9 +2157,9 @@ function buildPits() {
       const p = buildPerson(mat(team.color, { roughness: 0.7 }), SKINS[(Math.random() * SKINS.length) | 0], { shorts: ['#2b3a55', '#3a3a3a', '#c8b48a'][(Math.random() * 3) | 0] }); const o = tp(sc + ds, du);
       p.root.position.set(o.x, 0.02, o.z); p.root.rotation.y = Math.atan2(-o.hz, o.hx) - Math.PI / 2 + rand(-0.4, 0.4); group.add(p.root); crew.push(p);
     }
-    const waiting = buildPerson(jerseyMat(team, r.num), SKINS[(Math.random() * SKINS.length) | 0], { helmet: '#f5f5f5', sleeve: team.color });
+    const wSkin = SKINS[(Math.random() * SKINS.length) | 0], waiting = buildPerson(jerseyMat(team, r.num), wSkin, { helmet: '#f5f5f5', sleeve: team.color });
     const o = tp(sc - RUN.back, W + 0.6); waiting.root.position.set(o.x, 0.03, o.z); waiting.root.rotation.y = Math.atan2(-o.hz, o.hx); group.add(waiting.root);
-    waiting.cur = { s: sc - RUN.back, u: W + 0.6 }; waiting.ph = 0; waiting.v = 0;
+    waiting.d = sc - RUN.back; waiting.u = W + 0.6; waiting.ph = 0; waiting.v = 0; waiting.skin = wSkin;
     pitCrew.push({ group, crew, waiting, team, rider: r, fill: fill.material });
   }
 }
@@ -2323,9 +2424,9 @@ function buildPits() {
 // Outgoing riders hopping off and running it out
 const walkers = [];
 function spawnWalker(r, vh) {
-  const p = buildPerson(jerseyMat(r.jerseyTeam, r.num), SKINS[2], { helmet: '#' + r.model.helm.material.color.getHexString(), sleeve: r.jerseyTeam.color });
+  const p = buildPerson(jerseyMat(r.jerseyTeam, r.num), r.model.skin(), { helmet: '#' + r.model.helm.material.color.getHexString(), sleeve: r.jerseyTeam.color });
   scene.add(p.root);
-  walkers.push({ p, d: r.d, u: r.u + 0.5, v: vh, ph: 0 });
+  walkers.push({ p, d: r.d - 0.15, u: r.u + 0.45, v: vh, ph: 0 });
 }
 
 // ---------- Pace car ----------
@@ -3172,6 +3273,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyP' || e.code === 'Escape') setPaused(!game.paused);
   else if (e.code === 'KeyM') toggleMute();
   else if (e.code === 'KeyF') toggleFull();
+  else if (game.exClip && !game.paused && !game.sprintIn && !['ShiftLeft', 'ShiftRight', 'AltLeft', 'AltRight', 'Tab', 'CapsLock'].includes(e.code)) rideOn();   // any key rides on from the exchange card
   else if (e.code === 'KeyR' && (game.state === 'race' || game.state === 'pace')) { setPaused(false); startRace(); }
   else if (e.code === 'KeyL') restartAtLine();
   else if (e.code === 'Enter') { if (game.finCine) skipFinish(); else if (game.sprintIn) skipToLap(); else if (game.exClip) rideOn(); else if (game.state === 'menu') $('go').click(); else if (game.state === 'results') $('again')?.click(); else if (game.state === 'pace') $('skip').click(); }
@@ -3469,7 +3571,9 @@ function updateHUD(dt) {
   const nt = $('nrgTrend'), arrows = trend === 'burn' ? '▼<br>▼' : trend === 'drain' ? '<br>▼' : trend === 'rec' ? '<br>▲' : '';
   if (nt.className !== trend) { nt.className = trend; nt.innerHTML = arrows; }
   const ng = $('nrg'); ng.classList.toggle('burn', trend === 'burn'); ng.classList.toggle('low', e < 0.2 && !p.gassed); ng.classList.toggle('gassed', p.gassed);
-  $('speed').innerHTML = `${(p.v * MPS_TO_MPH).toFixed(1)} <span>mph</span> · ${vo2}% <span>VO₂max</span>`;
+  // Coming in to the pit the readout turns into the handoff gauge: brake, in the window, or too slow.
+  const hand = nearPit && !p.ex && exDist(p) < EX.coast ? (p.v > CFG.handHi ? ['#ff6b5e', '▼ BRAKE'] : p.v >= CFG.handLo ? ['#3ee07a', '✓ MATCHED'] : ['#ffe066', '▲ TOO SLOW']) : null;
+  $('speed').innerHTML = hand ? `<b style="color:${hand[0]}">${(p.v * MPS_TO_MPH).toFixed(1)}</b> <span>mph</span> · <b style="color:${hand[0]}">${hand[1]}</b>` : `${(p.v * MPS_TO_MPH).toFixed(1)} <span>mph</span> · ${vo2}% <span>VO₂max</span>`;
   $('wobV').style.opacity = p.active ? (clamp(p.wobble, 0, 1) * (0.75 + 0.25 * Math.sin(game.t * 14))).toFixed(2) : 0;
   drawLane(); drawMini();
   if ((gapsT -= dt) <= 0) { gapsT = 0.5; drawGaps(); }
@@ -3762,8 +3866,7 @@ function startSprint() {
   }
   pace.exitT = 99; paceCar.visible = false;
   game.control = false; input.steer = 0; input.braking = false; touches.clear(); acc = 0;
-  const o = tp(pD + 13, W + 2.2);
-  game.sprintIn = { rt: 0, shot: 0, pit: new THREE.Vector3(o.x, 1.9, o.z) };
+  game.sprintIn = { rt: 0, shot: 0, pit: apronCam(pD + 10, 1.5) };
   // Shot 1: the race, from low by the outside wall looking up the track. Your rider comes at the camera and
   // sweeps past, then the chase. (From the infield edge a corner marshal stands in the way in the turns.)
   { const c = tp(p.d + 26, W - 0.7), f = tp(p.d - 2, p.u); cam.mode = 'race'; cam.raceLag = 2; cam.racePan = 9; cam.pos.set(c.x, 1.3, c.z); cam.look.set(f.x, 0.8, f.z); cam.shake = 0; }
@@ -3858,7 +3961,15 @@ function onPlayerExchange(r, done) {
   const best = times.length ? Math.min(...times) : 0;
   const pos = h.posBefore, delta = done.pos0 - pos;
   const dr = r.draftTime - done.draft0, wn = r.windTime - done.wind0;
-  const verdict = h.pen ? `<span class="down">PENALTY +${h.pen}s</span>` : h.vh < 1.5 ? '<span class="flat">SAFE BUT SLOW</span>' : '<span class="up">CLEAN</span>';
+  const mph = (v) => (v * MPS_TO_MPH).toFixed(0), win = `${mph(CFG.handLo)} to ${mph(CFG.handHi)} mph`;
+  const verdict = { clean: '<span class="up">CLEAN</span>', slow: '<span class="flat">TOO SLOW</span>', hot: '<span class="down">BLEW THROUGH</span>', wide: '<span class="down">OFF THE LINE</span>' }[h.kind];
+  const past = Math.max(0, h.into - CFG.pitLen);
+  const why = {
+    clean: `Matched your runner at ${mph(h.vh)} mph and the bike never slowed: they took it at a run.`,
+    slow: `You came in at ${mph(h.vh)} mph, too slow for a running exchange (${win}). The bike left the pit at a crawl.`,
+    hot: `You came through at ${mph(h.v0)} mph, too fast to match (${win}). Your runner chased the bike ${past.toFixed(0)} m past the pit while it skidded down to ${mph(h.vh)} mph.`,
+    wide: `You weren't on your runner's right at a speed they could match (${win}), so they had to come to the bike${past > 1 ? `, ${past.toFixed(0)} m past the pit` : ''}. It left at ${mph(h.vh)} mph.`,
+  }[h.kind];
   const lapNow = clamp(raceLaps(r.d) + 1, 1, game.totalLaps), short = game.reqEx - r.exCount;
   if (!game.sprintIn) $('exCard').innerHTML = `<button id="exX" aria-label="Close">✕</button><h3>EXCHANGE ${r.exCount} · ${verdict}</h3>
     <div class="stat">
@@ -3869,12 +3980,14 @@ function onPlayerExchange(r, done) {
       <div><div class="l">IN A DRAFT</div><div class="v">${((dr / Math.max(1, dr + wn)) * 100).toFixed(0)}%</div></div>
       <div><div class="l">HANDOFF</div><div class="v">${(h.vh * MPS_TO_MPH).toFixed(1)} <small>mph</small></div></div>
     </div>
-    <div class="note">${h.pen ? `Your rider needed ${h.stopDist.toFixed(1)} m to stop but only had ${Math.max(0, h.avail).toFixed(1)} m before the end of the next pit.` : 'Your outgoing rider stopped inside the next pit.'} Rider ${(r.exCount % 4) + 1} of 4 is on the bike with a full energy bar. Lap ${lapNow} of ${game.totalLaps}${short > 0 ? ` · ${short} more exchange${short > 1 ? 's' : ''} required` : ''}.</div>
-    <button class="big" id="rideOn">RIDE ON ▶</button>`;
+    <div class="note">${why} Rider ${(r.exCount % 4) + 1} of 4 is on the bike with a full energy bar. Lap ${lapNow} of ${game.totalLaps}${short > 0 ? ` · ${short} more exchange${short > 1 ? 's' : ''} required` : ''}.</div>
+    <button class="big" id="rideOn">RIDE ON ▶</button><div class="note deskOnly" style="text-align:center;margin-top:6px">Press any key to ride on</div>`;
   if (!game.sprintIn) $('exCard').classList.remove('hidden');
   if (!game.sprintIn) for (const id of ['rideOn', 'exX']) $(id).addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); rideOn(); });
-  const o = tp(r.d + 13, W + 2.2), f = tp(r.d, r.u);
-  game.exClip = { rt: 0, left: -1, cam: new THREE.Vector3(o.x, 1.9, o.z) };
+  // Close on the apron just ahead: the bike comes at the camera while the fresh rider jumps on.
+  const f = tp(r.d, r.u);
+  game.exClip = { rt: 0, left: -1, cam: apronCam(r.d + (h.kind === 'clean' ? 7.5 : 11)), clean: h.kind === 'clean' };
+  if (h.kind !== 'clean') cutFlash();   // no running exchange to watch: the shot cuts and they're on the bike
   game.control = false; input.braking = false; touches.clear();
   cam.mode = 'exch'; cam.pos.copy(game.exClip.cam); cam.look.set(f.x, 0.9, f.z);
   $('hud').classList.add('cine'); $('cineBars').classList.add('on');
@@ -3883,7 +3996,7 @@ function onPlayerExchange(r, done) {
 }
 function updateExClip(rdt) {
   const c = game.exClip; c.rt += rdt;
-  if (c.rt < EXCLIP.play) { game.timeScale = c.rt < 1.6 ? 0.4 : lerp(0.4, 1, clamp((c.rt - 1.6) / 0.8, 0, 1)); return; }
+  if (c.rt < EXCLIP.play) { game.timeScale = !c.clean ? 1 : c.rt < 1.6 ? 0.4 : lerp(0.4, 1, clamp((c.rt - 1.6) / 0.8, 0, 1)); return; }
   if (game.sprintIn) { rideOn(); return; }   // no summary to read: straight onto the bike
   game.timeScale = 0; game.exHold = true;
   const left = Math.max(0, Math.ceil(EXCLIP.play + EXCLIP.hold - c.rt)), b = $('rideOn');
@@ -4158,6 +4271,7 @@ function simStep(dt) {
         r.exBusy = !!(r.armed && exchangeApproach(r, false));   // into the burn, swing or brake for the pit
         if (!r.exBusy) { r.power = r.sprint ? CFG.sprintW : CFG.tempoW; r.brake = 0; }
         if (input.braking && game.control) { r.brake = CFG.skidDecel; r.power = 0; r.sprint = false; }
+        if (r.exBusy && r.exPhase === 'brake' && r.v < 1.6) { r.brake = 0; r.power = 160; }   // coming in to the pit the bike never stops: it rolls on at a walk
         if (r.wobble > 0) r.power *= 1 - 0.12 * Math.min(1, r.wobble);
         r.demandW = r.power;
         holdWheel(r);
@@ -4165,8 +4279,11 @@ function simStep(dt) {
       if (r.draft > 0.12) r.draftTime += dt; else r.windTime += dt;
     } else { r.demandW = null; aiControl(r, dt); if (r.demandW == null) r.demandW = r.power; }
     yellowHold(r);
+    // Just handed the bike: it rolls on at the speed it was given while the fresh rider gets on.
+    if (r.mountT > 0) { r.mountT -= dt; r.power = 0; r.demandW = 0; r.brake = 0; r.ease = 0; r.sprint = false; r.targetU = r.u; }
     integrate(r, dt);
   }
+  stepRunners(dt);
   resolveCollisions();
   for (const r of act) updateEnergy(r, dt);
   updateWrecks(dt);
@@ -4197,6 +4314,7 @@ const _bl = [];
 function movers(out) {
   out.length = 0;
   for (const r of riders) { out.push(r); if (r.crash) out.push(r.crash.bike, r.crash.body); }
+  for (const c of pitCrew) if (c.waiting && c.waiting.root.visible) out.push(c.waiting);
   if (game.state === 'pace') out.push(pace);
   return out;
 }
@@ -4249,7 +4367,14 @@ function render(dt) {
     if (skidding && r.isPlayer && Math.random() < dt * 12) sfx.scrape();
     const signal = r.signalT > 0;
     if (r.cheerT > 0) r.cheerT -= dt;
-    r.model.pose(r.phase, r.st, signal, r.gassed, r.brake > 0, r.cheerT > 0);
+    // Exchange: the rider coming in swings off to the wall side as the runner comes level, and the
+    // fresh rider's flying mount plays out over the first strides after a clean handoff.
+    const rg = r.armed ? runnerGap(r) : null;
+    r.dis = lerp(r.dis || 0, rg !== null && rg < 2.2 && rg > -6 && (r.ex || exDist(r) < 5) ? 1 : 0, 1 - Math.exp(-dt * 7));
+    if (!r.armed) r.dis = 0;
+    if (r.mount > 0) r.mount = Math.max(0, r.mount - dt / 0.75);
+    r.runPh = (r.runPh || 0) + dt * (2 + r.v * 2.2);
+    r.model.pose(r.phase, r.st, signal, r.gassed, r.brake > 0, r.cheerT > 0, r.mount || 0, r.dis, r.runPh);
     // Wake: lies along the air flowing past the rider, so it skews in a crosswind
     const am = Math.hypot(r.ax || 0, r.az || 0);
     const wk = r.wake;
@@ -4269,7 +4394,7 @@ function render(dt) {
   for (let i = walkers.length - 1; i >= 0; i--) {
     const w = walkers[i];
     if (w.v <= 0 && (w.rest = (w.rest || 0) + dt) > 10) { scene.remove(w.p.root); walkers.splice(i, 1); continue; }   // caught their breath: back under the canopy
-    w.v = Math.max(0, w.v - CFG.runDecel * dt); w.d += w.v * dt; w.u = lerp(w.u, W + 0.9, 1 - Math.exp(-dt * 1.2));
+    w.v = Math.max(0, w.v - CFG.runDecel * dt); w.d += w.v * dt; w.u = lerp(w.u, W + 0.9, 1 - Math.exp(-dt * 2.4));
     const f = tp(w.d, w.u); w.p.root.position.set(f.x, 0.02, f.z); w.p.root.rotation.y = Math.atan2(-f.hz, f.hx);
     w.ph += dt * (2 + w.v * 2.2); w.p.anim(w.v > 0.3 ? 'run' : 'stand', w.ph, clamp(w.v / 4, 0.3, 1));
   }
@@ -4280,39 +4405,12 @@ function render(dt) {
       c.fill.color.set(TEAMS[game.teamIdx].color).lerp(PIT_GLOW, 0.4 * k);
       c.fill.opacity = 0.2 + 0.6 * k;
     }
-    if (!wt) continue;
-    if (!wt.root.visible) {   // the next rider steps up once the team's exchange is on
-      if (!(r.armed && exDist(r) < 260 && exDist(r) > 30)) continue;
-      wt.cur.s = pitS(r.pit) - RUN.back; wt.cur.u = W + 0.6; wt.v = 0; wt.root.visible = true;
-    }
-    let vCmd = 0, ready = false, look = 0;
-    if (r && r.armed) {
-      // Out to the inside of the pit lane, leaving the wall side open for the bike.
-      const gap = exDist(r);
-      if (gap > 80) {   // missed it (or not round yet): walk back to the spot for the next pass
-        wt.cur.u = lerp(wt.cur.u, W + 0.6, 1 - Math.exp(-dt * 2));
-        const back = wrapD(pitS(r.pit) - RUN.back - wt.cur.s); if (Math.abs(back) > 0.1) { wt.cur.s += Math.sign(back) * Math.min(Math.abs(back), 1.4 * dt); vCmd = -1; }
-      } else {
-        wt.cur.u = lerp(wt.cur.u, WAIT_U, 1 - Math.exp(-dt * 2));
-        // How far the runner is ahead of the bike. Run so the gap closes to nothing just as the runner
-        // gets up to the bike's speed: the closing speed is what a RUN.a stop from the gap would allow.
-        const g = wrapD(wt.cur.s - r.d) - 0.3;
-        // Planned on the speed the bike will have when it gets to them (it may still be skidding down),
-        // and on half their acceleration, so they're already moving when the plan says go.
-        const vb = g > 0 ? Math.min(r.v, r.isPlayer && !game.sprintIn ? CFG.handoffMax : r.ai.hv + 0.4) : r.v;
-        if (gap < 30 && g > -3) vCmd = Math.min(RUN.max, g > 0 ? Math.max(0, vb - Math.sqrt(RUN.a * g)) : r.v + Math.min(2, -g * 2));
-        ready = gap < 60;
-        look = gap < 60 ? clamp(g / 3, 0, 1) : 0;   // eyes on the bike until it's level
-        // Alongside: reach for the bars.
-        if (g < 1.5 && wt.v > 1) wt.cur.u = lerp(wt.cur.u, WAIT_U + 0.25, 1 - Math.exp(-dt * 6));
-      }
-    }
-    if (vCmd >= 0) { wt.v += clamp(vCmd - wt.v, -RUN.a * 1.5 * dt, RUN.a * dt); wt.cur.s += wt.v * dt; }
-    const running = wt.v > 0.4 || vCmd < 0, still = ready && !running;
+    if (!wt || !wt.root.visible) continue;   // where they are and what they're doing comes from stepRunners
+    const running = wt.v > 0.4 || wt.back, still = wt.ready && !running;
     // Waiting: half turned toward the bike coming in on their right, over the shoulder.
-    const f = tp(wt.cur.s, wt.cur.u); wt.root.position.set(f.x, 0.03, f.z); wt.root.rotation.y = Math.atan2(-f.hz, f.hx) + (vCmd < 0 ? Math.PI : still ? 0.6 : 0);
+    const f = tp(wt.d, wt.u); wt.root.position.set(f.x, 0.03, f.z); wt.root.rotation.y = Math.atan2(-f.hz, f.hx) + (wt.back ? Math.PI : still ? 0.6 : 0);
     wt.ph += dt * (running ? 2 + Math.max(wt.v, 1.4) * 2.2 : 7);
-    wt.anim(running ? 'run' : still ? 'ready' : 'stand', wt.ph, running ? clamp(Math.max(wt.v, 1.4) / 4, 0.35, 1) : 0.7, still ? 0.9 : look * 1.1);
+    wt.anim(running ? 'run' : still ? 'ready' : 'stand', wt.ph, running ? clamp(Math.max(wt.v, 1.4) / 4, 0.35, 1) : 0.7, still ? 0.9 : wt.look * 1.1, running ? wt.reach : 0);
   }
   // Wind FX, crash debris
   updateFlags(dt); updateStreaks(dt); updateDust(dt); updateSpray(dt); updateTrees(); updateDebris(dt);
