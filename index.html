@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#7d0000" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <title>Little 500 Sim</title>
-<meta name="claude:search" content="A 3D browser bike race sim of a quarter-mile cinder track race with a pace-car start, a ten-team pack, drafting, gusting wind and a rider exchange in the pits. Players slide a lane bar to sit in a slipstream and tap to sprint on a limited sprint tank. Phone-first racing game with a chase camera, stadium crowd and wind streaks." />
+<meta name="claude:search" content="A 3D browser bike race sim of a quarter-mile cinder track race with a pace-car start, a ten-team pack, drafting, gusting wind and a rider exchange in the pits. Players slide a lane bar to sit in a slipstream and tap to sprint on an energy bar that drains in the wind and refills in a draft. Phone-first racing game with a chase camera, stadium crowd and wind streaks." />
 <style>
   :root { --crimson:#990000; --cream:#f3eee0; --ink:#111; --hud:rgba(12,12,14,.62); --line:rgba(255,255,255,.14); --good:#3ee07a; --warn:#ffcc33; --bad:#ff4d4d;
     --st:env(safe-area-inset-top); --sr:env(safe-area-inset-right); --sb:env(safe-area-inset-bottom); --sl:env(safe-area-inset-left); }
@@ -39,6 +39,10 @@
   #draftTxt { font-size:12.5px; font-weight:800; margin-top:4px; text-shadow:0 1px 4px rgba(0,0,0,.9); letter-spacing:.05em; }
   #draftTxt.wind { color:#ffc2a3; }
   #draftTxt.in { color:var(--good); }
+  #nrgBar { height:8px; margin-top:5px; border-radius:4px; background:rgba(0,0,0,.5); overflow:hidden; border:1px solid rgba(255,255,255,.2); }
+  #nrgFill { height:100%; width:100%; background:#3ee07a; transition:width .2s linear, background .3s; }
+  #nrgTxt { font-size:12.5px; font-weight:800; margin-top:4px; text-shadow:0 1px 4px rgba(0,0,0,.9); letter-spacing:.05em; white-space:nowrap; }
+  #nrgTxt.rec { color:var(--good); } #nrgTxt.drain { color:#ffc2a3; } #nrgTxt.burn { color:var(--bad); }
   #msg { position:absolute; left:50%; top:31%; transform:translate(-50%,-50%); text-align:center; font-weight:900; font-style:italic; font-size:clamp(22px,6.4vw,54px); text-shadow:0 2px 14px rgba(0,0,0,.75), 0 0 2px rgba(0,0,0,.6); letter-spacing:.02em; opacity:0; transition:opacity .25s; width:92vw; }
   #msg small { display:block; font-style:normal; font-size:clamp(12px,3.4vw,18px); font-weight:700; opacity:.92; margin-top:4px; letter-spacing:.01em; }
   #msg.show { opacity:1; }
@@ -139,7 +143,7 @@
     #mini { left:16px; top:calc(var(--st) + 92px); width:176px; height:113px; }
     #sys { right:16px; top:calc(var(--st) + 92px); } #sys button { width:38px; height:34px; font-size:13px; } #flag { width:52px; height:34px; }
     #toggles { right:16px; top:calc(var(--st) + 138px); } #toggles button { font-size:13px; padding:8px 14px; } #skip { bottom:calc(var(--sb) + 160px); font-size:14px; padding:9px 16px; }
-    #draftWrap { top:calc(var(--st) + 22px); left:0; right:0; max-width:420px; } #draftBar { height:10px; } #draftTxt { font-size:14px; }
+    #draftWrap { top:calc(var(--st) + 22px); left:0; right:0; max-width:420px; } #draftBar, #nrgBar { height:10px; } #draftTxt, #nrgTxt { font-size:14px; }
     #keys { display:block; }
     #controls { justify-content:center; padding-bottom:calc(var(--sb) + 44px); }
     #laneZone { width:440px; } #lane { height:72px; } #laneLbl { font-size:11px; }
@@ -152,12 +156,30 @@
     .team { font-size:14px; padding:10px; } .seg button { font-size:14px; padding:12px 6px; } .how { font-size:13px; }
     #resPanel { width:min(640px,100%); }
   }
+
+  /* ---------- Bumps, wrecks, crash cinematic ---------- */
+  #wobV { position:absolute; inset:0; pointer-events:none; opacity:0; background:radial-gradient(ellipse at center, rgba(255,40,40,0) 52%, rgba(255,30,30,.55) 100%); }
+  #hud > *:not(#msg):not(#steerHint) { transition:opacity .3s; }
+  #hud.cine > * { opacity:0 !important; }
+  #cineBars::before, #cineBars::after { content:''; position:fixed; left:0; right:0; height:0; background:#000; transition:height .35s ease; z-index:5; pointer-events:none; }
+  #cineBars::before { top:0; } #cineBars::after { bottom:0; }
+  #cineBars.on::before, #cineBars.on::after { height:11vh; }
+  #hitFlash { position:fixed; inset:0; background:#fff; opacity:0; pointer-events:none; transition:opacity .7s ease-out; z-index:6; }
+  #hitFlash.on { opacity:.85; transition:none; }
+  #wreckBanner { position:fixed; left:0; right:0; top:40%; transform:translateY(-50%); text-align:center; pointer-events:none; z-index:7; }
+  #wreckBanner .wb1 { display:inline-block; background:var(--crimson); color:#fff; font-weight:900; font-size:clamp(28px,9vw,64px); padding:6px 24px; transform:skewX(-10deg); letter-spacing:.02em; box-shadow:0 10px 40px rgba(0,0,0,.6); text-shadow:0 3px 0 rgba(0,0,0,.35); }
+  #wreckBanner .wb2 { display:inline-block; margin-top:12px; font-weight:900; font-size:clamp(16px,5vw,30px); color:#ffe066; text-shadow:0 3px 10px #000, 0 0 2px #000; letter-spacing:.06em; transform:skewX(-10deg); }
+  #wreckBanner.show .wb1 { animation:slam .45s cubic-bezier(.2,1.6,.4,1) both; }
+  #wreckBanner.show .wb2 { animation:slam .45s .3s cubic-bezier(.2,1.6,.4,1) both; }
+  @keyframes slam { from { transform:scale(2.4) skewX(-10deg); opacity:0; } to { transform:scale(1) skewX(-10deg); opacity:1; } }
+  #wreckBanner .wb3 { margin-top:10px; font-size:12px; font-weight:700; opacity:.7; letter-spacing:.14em; text-shadow:0 2px 6px #000; }
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
 
 <div id="hud" class="hidden">
+  <div id="wobV"></div>
   <div id="top">
     <div class="box"><div class="l">POS</div><div class="v" id="hPos">3<small>/10</small></div></div>
     <div class="box"><div class="l">LAP</div><div class="v" id="hLap">–</div></div>
@@ -168,10 +190,10 @@
     </div>
   </div>
   <canvas id="mini" width="224" height="144"></canvas>
-  <div id="draftWrap"><div id="draftBar"><div id="draftFill"></div></div><div id="draftTxt">IN THE WIND</div></div>
+  <div id="draftWrap"><div id="draftBar"><div id="draftFill"></div></div><div id="draftTxt">IN THE WIND</div><div id="nrgBar"><div id="nrgFill"></div></div><div id="nrgTxt">ENERGY 100%</div></div>
   <div id="sys"><div id="flag"></div><button id="bPause" title="Pause (P)">❚❚</button><button id="bMute" title="Mute all sound (M)">♪</button><button id="bFull" class="deskOnly" title="Fullscreen (F)">⛶</button></div>
   <div id="msg"></div>
-  <div id="speed">0.0 <span>mph</span> · 0 <span>W</span></div>
+  <div id="speed">0.0 <span>mph</span> · 0% <span>VO₂max</span></div>
   <button id="skip">SKIP TO TURN 4 ▶</button>
   <div id="toggles"><button id="tiltBtn" class="hidden">TILT: OFF</button><button id="musicBtn">♫ ON</button></div>
   <div id="steerHint"><span id="hintL">◀</span><span id="hintR">▶</span></div>
@@ -186,6 +208,9 @@
 <div id="vig"></div>
 <div id="pause" class="hidden"><div><b>PAUSED</b><span class="deskOnly">Press P or click to resume</span><span class="touchOnly">Tap to resume</span></div></div>
 <div id="exCard" class="hidden"></div>
+<div id="cineBars"></div>
+<div id="hitFlash"></div>
+<div id="wreckBanner" class="hidden"><div class="wb1">YOUR TEAM WRECKED</div><br/><div class="wb2">GET ON THE BIKE AND CHASE!</div><div class="wb3" id="wb3"></div></div>
 
 <section id="menu" class="screen">
   <div class="panel">
@@ -206,10 +231,11 @@
       <li class="deskOnly"><b>Keyboard:</b> ← → (or A / D) steer, Space toggles the sprint, ↓ (or S) brakes, P pauses, M mutes, F goes fullscreen, R restarts, Enter starts.</li>
       <li><b>You auto-pedal. You steer.</b> Hold or tap the <b>left or right side</b> of the screen, slide your finger left and right, or turn on <b>tilt</b> and tip your phone. On a keyboard, use ← →.</li>
       <li>Steer into the <b>green draft zone</b> behind a wheel (it shows on the bar at the bottom) and the wake turns green.</li>
-      <li><b>SPRINT is a toggle</b> (or press Space). You get 30 s of sprint, and it refills in 15 s. Run it dry and you're gassed: no sprint and weaker legs for 10 s.</li>
+      <li><b>Energy:</b> the bar drains slowly while you ride in the wind and grows back slowly on a wheel. <b>SPRINT is a toggle</b> (or press Space). It burns the bar fast, about 22 s from full to empty. Run it dry and you're gassed: no sprint and weaker legs until you recover on a wheel.</li>
       <li><b>BRAKE</b> (the button above SPRINT, or ↓) locks the coaster brake and skids you any time.</li>
       <li>The wind hits whoever is at the front. In a crosswind the draft pocket slides sideways, so follow the green zone.</li>
       <li><b>Exchange:</b> signal, then <b>burn</b> (sprint off the front), swing outside, and hold <b>BRAKE</b> to skid into your pit. Hand off under 16 mph. If you come in too hot or too deep, your outgoing rider can't stop by the end of the next pit and you take a 2 s penalty.</li>
+      <li><b>Bumps:</b> a light rub is fine, but you'll wobble. Shove into someone, keep leaning on them, or hit a wheel hard and you'll go down and take riders with you. Get back on and chase.</li>
     </ul></div>
   </div>
 </section>
@@ -237,12 +263,24 @@ const MPS_TO_MPH = 2.23694;
 const CFG = {
   rho: 1.2, CdA: 0.36, CdASprint: 0.385, Crr: 0.011, mass: 88, g: 9.81,
   tempoW: 335, sprintW: 860, maxForce: 420,
-  stamMax: 30, stamRecharge: 2, gasLock: 10, gasPower: 0.85, // 30 s of sprint; refills in 15 s; empty it and you're gassed for 10 s
+  // Energy (VO2 max model). vo2maxW is the power at the rider's aerobic ceiling. About
+  // 87% of it (critical power, 313 W) can be held on oxygen alone. Any watt above that comes out of
+  // a fixed anaerobic reserve (wPrime, joules), and riding below it pays the reserve back at
+  // recoverK joules per joule (the body refills slower than it spends).
+  // In the wind at tempo you sit just over critical power and the bar drains slowly. On a wheel the
+  // same speed costs up to 100 W less, so the bar grows. A sprint is about 2.4x VO2 max and empties
+  // the bar in ~22 s. Empty it and you're gassed (no sprint, gasPower of your watts) until the bar
+  // is back to gassedUntil.
+  vo2maxW: 360, cpFrac: 0.87, wPrime: 12000, recoverK: 0.5, effortTau: 1.2, airShare: 0.7,
+  gasPower: 0.85, gassedUntil: 0.12, sprintMin: 0.05,
   bikeLen: 1.8, width: 0.62, latSpeed: 3.0,
   turnMu: 0.55,
   handoffMax: 7.2, runDecel: 1.8, skidDecel: 3.6, penaltySec: 2, pitLen: 4.88, // a pit is 16 ft
   paceV: 9.5,
 };
+
+const CP = CFG.vo2maxW * CFG.cpFrac;      // critical power: the most a rider can hold aerobically
+const nrg = (r) => r.energy / CFG.wPrime; // energy bar, 0..1
 
 // ---------- Teams ----------
 // Real 2025–26 men's field names. Black Key Bulls won in 2024, 2025 and 2026, so they wear the
@@ -317,17 +355,19 @@ class Rider {
   constructor(team, grid, isPlayer) {
     this.team = team; this.grid = grid; this.isPlayer = isPlayer;
     this.d = 0; this.u = 0; this.v = 0; this.uDot = 0; this.targetU = 4.5;
-    this.power = 0; this.brake = 0; this.sprint = false; this.stamina = CFG.stamMax; this.gassed = false; this.gasT = 0; this.signalT = 0;
+    this.power = 0; this.brake = 0; this.sprint = false; this.energy = CFG.wPrime; this.effortW = 0; this.gassed = false; this.signalT = 0;
     this.draft = 0; this.draftFrom = null; this.push = 0;
     this.vaAlong = 0; this.vaLat = 0; this.shift = 0;
     this.f = {}; this.exLap = N_SET; this.armed = false; this.exchanged = false; this.penalty = 0; this.handoff = null;
     this.pit = 0; this.active = false; this.st = 0; this.phase = rand(0, 6.28); this.lean = 0; this.touchT = 0; this.skid = 0;
     this.lapCross = []; this.lastLaps = -99; this.topV = 0; this.draftTime = 0; this.windTime = 0; this.sprintUsed = 0;
+    this.wobble = 0; this.safeT = 0; this.crashed = false; this.crash = null; this.pileUp = false; this.bumps = { side: { t: -9, with: null }, rear: { t: -9, with: null } }; this.wrecks = 0;
     this.ai = { tempo: rand(325, 345), sprintW: rand(800, 900), aggr: rand(0.25, 1), pull: rand(9, 22), hv: rand(2.3, 4.7),
       lead: 0, attack: 0, decide: 0, bridging: false, soft: false, chase: false, pBehind: false };
   }
 }
 let riders = [], player = null, order = [];
+let wreckZone = null, cine = null, simDt = 1 / 60;   // wreck on the track · crash cinematic · current sim step
 const pace = { d: 0, u: 4.5, v: CFG.paceV, exited: false, exitT: 0, x: 0, z: 0, yaw: 0, visible: true };
 
 function computeAero(r) {
@@ -381,18 +421,37 @@ function integrate(r, dt) {
   r.skid = Math.max(0, r.skid - dt);
   r.d += r.v * (f.curve ? R0 / (R0 + r.u) : 1) * dt;
   // Sideways: move toward the chosen lane, but don't ride through someone alongside.
-  let want = clamp((r.targetU - r.u) * 2.2, -CFG.latSpeed, CFG.latSpeed);
+  const steer = clamp((r.targetU - r.u) * 2.2, -CFG.latSpeed, CFG.latSpeed);
+  let want = steer;
+  if (r.wobble > 0.05) want += Math.sin(game.t * 7.3) * r.wobble * 0.9;   // a wobbling bike wanders
   let nu = clamp(r.u + want * dt, 0.35, W - 0.35);
   for (const o of riders) {
     if (o === r || !o.active) continue;
-    if (Math.abs(o.d - r.d) < CFG.bikeLen && Math.abs(o.u - nu) < CFG.width && Math.abs(o.u - r.u) >= Math.abs(o.u - nu) - 1e-6) { nu = r.u; want = 0; break; }
+    if (Math.abs(o.d - r.d) < CFG.bikeLen && Math.abs(o.u - nu) < CFG.width && Math.abs(o.u - r.u) >= Math.abs(o.u - nu) - 1e-6) {
+      // only steering toward them counts (the wobble's own wander doesn't)
+      if (r.isPlayer || o.isPlayer) bump(r, o, 'side', Math.max(0, steer * Math.sign(o.u - r.u)), dt);
+      nu = r.u; want = 0; break;
+    }
   }
   r.uDot = (nu - r.u) / dt; r.u = nu;
-  // Sprint tank: 60 s of sprint, refills over 30 s.
-  if (r.sprint) { r.stamina -= dt; r.sprintUsed += dt; if (r.stamina <= 0) { r.stamina = 0; r.sprint = false; r.gassed = true; r.gasT = CFG.gasLock; if (r.isPlayer) { flash('GASSED', 'No sprint for 10 s'); buzz([40, 40, 40]); } } }
-  else r.stamina = Math.min(CFG.stamMax, r.stamina + CFG.stamRecharge * dt);
-  if (r.gassed) { r.gasT -= dt; if (r.gasT <= 0) { r.gassed = false; if (r.isPlayer) flash('RECOVERED', 'Sprint is back', 1.4); } }
+  if (r.sprint) r.sprintUsed += dt;
   r.topV = Math.max(r.topV, r.v);
+}
+
+// Energy: effort is the power the rider is pushing, less the share of it the draft takes off.
+// About 70% of tempo power goes into the air, and a draft removes that fraction of the air, so a
+// 40% draft makes 335 W feel like about 240 W. Effort lags a little, like oxygen uptake does.
+// Above critical power the reserve drains watt for watt; below it, it refills.
+function updateEnergy(r, dt) {
+  const pInst = Math.max(r.power, 0) * (r.gassed ? CFG.gasPower : 1) * (1 - CFG.airShare * r.draft);
+  r.effortW = lerp(r.effortW, pInst, 1 - Math.exp(-dt / CFG.effortTau));
+  const surplus = CP - r.effortW;
+  r.energy = clamp(r.energy + (surplus > 0 ? surplus * CFG.recoverK : surplus) * dt, 0, CFG.wPrime);
+  if (r.energy <= 0 && !r.gassed) {
+    r.gassed = true; r.sprint = false;
+    if (r.isPlayer) { flash('GASSED', 'Reserve is empty. Get on a wheel to recover'); buzz([40, 40, 40]); }
+  }
+  if (r.gassed && nrg(r) > CFG.gassedUntil) { r.gassed = false; if (r.isPlayer) flash('RECOVERED', 'Sprint is back', 1.4); }
 }
 
 function resolveCollisions() {
@@ -401,10 +460,14 @@ function resolveCollisions() {
     const r = act[i];
     for (let j = 0; j < i; j++) {
       const o = act[j];
+      if (!r.active || !o.active) continue;
       const c = o.d - r.d;
       if (c < CFG.bikeLen && c > -0.5 && Math.abs(o.u - r.u) < CFG.width) {
         r.d = o.d - CFG.bikeLen;
-        if (r.v - o.v > 2.2) { r.v = o.v * 0.85; r.touchT = 0.6; if (r.isPlayer) { flash('WHEEL TOUCH', 'Too fast into a wheel'); buzz(60); sfx.thud(); } }
+        const closing = r.v - o.v;
+        if ((r.isPlayer || o.isPlayer) && closing > 0.6) bump(r, o, 'rear', closing, simDt);
+        if (!r.active) continue;
+        if (closing > 2.2) { r.v = o.v * 0.85; r.touchT = 0.6; }
         else if (r.v > o.v) r.v = o.v;
       }
     }
@@ -425,14 +488,14 @@ function aiControl(r, dt) {
   const P = player;
   if (P && P.active && !P.exchanged && !r.exchanged) {
     const wasBehind = A.pBehind, isAhead = P.d > r.d;
-    if (wasBehind && isAhead && P.sprint && Math.abs(P.u - r.u) < 6 && P.d - r.d < 8 && !r.gassed && r.stamina > 2 && !A.chase) {
+    if (wasBehind && isAhead && P.sprint && Math.abs(P.u - r.u) < 6 && P.d - r.d < 8 && !r.gassed && nrg(r) > 0.07 && !A.chase) {
       A.chase = true; A.attack = 0; A.bridging = false;
       if (P.isPlayer) flash(`${r.team.short} RESPONDS`, 'They\'re emptying the tank to chase you', 1.6);
     }
     A.pBehind = !isAhead;
   }
   if (A.chase) {
-    if (r.gassed || r.stamina <= 0) A.chase = false;
+    if (r.gassed || r.energy <= 0) A.chase = false;
     else {
       r.sprint = true;
       const c = P.d - r.d;   // tuck into the player's wake (it slides with the crosswind)
@@ -449,15 +512,15 @@ function aiControl(r, dt) {
     else if (near && near.c < 15) {
       A.lead = 0; A.soft = false;
       r.targetU = clamp(near.o.u + Math.max(Math.min(near.c, 2.4) - 0.6, 0) * near.o.shift, 0.6, W - 1);
-      if (near.c > 9 && r.draft < 0.06 && r.stamina > 12 && !r.gassed && !r.sprint) { r.sprint = true; A.bridging = true; }
+      if (near.c > 9 && r.draft < 0.06 && nrg(r) > 0.4 && !r.gassed && !r.sprint) { r.sprint = true; A.bridging = true; }
       const late = raceLaps(r.d) >= r.exLap - 1 && !r.exchanged;
-      if (!late && !A.bridging && r.stamina > 22 && !r.gassed && Math.random() < 0.0025 * A.aggr) {
+      if (!late && !A.bridging && nrg(r) > 0.65 && !r.gassed && Math.random() < 0.0025 * A.aggr) {
         A.attack = rand(4, 8); r.sprint = true;
         r.targetU = clamp(near.o.u + (near.o.u < 5 ? 1.5 : -1.5), 0.6, W - 1);
       }
     } else {
       A.lead += 0.3; r.targetU = 1.0;
-      if (near && near.c < 45 && r.stamina > 15 && !r.gassed && !r.sprint && Math.random() < 0.5 * A.aggr) { r.sprint = true; A.bridging = true; }
+      if (near && near.c < 45 && nrg(r) > 0.5 && !r.gassed && !r.sprint && Math.random() < 0.5 * A.aggr) { r.sprint = true; A.bridging = true; }
       if (A.lead > A.pull) { A.soft = true; r.targetU = 3.4; }
     }
   }
@@ -465,6 +528,17 @@ function aiControl(r, dt) {
   if (A.bridging && (!near || near.c < 2.6)) { A.bridging = false; if (A.attack <= 0) r.sprint = false; }
   // Stay off the pit lane on the front straight unless exchanging.
   r.targetU = Math.min(r.targetU, RACE_U_MAX);
+  // A wreck on the track: riders right behind fixate on it and pile in, everyone else swings around it.
+  const z = wreckZone;
+  if (z) {
+    const gap = z.d - r.d;
+    if (r.pileUp) r.targetU = z.u;
+    else if (gap > -2 && gap < 32 && game.t - z.t0 < 9) {
+      let side = r.u >= z.u ? 1 : -1, tgt = z.u + side * 2.9;
+      if (tgt < 0.6 || tgt > RACE_U_MAX) { side = -side; tgt = z.u + side * 2.9; }
+      r.targetU = clamp(tgt, 0.6, RACE_U_MAX);
+    }
+  }
   r.power = r.sprint ? A.sprintW : A.soft ? A.tempo * 0.82 : A.tempo;
   if (r.exchanged && r.freshT > 0) { r.freshT -= dt; r.power *= 1.05; }
   r.brake = 0;
@@ -484,7 +558,7 @@ function exchangeApproach(r, isAI) {
   r.brake = 0;
   if (dist > EX.burn) return false;                       // still racing (just signalling)
   if (dist > EX.coast) {                                   // the burn
-    if (isAI) { if (r.stamina > 1 && !r.gassed) r.sprint = true; r.power = r.sprint ? r.ai.sprintW * 1.04 : r.ai.tempo; }
+    if (isAI) { if (nrg(r) > 0.03 && !r.gassed) r.sprint = true; r.power = r.sprint ? r.ai.sprintW * 1.04 : r.ai.tempo; }
     else r.power = r.sprint ? CFG.sprintW * 1.04 : CFG.tempoW;
     if (isAI && dist < EX.swing) r.targetU = W - 1.1;
     return true;
@@ -538,7 +612,7 @@ function doHandoff(r, now) {
   r.exchanged = true; r.armed = false; r.freshT = 25; r.brake = 0;
   r.handoff = { vh, pen, t: now, posBefore, stopDist, avail };
   r.v = Math.max(vh * 0.85, 3);                            // fresh rider was already running
-  r.stamina = CFG.stamMax; r.gassed = false; r.gasT = 0; r.sprint = false;
+  r.energy = CFG.wPrime; r.effortW = 0; r.gassed = false; r.sprint = false;   // fresh rider
   r.targetU = 3; r.ai.lead = 0; r.ai.attack = 0; r.ai.bridging = false;
   spawnWalker(r, vh);
   const crew = pitCrew.find((c) => c.rider === r); if (crew?.waiting) crew.waiting.root.visible = false;
@@ -1039,6 +1113,7 @@ function ik(hx, hy, tx, ty, l1, l2, bend, J, E) {
   const ex = tx - J.x, ey = ty - J.y, el = Math.hypot(ex, ey) || 1;
   E.x = J.x + (ex / el) * l2; E.y = J.y + (ey / el) * l2;
 }
+const PIV = new THREE.Vector3(0, 1.1, 0);   // rider body pivot (mid-torso), in bike coordinates
 const matCache = new Map();
 function mat(color, opts = {}) {
   const k = color + JSON.stringify(opts);
@@ -1176,21 +1251,24 @@ function buildRider(team, num) {
   for (const [z, a] of [[0.075, 0], [-0.075, Math.PI]]) { const arm = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.018, 0.012), chrome); arm.position.set(Math.cos(a) * 0.085, Math.sin(a) * 0.085, z); arm.rotation.z = a; cranks.add(arm); }
   // Flat rubber pedals (no toe clips or straps allowed)
   const pedals = [0, 1].map(() => { const p = new THREE.Mesh(PEDAL, black); p.castShadow = true; lean.add(p); return p; });
-  // Rider
+  // Rider. The body hangs off a pivot at the torso (PIV) so a crash can throw it clear of the bike
+  // and tumble it about its middle. While riding the pivot sits on the bike with no rotation.
+  const body = new THREE.Group(); body.position.copy(PIV); lean.add(body);
+  const bodyIn = new THREE.Group(); bodyIn.position.copy(PIV).negate(); body.add(bodyIn);
   const skin = SKINS[(Math.random() * SKINS.length) | 0];
   const jm = jerseyMat(t, num), sleeve = mat(t.color, { roughness: 0.62 }), shorts = mat('#141414', { roughness: 0.55 }), sk = mat(skin, { roughness: 0.6 }), sock = mat('#f2f2f2'), shoe = mat(Math.random() < 0.5 ? '#f0f0ee' : '#2a2a2a', { roughness: 0.4 }), glove = mat('#1a1a1a');
   const B = {
-    thigh: [mkLimb(lean, shorts, 0.08), mkLimb(lean, shorts, 0.08)], shin: [mkLimb(lean, sk, 0.052), mkLimb(lean, sk, 0.052)],
-    sock: [mkLimb(lean, sock, 0.046), mkLimb(lean, sock, 0.046)], foot: [mkLimb(lean, shoe, 0.045), mkLimb(lean, shoe, 0.045)],
-    hips: mkLimb(lean, shorts, 0.105), torso: mkLimb(lean, jm, 0.15), yoke: mkLimb(lean, sleeve, 0.07),
-    ua: [mkLimb(lean, sleeve, 0.056), mkLimb(lean, sleeve, 0.056)], fa: [mkLimb(lean, sk, 0.041), mkLimb(lean, sk, 0.041)],
-    hand: [mkBall(lean, glove, 0.045), mkBall(lean, glove, 0.045)],
-    neck: mkLimb(lean, sk, 0.045), head: mkBall(lean, sk, 0.1),
+    thigh: [mkLimb(bodyIn, shorts, 0.08), mkLimb(bodyIn, shorts, 0.08)], shin: [mkLimb(bodyIn, sk, 0.052), mkLimb(bodyIn, sk, 0.052)],
+    sock: [mkLimb(bodyIn, sock, 0.046), mkLimb(bodyIn, sock, 0.046)], foot: [mkLimb(bodyIn, shoe, 0.045), mkLimb(bodyIn, shoe, 0.045)],
+    hips: mkLimb(bodyIn, shorts, 0.105), torso: mkLimb(bodyIn, jm, 0.15), yoke: mkLimb(bodyIn, sleeve, 0.07),
+    ua: [mkLimb(bodyIn, sleeve, 0.056), mkLimb(bodyIn, sleeve, 0.056)], fa: [mkLimb(bodyIn, sk, 0.041), mkLimb(bodyIn, sk, 0.041)],
+    hand: [mkBall(bodyIn, glove, 0.045), mkBall(bodyIn, glove, 0.045)],
+    neck: mkLimb(bodyIn, sk, 0.045), head: mkBall(bodyIn, sk, 0.1),
   };
   B.torso.userData.cap = 0.05;
   const looks = [darkText(t.accent) ? t.accent : '#f5f5f5', '#f5f5f5'];
-  const helm = new THREE.Mesh(HELM, helmMat(looks[0])); helm.castShadow = true; lean.add(helm);
-  const shades = new THREE.Mesh(SHADES, shadeMat); lean.add(shades);
+  const helm = new THREE.Mesh(HELM, helmMat(looks[0])); helm.castShadow = true; bodyIn.add(helm);
+  const shades = new THREE.Mesh(SHADES, shadeMat); bodyIn.add(shades);
   const H = V(0, 0), K = V(0, 0), A = V(0, 0), Sh = V(0, 0), E = V(0, 0), Hd = V(0, 0);
   function setLook(i) { helm.material = helmMat(looks[i] === looks[0] && i === 1 ? '#222222' : looks[i]); B.head.material = B.neck.material = mat(SKINS[(Math.random() * SKINS.length) | 0], { roughness: 0.6 }); }
   // st: 0 seated → 1 standing sprint. signal: left arm up (exchange signal).
@@ -1229,8 +1307,41 @@ function buildRider(team, num) {
     helm.position.set(B.head.position.x - 0.012, B.head.position.y + 0.042, 0); helm.rotation.z = -0.32;
     shades.position.set(B.head.position.x + 0.088, B.head.position.y - 0.005, 0); shades.rotation.z = -0.25;
   }
+  // Thrown off the bike: arms and legs splay and flail (k = 1 in the air, near 0 lying still).
+  function flail(t, k) {
+    H.set(-0.13, 0.85, 0);
+    const ta = 1.15 + Math.sin(t * 6.1) * 0.3 * k;
+    Sh.set(H.x + Math.cos(ta) * 0.55, H.y + Math.sin(ta) * 0.55, 0);
+    place(B.torso, _a.set(H.x, H.y, 0), _b.copy(Sh), 0.118, 0.185);
+    for (let i = 0; i < 2; i++) {
+      const side = i ? 1 : -1;
+      const a = -1.6 + side * 0.22 + Math.sin(t * 8.3 + i * 2.1) * 0.75 * k;
+      const zH = side * 0.11, zF = side * (0.16 + 0.24 * k), zK = (zH + zF) / 2;
+      ik(H.x, H.y, H.x + Math.cos(a) * 0.82, H.y + Math.sin(a) * 0.82, 0.45, 0.45, 1, K, A);
+      place(B.thigh[i], _a.set(H.x, H.y, zH), _b.set(K.x, K.y, zK));
+      place(B.shin[i], _a.set(K.x, K.y, zK), _b.set(A.x, A.y, zF));
+      place(B.sock[i], _a.set(lerp(K.x, A.x, 0.8), lerp(K.y, A.y, 0.8), zF), _b.set(A.x, A.y, zF));
+      place(B.foot[i], _a.set(A.x - 0.04, A.y, zF), _b.set(A.x + 0.16, A.y - 0.02, zF));
+    }
+    for (let i = 0; i < 2; i++) {
+      const side = i ? 1 : -1;
+      const a = (i ? 2.4 : 0.7) + Math.sin(t * 9.7 + i * 1.3) * 1.0 * k;
+      const zS = side * 0.2, zH = side * (0.32 + 0.22 * k), zE = (zS + zH) / 2;
+      ik(Sh.x, Sh.y, Sh.x + Math.cos(a) * 0.56, Sh.y + Math.sin(a) * 0.56, 0.3, 0.32, -1, E, Hd);
+      place(B.ua[i], _a.set(Sh.x, Sh.y, zS), _b.set(E.x, E.y, zE));
+      place(B.fa[i], _a.set(E.x, E.y, zE), _b.set(Hd.x, Hd.y, zH));
+      B.hand[i].position.set(Hd.x, Hd.y, zH);
+    }
+    place(B.hips, _a.set(H.x, H.y, -0.075), _b.set(H.x, H.y, 0.075));
+    place(B.yoke, _a.set(Sh.x, Sh.y, -0.165), _b.set(Sh.x, Sh.y, 0.165));
+    const cx = Math.cos(ta), sy = Math.sin(ta);
+    place(B.neck, _a.set(Sh.x + cx * 0.02, Sh.y + sy * 0.02, 0), _b.set(Sh.x + cx * 0.1, Sh.y + sy * 0.1, 0));
+    B.head.position.set(Sh.x + cx * 0.16, Sh.y + sy * 0.16, 0);
+    helm.position.set(Sh.x + cx * 0.19, Sh.y + sy * 0.19, 0); helm.rotation.z = ta - Math.PI / 2;
+    shades.position.set(B.head.position.x + sy * 0.088, B.head.position.y - cx * 0.088, 0); shades.rotation.z = ta - 1.0;
+  }
   pose(0, 0, false, false, false);
-  return { root, lean, wheels, pose, setLook, B, helm };
+  return { root, lean, wheels, pose, flail, setLook, B, helm, body };
 }
 
 // ---------- Draft wakes (the visible slipstream) ----------
@@ -1400,6 +1511,270 @@ const paceCar = new THREE.Group();
 }
 scene.add(paceCar);
 
+// ---------- Bumps & wrecks ----------
+// Every touch with another rider adds wobble, which bleeds off over time. A light rub costs a little.
+// A hard swerve, leaning on someone or rear-ending a wheel costs a lot. At 1 you're down.
+const WOBBLE_DECAY = 0.33;
+function bump(a, b, kind, sev, dt) {
+  const p = a.isPlayer ? a : b, other = a.isPlayer ? b : a;
+  if (game.state !== 'race' || cine || !p.active || p.exchanged || !other.active) return;
+  if (kind === 'side' && sev < 0.15) return;  // just riding alongside, not moving into them
+  other.touchT = 0.5;
+  if (p.safeT > 0) return;
+  const mine = a === p;                       // the player moved into them (not the other way round)
+  const last = p.bumps[kind];                 // side and rear contacts are tracked apart
+  const fresh = game.t - last.t > 0.45 || last.with !== other;
+  last.t = game.t; last.with = other;
+  const speedK = clamp(p.v / 11, 0.4, 1.2);
+  let add = 0;
+  if (kind === 'side') {
+    if (fresh) add = (0.2 + 0.36 * sev / CFG.latSpeed) * speedK * (mine ? 1 : 0.5);
+    else if (mine) add = dt * 1.2 * (sev / CFG.latSpeed + 0.3) * speedK;   // still leaning on them
+  } else {
+    if (!fresh) return;
+    add = mine ? 0.15 + sev * 0.25 : 0.08 + sev * 0.12;
+    if (mine && sev > 3.2) add = 2;           // plowed into a wheel
+  }
+  p.wobble += add;
+  if (p.wobble >= 1) { startWreck(p, other); return; }
+  if (fresh) {
+    sfx.thud(); buzz(40); cam.shake = Math.max(cam.shake, 0.06 + p.wobble * 0.08);
+    if (p.wobble > 0.6) flash('WOBBLING!', 'Back off or you\'re going down', 1.5);
+    else flash(kind === 'rear' ? 'WHEEL TOUCH' : 'BUMP!', 'Easy… another one could put you down', 1.3);
+  }
+}
+
+// Crash pieces live in track coordinates (d along, u out, y up) so they slide around the oval.
+const BIKE_LIE = new THREE.Vector3(0, 0, 1);                       // axle axis points up when the bike lies flat
+const BODY_LIE = new THREE.Vector3(-0.91, 0.41, 0).normalize();    // chest normal points up lying on your back
+const BODY_LONG = new THREE.Vector3(0.41, 0.91, 0).normalize();    // hips → shoulders
+const _w1 = new THREE.Vector3(), _w2 = new THREE.Vector3(), _yq = new THREE.Quaternion(), _dq = new THREE.Quaternion(), _cf = {};
+function mkPiece(d, u, y, vd, vu, vy, w, o) { return { d, u, y, vd, vu, vy, w, q: new THREE.Quaternion(), grounded: false, k: 1, ...o }; }
+
+function crashRider(r, side) {
+  if (r.crashed) return;
+  side = side || (Math.random() < 0.5 ? -1 : 1);
+  const v = Math.max(r.v, 4);
+  r.crashed = true; r.active = false; r.sprint = false; r.pileUp = false; r.wobble = 0; r.brake = 0; r.power = 0;
+  r.crashT = game.t; r.wrecks++;
+  r.crash = {
+    t: 0, spin: v / 0.34,
+    bike: mkPiece(r.d, r.u, 0.5, v * rand(0.55, 0.75), side * rand(0.8, 2.2), rand(1.2, 2.6),
+      new THREE.Vector3(side * rand(5, 9), rand(-3, 3), -rand(1.5, 5)), { lie: BIKE_LIE, hUp: 0.5, hLie: 0.2, fric: 5 }),
+    body: mkPiece(r.d, r.u, PIV.y, v * rand(0.85, 1), side * rand(0.4, 1.8) + rand(-0.5, 0.5), rand(2.2, 4.2),
+      new THREE.Vector3(rand(-4, 4), rand(-2, 2), -rand(5, 9)), { lie: BODY_LIE, long: BODY_LONG, hUp: 0.8, hLie: 0.16, fric: 6.5 }),
+  };
+  const m = r.model;
+  scene.add(m.body);                  // the rider leaves the bike
+  m.lean.rotation.set(0, 0, 0); m.lean.position.y = -0.5;   // the bike now tumbles about its middle
+  r.wake.visible = false; r.touchT = 0;
+  r.respawnAt = game.t + rand(2.6, 5);
+  const f = tp(r.d, r.u);
+  puff(f.x, 0.3, f.z, 1.6); cinders(f.x, 0.2, f.z, 26, f.hx * v, f.hz * v);
+}
+
+function startWreck(p, other) {
+  const side = Math.sign(p.u - other.u) || 1;
+  wreckZone = { t0: game.t, d: p.d, u: p.u };
+  crashRider(p, side); crashRider(other, -side);
+  // Riders right on your wheel go down with you; a few more just behind can't avoid it and pile in.
+  const behind = riders.filter((r) => r.active && r.d < p.d + 1.5 && r.d > p.d - 24 && Math.abs(r.u - p.u) < 3.2).sort((a, b) => b.d - a.d);
+  let n = 0;
+  for (const r of behind) {
+    if (n >= 3) break;
+    if (p.d - r.d < 2.4) { crashRider(r); n++; }
+    else if (Math.random() < 0.85) { r.pileUp = true; n++; }
+  }
+  const f = tp(p.d, p.u);
+  cine = { rt: 0, d0: p.d, u0: p.u, side: p.u < W / 2 ? 1 : -1, focus: null, a0: null, banner: false, f0: f };
+  game.control = false; input.braking = false; game.timeScale = 0.28;
+  $('msg').classList.remove('show'); msgT = 0;
+  $('hud').classList.add('cine'); $('cineBars').classList.add('on');
+  const hf = $('hitFlash'); hf.classList.add('on'); setTimeout(() => hf.classList.remove('on'), 60);
+  cam.shake = 0.22;
+  sfx.crash(1); sfx.cheer(4); buzz([90, 40, 180]);
+}
+
+function stepPiece(pc, dt, loud) {
+  pc.vy -= CFG.g * dt;
+  const f = tp(pc.d, pc.u, _cf);
+  pc.d += pc.vd * dt * (f.curve ? R0 / (R0 + Math.max(pc.u, 0)) : 1);
+  pc.u += pc.vu * dt; pc.y += pc.vy * dt;
+  if (pc.u > W + 3.0) { pc.u = W + 3.0; pc.vu = -pc.vu * 0.3; }   // into the wall padding
+  if (pc.u < -3) { pc.u = -3; pc.vu = 0; }
+  const wl = pc.w.length();
+  if (wl > 1e-4) { _dq.setFromAxisAngle(_w1.copy(pc.w).divideScalar(wl), wl * dt); pc.q.premultiply(_dq); }
+  _w1.copy(pc.lie).applyQuaternion(pc.q);
+  let flat = Math.abs(_w1.y);
+  if (pc.long) flat = Math.max(flat, 1 - Math.abs(_w2.copy(pc.long).applyQuaternion(pc.q).y));
+  const h0 = lerp(pc.hUp, pc.hLie, flat);
+  if (pc.y < h0) {
+    pc.y = h0;
+    if (pc.vy < -1.2) {        // bounce: dust, cinders, a thud
+      const hit = -pc.vy;
+      pc.vy = hit * 0.32; pc.vd *= 0.8; pc.vu *= 0.7; pc.w.multiplyScalar(0.7);
+      const g = tp(pc.d, pc.u, _cf);
+      puff(g.x, 0.25, g.z, 0.8 + hit * 0.25); cinders(g.x, 0.15, g.z, 10 + (hit * 4 | 0), g.hx * pc.vd, g.hz * pc.vd);
+      if (loud) sfx.thud();
+    } else pc.vy = Math.max(pc.vy, 0);
+  }
+  pc.grounded = pc.y <= h0 + 0.03;
+  if (pc.grounded) {
+    const sp = Math.hypot(pc.vd, pc.vu);
+    if (sp > 0) { const k = Math.max(0, sp - pc.fric * dt) / sp; pc.vd *= k; pc.vu *= k; }
+    if (sp > 3 && Math.random() < dt * 6) { const g = tp(pc.d, pc.u, _cf); puff(g.x, 0.2, g.z, 0.6); }
+    // gravity rolls it over onto its side (bike) or back (rider)
+    const ty = _w1.y >= 0 ? 1 : -1;
+    pc.w.x += -_w1.z * ty * 28 * dt; pc.w.z += _w1.x * ty * 28 * dt;
+    pc.w.multiplyScalar(Math.exp(-5 * dt));
+  }
+}
+
+function stepCrash(r, dt) {
+  const c = r.crash; c.t += dt;
+  stepPiece(c.bike, dt, r.isPlayer); stepPiece(c.body, dt, r.isPlayer);
+  c.body.k = c.body.grounded ? lerp(c.body.k, 0.08, 1 - Math.exp(-dt * 2.5)) : Math.min(1, c.body.k + dt * 4);
+  c.spin *= Math.exp(-dt * 0.5);
+  r.d = c.bike.d; r.u = clamp(c.bike.u, 0, W); r.v = Math.hypot(c.bike.vd, c.bike.vu);
+}
+
+function renderCrash(r, dt) {
+  const c = r.crash, m = r.model;
+  let f = tp(c.bike.d, c.bike.u, _cf);
+  m.root.position.set(f.x, c.bike.y, f.z);
+  m.root.quaternion.copy(_yq.setFromAxisAngle(UPV, Math.atan2(-f.hz, f.hx))).multiply(c.bike.q);
+  f = tp(c.body.d, c.body.u, _cf);
+  m.body.position.set(f.x, c.body.y, f.z);
+  m.body.quaternion.copy(_yq.setFromAxisAngle(UPV, Math.atan2(-f.hz, f.hx))).multiply(c.body.q);
+  m.flail(c.t, c.body.k);
+  for (const w of m.wheels) w.rotation.z -= c.spin * dt;
+  r.wake.visible = false;
+}
+
+// Back on the bike where it stopped, rolling, with a moment's grace before bumps count again.
+function respawnRider(r) {
+  const c = r.crash, m = r.model;
+  m.lean.add(m.body); m.body.position.copy(PIV); m.body.quaternion.identity();
+  m.lean.position.set(0, 0, 0); m.lean.rotation.set(0, 0, 0); m.root.quaternion.identity(); m.root.position.y = 0;
+  r.d = c.bike.d; r.u = clamp(c.bike.u, 0.8, RACE_U_MAX - 0.4);
+  for (let k = 0; k < 8; k++) {
+    if (!riders.some((o) => o !== r && o.active && Math.abs(o.d - r.d) < 2.4 && Math.abs(o.u - r.u) < 1.0)) break;
+    r.u = r.u + 1.1 > RACE_U_MAX - 0.4 ? 0.8 + ((k * 1.1) % 4) : r.u + 1.1;
+  }
+  r.targetU = r.u; r.v = 1.8; r.uDot = 0; r.lean = 0; r.sprint = false; r.brake = 0;
+  r.crashed = false; r.crash = null; r.active = true; r.safeT = 2.5; r.wobble = 0; r.pileUp = false;
+  r.f = tp(r.d, r.u, r.f); computeAero(r);
+  if (!r.isPlayer) { r.ai.attack = 0; r.ai.lead = 0; if (nrg(r) > 0.65 && !r.armed) { r.sprint = true; r.ai.bridging = true; } }
+}
+
+function updateWrecks(dt) {
+  for (const r of riders) { if (r.crashed) stepCrash(r, dt); if (r.safeT > 0) r.safeT -= dt; }
+  if (player.wobble > 0) player.wobble = Math.max(0, player.wobble - dt * WOBBLE_DECAY);
+  const z = wreckZone;
+  if (z) {
+    if (player.crashed) { z.d = player.crash.bike.d; z.u = clamp(player.crash.bike.u, 0.4, W - 0.4); }
+    const age = game.t - z.t0;
+    for (const r of riders) {
+      if (!r.pileUp) continue;
+      if (!r.active || age > 5 || r.d > z.d + 3) { r.pileUp = false; continue; }
+      if (r.d >= z.d - 1.4 && Math.abs(r.u - z.u) < 2.2) { crashRider(r); sfx.crash(0.5); }
+    }
+    if (age > 9 && !riders.some((r) => r.pileUp)) wreckZone = null;
+  }
+  for (const r of riders) if (r.crashed && !r.isPlayer && game.t >= r.respawnAt) respawnRider(r);
+}
+
+// Debris: cinder spray and dust clouds
+const NSPARK = 200;
+const spark = { pos: new Float32Array(NSPARK * 3).fill(-10), vel: new Float32Array(NSPARK * 3), life: new Float32Array(NSPARK), i: 0 };
+const sparkGeo = new THREE.BufferGeometry(); sparkGeo.setAttribute('position', new THREE.BufferAttribute(spark.pos, 3));
+const sparkPts = new THREE.Points(sparkGeo, new THREE.PointsMaterial({ color: 0x7a4128, size: 0.07 }));
+sparkPts.frustumCulled = false; scene.add(sparkPts);
+function cinders(x, y, z, n, vx, vz) {
+  for (let k = 0; k < n; k++) {
+    const i = spark.i++ % NSPARK, j = i * 3;
+    spark.pos[j] = x + rand(-0.3, 0.3); spark.pos[j + 1] = y; spark.pos[j + 2] = z + rand(-0.3, 0.3);
+    spark.vel[j] = vx * rand(0.2, 0.7) + rand(-2.5, 2.5); spark.vel[j + 1] = rand(1, 4.5); spark.vel[j + 2] = vz * rand(0.2, 0.7) + rand(-2.5, 2.5);
+    spark.life[i] = rand(0.6, 1.5);
+  }
+}
+const puffs = [];
+for (let i = 0; i < 16; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: dustTex, transparent: true, depthWrite: false, opacity: 0 })); s.visible = false; scene.add(s); puffs.push({ s, life: 0, max: 1, sc: 1 }); }
+let puffI = 0;
+function puff(x, y, z, sc) { const p = puffs[puffI++ % puffs.length]; p.s.position.set(x, y, z); p.life = p.max = rand(1.2, 2.2); p.sc = sc; p.s.visible = true; }
+function updateDebris(dt) {
+  for (let i = 0; i < NSPARK; i++) {
+    if (spark.life[i] <= 0) continue;
+    const j = i * 3; spark.life[i] -= dt;
+    if (spark.life[i] <= 0) { spark.pos[j + 1] = -10; continue; }
+    spark.vel[j + 1] -= CFG.g * dt;
+    spark.pos[j] += spark.vel[j] * dt; spark.pos[j + 1] += spark.vel[j + 1] * dt; spark.pos[j + 2] += spark.vel[j + 2] * dt;
+    if (spark.pos[j + 1] < 0.04) { spark.pos[j + 1] = 0.04; spark.vel[j] *= 0.3; spark.vel[j + 1] = 0; spark.vel[j + 2] *= 0.3; }
+  }
+  sparkGeo.attributes.position.needsUpdate = true;
+  for (const p of puffs) {
+    if (p.life <= 0) { p.s.visible = false; continue; }
+    p.life -= dt; const t = 1 - p.life / p.max;
+    p.s.position.x += wind.x * dt * 0.5; p.s.position.z += wind.z * dt * 0.5; p.s.position.y += dt * 0.35;
+    const s = p.sc * (1 + t * 3); p.s.scale.set(s, s * 0.7, 1); p.s.material.opacity = (1 - t) * 0.75;
+  }
+}
+
+// The crash cinematic runs on real time: slow motion, three shots, then the banner and back on the bike.
+function updateCine(rdt) {
+  const c = cine; c.rt += rdt;
+  game.timeScale = c.rt < 2.5 ? 0.28 : c.rt < 3.4 ? lerp(0.28, 1, (c.rt - 2.5) / 0.9) : 1;
+  if (c.rt > 3.0 && !c.banner) showWreckBanner();
+  if (c.rt > 4.9) endCine();
+}
+function showWreckBanner() {
+  if (!cine || cine.banner) return;
+  cine.banner = true;
+  const down = riders.filter((r) => r.crashed || r.pileUp).length;
+  $('wb3').textContent = down > 1 ? `${down} RIDERS DOWN` : '';
+  const b = $('wreckBanner'); b.classList.remove('hidden', 'show'); void b.offsetWidth; b.classList.add('show');
+  sfx.thud(); buzz(50);
+}
+function endCine() {
+  showWreckBanner();
+  respawnRider(player);
+  for (const r of riders) r.pileUp = false;
+  cine = null; game.timeScale = 0; game.control = true; cam.mode = 'cut'; cam.shake = 0;
+  $('hud').classList.remove('cine'); $('cineBars').classList.remove('on');
+  game.bannerT = 1.8; sfx.whoosh(); buzz(30);
+}
+function hideWreckFx() {
+  cine = null; wreckZone = null; game.timeScale = 0; game.bannerT = 0;
+  $('hud').classList.remove('cine'); $('cineBars').classList.remove('on'); $('wreckBanner').classList.add('hidden'); $('wobV').style.opacity = 0;
+}
+function updateWreckCam(rdt) {
+  const c = cine, P = player.crash, F0 = c.f0;
+  // follow the middle of your bike and your body, smoothed
+  let f = tp(P.body.d, P.body.u, _cf); _w1.set(f.x, Math.max(P.body.y, 0.5), f.z);
+  f = tp(P.bike.d, P.bike.u, _cf); _w2.set(f.x, Math.max(P.bike.y, 0.4), f.z);
+  _t.addVectors(_w1, _w2).multiplyScalar(0.5);
+  if (!c.focus) c.focus = _t.clone(); else c.focus.lerp(_t, 1 - Math.exp(-rdt * 5));
+  const Fc = c.focus, rt = c.rt;
+  let fov = 50, roll = 0;
+  if (rt < 1.5) {           // Shot 1: low and trackside, ahead of the crash, Dutch angle
+    const k = rt / 1.5, s = tp(c.d0 + 13 - k * 2.5, c.u0 + c.side * 4.4, _cf);
+    camera.position.set(s.x, 0.4 + k * 0.25, s.z); fov = 40 - k * 5; roll = 0.13 * c.side;
+  } else if (rt < 2.9) {    // Shot 2: slow orbit around the pile-up
+    if (c.a0 === null) c.a0 = Math.atan2(camera.position.z - Fc.z, camera.position.x - Fc.x);
+    const k = (rt - 1.5) / 1.4, ang = c.a0 + 0.5 + k * 1.7;
+    camera.position.set(Fc.x + Math.cos(ang) * 5.4, 1.5 + k * 0.7, Fc.z + Math.sin(ang) * 5.4); fov = 48;
+  } else {                  // Shot 3: crane up from the outside as the field rides away
+    const k = clamp((rt - 2.9) / 2, 0, 1), e = k * k * (3 - 2 * k), s = tp(c.d0 - 7 - e * 5, W + 2.6, _cf);
+    camera.position.set(s.x, 2.4 + e * 10, s.z); fov = 54;
+  }
+  if (cam.shake > 0) { camera.position.x += rand(-1, 1) * cam.shake; camera.position.y += rand(-1, 1) * cam.shake * 0.6; cam.shake *= Math.exp(-rdt * 3); }
+  camera.up.set(0, 1, 0); camera.lookAt(Fc); if (roll) camera.rotateZ(roll);
+  const aspect = innerWidth / innerHeight;
+  camera.fov = aspect < 1 ? clamp((2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(fov * 1.25) / 2) / aspect) * 180) / Math.PI, 40, 100) : fov;
+  camera.aspect = aspect; camera.updateProjectionMatrix();
+  cam.pos.copy(camera.position); cam.look.copy(Fc);
+}
+
 // ---------- Camera ----------
 const cam = { mode: 'crane', pos: new THREE.Vector3(0, 30, 90), look: new THREE.Vector3(), t: 0, fovBoost: 0, shake: 0 };
 function setFov() {
@@ -1442,10 +1817,10 @@ function updateCamera(dt, target) {
     if (cam.mode === 'cut') cam.mode = 'chase';
   }
   camera.position.copy(cam.pos);
-  if (cam.shake > 0) { camera.position.x += rand(-1, 1) * cam.shake; camera.position.y += rand(-1, 1) * cam.shake; }
+  if (cam.shake > 0) { camera.position.x += rand(-1, 1) * cam.shake; camera.position.y += rand(-1, 1) * cam.shake; cam.shake = Math.max(0, cam.shake - dt * 0.5); }
   camera.up.set(0, 1, 0);
   camera.lookAt(cam.look);
-  if (cam.mode === 'chase') camera.rotateZ(-target.lean * 0.18);
+  if (cam.mode === 'chase') camera.rotateZ(-target.lean * 0.18 + Math.sin(game.t * 9.5) * (target.wobble || 0) * 0.05);
   const fb = (target.sprint ? 7 : 0) + clamp((target.v - 9) * 0.6, 0, 6);
   cam.fovBoost = lerp(cam.fovBoost, fb, 1 - Math.exp(-dt * 3)); setFov();
 }
@@ -1518,11 +1893,12 @@ function readSteer() {
 }
 function sprintPress() {
   initAudio();
+  if (cine) { if (cine.rt > 1.2 && !game.paused) cine.rt = Math.max(cine.rt, 4.9); return; }   // tap to skip the crash replay
   if (!player || game.state !== 'race' || player.exchanged || game.paused) return;
   if (!game.control) return;
   if (player.sprint) { player.sprint = false; return; }
-  if (player.gassed) { flash('GASSED', `No sprint for ${Math.ceil(player.gasT)} s`); return; }
-  if (player.stamina < 1) { flash('EMPTY', 'Let the tank refill'); return; }
+  if (player.gassed) { flash('GASSED', 'Get on a wheel to recover'); return; }
+  if (nrg(player) < CFG.sprintMin) { flash('EMPTY', 'Get on a wheel to recover'); return; }
   player.sprint = true; sfx.whoosh(); buzz(15);
 }
 function sprintRelease() {}
@@ -1664,6 +2040,14 @@ const sfx = {
   horn() { this.tone(220, 0.9, 'sawtooth', 0.12); this.tone(277, 0.9, 'sawtooth', 0.1); },
   whoosh() { this.tone(300, 0.25, 'triangle', 0.08, 900); },
   thud() { this.tone(90, 0.2, 'square', 0.2, 40); },
+  crash(v = 1) {   // scrape and clatter: filtered noise, a low hit, and the ring of metal
+    if (!actx) return;
+    const t = actx.currentTime, s = actx.createBufferSource(); s.buffer = this.crashBuf || (this.crashBuf = noiseBuffer(1.2));
+    const f = actx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 0.6; f.frequency.setValueAtTime(1600, t); f.frequency.exponentialRampToValueAtTime(250, t + 1);
+    const g = actx.createGain(); g.gain.setValueAtTime(0.6 * v, t); g.gain.exponentialRampToValueAtTime(0.001, t + 1.1);
+    s.connect(f).connect(g).connect(this.master); s.start(t); s.stop(t + 1.2);
+    this.tone(62, 0.55, 'sine', 0.45 * v, 30); this.tone(1750, 0.4, 'triangle', 0.07 * v, 1100); this.tone(2650, 0.28, 'square', 0.03 * v, 1900);
+  },
   ding() { this.tone(880, 0.15, 'sine', 0.15); },
   scrape() { if (!actx || !whiteBuf) return; const n = actx.createBufferSource(); n.buffer = whiteBuf; const f = actx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = rand(1800, 3200); f.Q.value = 1.5; const g = actx.createGain(); const t = actx.currentTime; g.gain.setValueAtTime(0.18, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.12); n.connect(f).connect(g).connect(sfx.master); n.start(t, Math.random() * 0.5); n.stop(t + 0.13); },
   cheer(sec = 2) { if (!crowdGain) return; crowdGain.gain.cancelScheduledValues(actx.currentTime); crowdGain.gain.setTargetAtTime(0.22, actx.currentTime, 0.2); crowdGain.gain.setTargetAtTime(0.05, actx.currentTime + sec, 0.8); },
@@ -1700,15 +2084,24 @@ function updateHUD(dt) {
   else { dt2.className = 'wind'; dt2.textContent = `IN THE WIND · ${p.vaAlong < -0.1 ? (-p.vaAlong * MPS_TO_MPH).toFixed(0) : 0} mph of air`; }
   if (inD && !lastDraftIn && game.control) { buzz(12); sfx.ding(); }
   lastDraftIn = inD;
-  $('speed').innerHTML = `${(p.v * MPS_TO_MPH).toFixed(1)} <span>mph</span> · ${Math.round(p.power)} <span>W</span>`;
   // Sprint button
   const sb = $('sprint'), nearPit = p.armed && exDist(p) < EX.coast + 25 && !p.exchanged;
   sb.classList.toggle('on', p.sprint); sb.classList.toggle('gassed', p.gassed); sb.classList.toggle('locked', !game.control);
   $('sprintLbl').textContent = p.gassed ? 'GASSED' : p.sprint ? 'SPRINTING' : 'SPRINT';
-  $('stamTxt').textContent = p.gassed ? `wait ${Math.ceil(p.gasT)}s` : `${Math.ceil(p.stamina)}s`;
   brakeBtn.classList.toggle('on', input.braking); brakeBtn.classList.toggle('hint', nearPit && !input.braking);
-  $('stamRing').style.strokeDashoffset = 377 * (1 - p.stamina / CFG.stamMax);
-  $('stamRing').style.stroke = p.gassed ? '#777' : p.stamina < 8 ? '#ff4d4d' : '#ffe066';
+  const e = nrg(p), ePct = Math.round(e * 100), eCol = e < 0.2 ? '#ff4d4d' : e < 0.5 ? '#ffe066' : '#3ee07a';
+  $('stamTxt').textContent = `${ePct}%`;
+  $('stamRing').style.strokeDashoffset = 377 * (1 - e);
+  $('stamRing').style.stroke = p.gassed ? '#777' : eCol;
+  // Energy bar: the reserve and which way it's moving. Effort as a share of VO2 max goes by the speed.
+  $('nrgFill').style.width = `${e * 100}%`; $('nrgFill').style.background = eCol;
+  const flow = CP - p.effortW, vo2 = Math.round((p.effortW / CFG.vo2maxW) * 100);
+  const nt = $('nrgTxt');
+  const trend = p.gassed ? 'GASSED' : p.sprint ? '▼▼ SPRINT BURN' : flow < -4 ? '▼ BURNING' : flow > 4 ? (e >= 0.999 ? 'FULL' : '▲ RECOVERING') : 'HOLDING';
+  nt.className = p.gassed || p.sprint ? 'burn' : flow < -4 ? 'drain' : flow > 4 ? 'rec' : '';
+  nt.textContent = `ENERGY ${ePct}% · ${trend}`;
+  $('speed').innerHTML = `${(p.v * MPS_TO_MPH).toFixed(1)} <span>mph</span> · ${vo2}% <span>VO₂max</span>`;
+  $('wobV').style.opacity = p.active ? (clamp(p.wobble, 0, 1) * (0.75 + 0.25 * Math.sin(game.t * 14))).toFixed(2) : 0;
   drawLane(); drawMini();
   $('steerHint').classList.toggle('show', game.control && game.t - game.greenT < 8);
   $('hintL').classList.toggle('on', input.steer < -0.3); $('hintR').classList.toggle('on', input.steer > 0.3);
@@ -1745,7 +2138,9 @@ function drawMini() {
   for (let i = 0; i <= 80; i++) { tp((i / 80) * S, W / 2, o); const px = cx + o.x * sc * 0.82, py = cz + o.z * sc * 0.82; i ? x.lineTo(px, py) : x.moveTo(px, py); }
   x.stroke();
   const pp = tp(pitS(player.pit), W, o); x.fillStyle = '#4c8cff'; x.fillRect(cx + o.x * 0.78 - 4, cz + o.z * 0.78 - 4, 8, 8);
-  for (const r of riders) { if (!r.active) continue; tp(r.d, r.u, o); x.fillStyle = r.jerseyColor; x.beginPath(); x.arc(cx + o.x * 0.78, cz + o.z * 0.78, r.isPlayer ? 6 : 4, 0, 7); x.fill(); if (r.isPlayer) { x.strokeStyle = '#fff'; x.lineWidth = 2; x.stroke(); } }
+  for (const r of riders) {
+    if (r.crashed) { tp(r.d, r.u, o); const px = cx + o.x * 0.78, py = cz + o.z * 0.78; x.strokeStyle = r.isPlayer ? '#fff' : '#ff4d4d'; x.lineWidth = 2.5; x.beginPath(); x.moveTo(px - 4, py - 4); x.lineTo(px + 4, py + 4); x.moveTo(px + 4, py - 4); x.lineTo(px - 4, py + 4); x.stroke(); continue; }
+    if (!r.active) continue; tp(r.d, r.u, o); x.fillStyle = r.jerseyColor; x.beginPath(); x.arc(cx + o.x * 0.78, cz + o.z * 0.78, r.isPlayer ? 6 : 4, 0, 7); x.fill(); if (r.isPlayer) { x.strokeStyle = '#fff'; x.lineWidth = 2; x.stroke(); } }
 }
 
 // ---------- Game flow ----------
@@ -1822,7 +2217,7 @@ buildMenu();
 $('go').onclick = () => { initAudio(); startRace(); };
 $('skip').onclick = (e) => { e.stopPropagation(); if (game.state === 'pace' && pace.d < T3 + 48) { const k = T3 + 48 - pace.d; pace.d += k; for (const r of riders) r.d += k; cutToTurn4(); } };
 
-function clearRiders() { for (const r of riders) { scene.remove(r.model.root); scene.remove(r.wake); } for (const w of walkers) scene.remove(w.p.root); walkers.length = 0; riders = []; }
+function clearRiders() { hideWreckFx(); for (const r of riders) { scene.remove(r.model.root); scene.remove(r.model.body); scene.remove(r.wake); } for (const w of walkers) scene.remove(w.p.root); walkers.length = 0; riders = []; }
 
 function startRace() {
   N_SET = +$('setLen').querySelector('.sel').dataset.v;
@@ -1924,6 +2319,7 @@ function onPlayerExchange(r, now) {
 // Rode past the pit twice without handing off: the race is lost.
 function forfeit(p) {
   game.state = 'results'; game.control = false;
+  hideWreckFx();
   $('hud').classList.add('hidden'); $('exCard').classList.add('hidden'); $('msg').classList.remove('show'); msgT = 0;
   const laps = p.lapCross, times = []; for (let i = 1; i < laps.length; i++) times.push(laps[i] - laps[i - 1]);
   const avg = times.length ? times.reduce((a, b) => a + b, 0) / times.length : 0;
@@ -1945,6 +2341,7 @@ function forfeit(p) {
 
 function finish() {
   game.state = 'results'; game.control = false; rollGrid(); drawPitMap();
+  hideWreckFx();
   $('hud').classList.add('hidden'); $('exCard').classList.add('hidden');
   const ranked = [...riders].sort((a, b) => (b.d - b.penalty * 10) - (a.d - a.penalty * 10));
   const p = player, pos = ranked.indexOf(p) + 1, delta = p.startPos - pos;
@@ -1966,7 +2363,7 @@ function finish() {
       <div><div class="l">PENALTY</div><div class="v ${p.penalty ? 'down' : 'up'}">${p.penalty ? '+' + p.penalty + 's' : 'none'}</div></div>
     </div>
     <table>${rows}</table>
-    <div class="note">Order after every team's first exchange, with penalties counted as time. Wind: ${game.windKind}.</div>
+    <div class="note">Order after every team's first exchange, with penalties counted as time. Wind: ${game.windKind}.${p.wrecks ? ` You went down ${p.wrecks === 1 ? 'once' : p.wrecks + ' times'} and chased back on.` : ' No crashes, clean set.'}</div>
     <button class="big" id="again">RIDE IT AGAIN</button><button class="ghost" id="toMenu">Change team / settings</button>`;
   $('results').classList.remove('hidden');
   $('again').onclick = () => startRace();
@@ -1982,21 +2379,26 @@ function simStep(dt) {
   updateWind(game.t, dt);
   if (game.state === 'pace') { paceStep(dt); for (const r of riders) { r.f = tp(r.d, r.u, r.f); computeAero(r); } computeDrafts(riders); return; }
   if (game.state !== 'race') return;
+  simDt = dt;
   const act = riders.filter((r) => r.active);
   for (const r of act) { r.f = tp(r.d, r.u, r.f); computeAero(r); }
   computeDrafts(act);
   for (const r of act) {
+    if (!r.active) continue;   // went down earlier this step
     if (r.isPlayer && !r.exchanged) {
       // Steering: input sets how fast you move across the track (full lock ≈ 2.4 m/s sideways).
       input.steer = game.control ? lerp(input.steer, readSteer(), 1 - Math.exp(-dt * 14)) : 0;
       r.targetU = clamp(r.u + input.steer * 1.5, 0.4, W - 0.4);
       if (!(r.armed && exchangeApproach(r, false))) { r.power = r.sprint ? CFG.sprintW : CFG.tempoW; r.brake = 0; }
       if (input.braking && game.control) { r.brake = CFG.skidDecel; r.power = 0; r.sprint = false; }
+      if (r.wobble > 0) r.power *= 1 - 0.12 * Math.min(1, r.wobble);
       if (r.draft > 0.12) r.draftTime += dt; else r.windTime += dt;
     } else aiControl(r, dt);
     integrate(r, dt);
   }
   resolveCollisions();
+  for (const r of act) updateEnergy(r, dt);
+  updateWrecks(dt);
   for (const r of act) {
     const lp = raceLaps(r.d);
     if (lp > r.lastLaps && !r.exchanged) { r.lastLaps = lp; r.lapCross.push(game.t); if (r.isPlayer && lp > 0 && lp < r.exLap) { const t = r.lapCross.at(-1) - r.lapCross.at(-2); flash(`LAP ${lp} · ${t.toFixed(2)}s`, lp === r.exLap - 1 ? 'Exchange next lap' : '', 1.8); } }
@@ -2027,9 +2429,11 @@ function render(dt) {
   }
   // Riders
   for (const r of riders) {
+    if (r.crashed) { renderCrash(r, dt); continue; }
     const f = tp(r.d, r.u, r.f);
+    const wob = r.wobble || 0;
     r.model.root.position.set(f.x, 0, f.z);
-    r.model.root.rotation.y = Math.atan2(-f.hz, f.hx) - Math.atan2(r.uDot, Math.max(r.v, 1.5));
+    r.model.root.rotation.y = Math.atan2(-f.hz, f.hx) - Math.atan2(r.uDot, Math.max(r.v, 1.5)) + (wob > 0 ? Math.sin(game.t * 7.3 + 1) * wob * 0.14 : 0);
     const targetLean = f.curve ? -Math.atan((r.v * r.v) / (CFG.g * (R0 + r.u))) : 0;
     r.lean = lerp(r.lean, targetLean - r.uDot * 0.05, 1 - Math.exp(-dt * 6));
     // single-speed: crank turns with the rear wheel (about 46x18)
@@ -2037,7 +2441,7 @@ function render(dt) {
     const coasting = r.power < 1 && r.v > 0.2;
     r.phase += (coasting ? 0 : crankRate) * dt;
     r.st = lerp(r.st, r.sprint ? 1 : 0, 1 - Math.exp(-dt * 6));
-    const rock = -r.st * 0.17 * Math.sin(r.phase) + (r.touchT > 0 ? Math.sin(game.t * 40) * 0.08 : 0);
+    const rock = -r.st * 0.17 * Math.sin(r.phase) + (r.touchT > 0 ? Math.sin(game.t * 40) * 0.08 : 0) + wob * 0.22 * Math.sin(game.t * 9.5);
     r.touchT = Math.max(0, r.touchT - dt);
     r.model.lean.rotation.x = r.lean + rock;
     const skidding = r.brake > 0 && r.v > 1.2;
@@ -2081,13 +2485,13 @@ function render(dt) {
     const f = tp(wt.cur.s, wt.cur.u); wt.root.position.set(f.x, 0.03, f.z); wt.root.rotation.y = Math.atan2(-f.hz, f.hx);
     wt.ph += dt * 7; wt.anim(moving ? 'run' : 'stand', wt.ph, 0.7);
   }
-  // Wind FX
-  updateFlags(dt); updateStreaks(dt); updateDust(dt); updateSpray(dt); updateTrees();
+  // Wind FX, crash debris
+  updateFlags(dt); updateStreaks(dt); updateDust(dt); updateSpray(dt); updateTrees(); updateDebris(dt);
   // Shadow follows the action
   const focus = game.state === 'pace' && !game.cutDone ? riders[1] : player;
   if (focus) {
     const f = tp(focus.d, focus.u); sun.target.position.set(f.x, 0, f.z); sun.position.copy(sun.target.position).addScaledVector(SUN_DIR, 70);
-    updateCamera(dt, focus);
+    if (cine) updateWreckCam(game.rdt || dt); else updateCamera(dt, focus);
   }
   // Audio: the wind you hear is the air you push through. Drafting goes quiet.
   if (actx && player && windGain) {
@@ -2196,19 +2600,21 @@ function adaptQuality(raw) {
   }
   if (frAvg > 24 && pixelRatio > Q.minPR + 0.01) { adaptTrial = { ms: frAvg, pr: pixelRatio }; setPR(Math.max(Q.minPR, pixelRatio - 0.25)); }
 }
-function loop() {
-  const raw = clock.getDelta();
-  adaptQuality(raw);
-  const dt = game.paused ? 0 : Math.min(raw, 0.1) * (game.timeScale || 1);
-  if (game.paused) { /* hold the frame */ }
-  else if (game.state === 'pace' || game.state === 'race') {
+function loop() { const raw = clock.getDelta(); if (!game.hold) { adaptQuality(raw); stepFrame(Math.min(raw, 0.1)); } requestAnimationFrame(loop); }   // game.hold freezes it for frame-by-frame checks
+function stepFrame(raw) {
+  if (game.paused) raw = 0;   // paused: hold the frame, the crash replay included
+  game.rdt = raw;
+  if (cine && game.state === 'race') updateCine(raw);
+  if (game.bannerT > 0) { game.bannerT -= raw; if (game.bannerT <= 0) $('wreckBanner').classList.add('hidden'); }
+  const ts = game.timeScale || 1, dt = raw * ts;
+  if (game.state === 'pace' || game.state === 'race') {
+    // In slow motion the step shrinks too, so the action stays smooth instead of stepping at 17 Hz.
     acc += dt; let n = 0;
-    const maxN = 5 * (game.timeScale || 1);
-    while (acc >= STEP && n < maxN) { simStep(STEP); acc -= STEP; n++; }
+    const step = STEP * Math.min(1, ts), maxN = 5 * Math.max(1, ts);
+    while (acc >= step && n < maxN) { simStep(step); acc -= step; n++; }
     if (n === maxN) acc = 0;
   } else { game.t += dt; updateWind(game.t, dt); }
   if (game.state === 'menu' || game.state === 'results') menuCam(dt); else render(dt);
-  requestAnimationFrame(loop);
 }
 // Menu backdrop: slow orbit of the stadium
 function menuCam(dt) {
@@ -2224,7 +2630,10 @@ setupWind('breezy');
 loop();
 
 // Test hook (used by the headless check script; harmless in play)
-window.__l5 = { Q, renderer, get pixelRatio() { return pixelRatio; }, cam, camera, exDist, EX, game, input, get order() { return order; }, get riders() { return riders; }, get player() { return player; }, wind, CFG, startRace, lapPos, raceLaps, pitLapPos, S, LINE };
+window.__l5 = { Q, renderer, get pixelRatio() { return pixelRatio; }, cam, camera, exDist, EX, game, input, get order() { return order; }, get riders() { return riders; }, get player() { return player; }, wind, CFG, startRace, lapPos, raceLaps, pitLapPos, S, LINE,
+  get cine() { return cine; }, get wreckZone() { return wreckZone; }, bump, startWreck,
+  run(sec, fps = 60) { for (let i = 0; i < sec * fps; i++) stepFrame(1 / fps); },   // step frames by hand (headless checks)
+  forceWreck() { const o = nearestAhead(player, 40)?.o || riders.find((r) => r !== player && r.active); startWreck(player, o); } };
 </script>
 </body>
 </html>

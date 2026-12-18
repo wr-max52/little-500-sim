@@ -18,7 +18,7 @@ A browser bike-race sim of the men's Little 500 at Bill Armstrong Stadium. It is
 The bar at the bottom shows the **draft zone**: where the pocket behind the wheel ahead sits, so you can steer into it.
 Music is a synthesized rave track generated live in the browser (nothing licensed or downloaded). The ♫ button mutes it.
 
-You pedal automatically at tempo (335 W), and you steer. A sprint pushes 860 W, and about 900 W on the burn. The sprint tank holds **30 s** and refills in **15 s**. Run it dry and you're **gassed for 10 s**: no sprint and 15% less power. 
+You pedal automatically at tempo (335 W), and you steer. A sprint pushes 860 W, and about 900 W on the burn. Your **energy bar** drains slowly in the wind, grows back slowly in a draft and drops fast in a sprint. Run it dry and you're **gassed**: no sprint and 15% less power until you recover (see Energy below).
 
 ## How the race works (and what it's based on)
 
@@ -29,6 +29,7 @@ You pedal automatically at tempo (335 W), and you steer. A sprint pushes 860 W, 
 - **Exchange:** you signal (a hand up for 3 s), then **burn**, a sprint off the front to open a gap. Swing to the outside, lock the coaster brake to skid into your pit, and hand off under 16 mph to a teammate who is already running. Your outgoing rider has to stop by the end of the next pit, or the team takes a 2 s penalty. Too fast through your box means you miss it and go around. Half the AI teams exchange a lap earlier than you, so you can watch how it's done.
 - **Bikes:** the spec bike, identical for every team. It's a single speed with a coaster brake and 46x18 gearing, 700c wheels with 32 mm tires and flat rubber pedals (no toe clips). The drop bars are taped and plugged, with no brake levers.
 - **Bots fight back:** sprint past a bot and it answers. It jumps on your wheel and sprints until its tank is empty, then it's gassed. Pick your moment.
+- **Bumps and wrecks:** every touch with another rider makes you wobble. A light rub is fine, and the wobble settles in a couple of seconds (a red glow at the screen edge shows how close you are). A hard swerve into someone, leaning on them, a second hit while you're still wobbling, or plowing into a wheel puts you down. You take the rider you hit with you, and riders right behind pile in. The race drops into slow motion for a crash replay: a low trackside shot, an orbit of the pile-up, then a crane shot as the field rides away. Then it's "Your team wrecked, get on the bike and chase!" and you're back on your bike where it stopped. Tap to skip the replay. You get a couple of seconds of grace before bumps count again, and the crashed AI riders remount and chase too.
 - **Scoring:** the order after every team's first exchange, with penalties counted as time. The exchange card shows your average lap, your best lap, the handoff speed and positions gained or lost from P3.
 
 ## Physics
@@ -38,6 +39,17 @@ You pedal automatically at tempo (335 W), and you steer. A sprint pushes 860 W, 
 - **Wind:** it gusts, and its direction shifts. Whoever is at the front takes it all. The wind hits each rider as apparent wind: your speed plus the wind. On an oval it's a headwind on one straight, a tailwind on the other and a crosswind in the turns.
 - **Crosswind:** the draft pocket slides downwind. You can see this in the wake on the track, and the green zone on the lane bar moves with it. If the pocket slides inside the curb, you're in the gutter.
 - **Corners:** grip on the cinders limits your speed in the turns. Riding the outside covers more ground.
+
+## Energy (the VO2 max model)
+
+- VO2 max is the most oxygen a rider can use, so it sets the top of what they can do aerobically. Here that ceiling is 360 W. About 87% of it, 313 W, is **critical power**: the most a rider can hold on oxygen alone.
+- Every watt above critical power comes out of a fixed anaerobic reserve of 12 kJ. That reserve is the **energy bar**. Riding below critical power pays it back at half the rate, because the body refills slower than it spends.
+- Effort is the power you're pushing, less what the draft takes off. About 70% of tempo power goes into the air, so a 40% draft makes 335 W feel like about 240 W. The readout by your speed shows effort as a share of VO2 max.
+- **In the wind** at tempo you push 335 W, about 93% of VO2 max and just over critical power. The bar drains about 7% a lap.
+- **On a wheel** tempo costs about 240 W behind one rider and less deep in the pack, so the bar grows about 11% a lap or more. It takes roughly a 10% draft just to break even, so the edge of the pocket won't refill you.
+- **A sprint** is 860 W, about 2.4 times VO2 max. It burns about 4.5% of the bar a second, so a full bar lasts about 22 s.
+- **Gassed:** with the bar empty you can't sprint and your power drops 15%, to 285 W at tempo, so you lose the wheel unless you're already on one. It clears once the bar is back to 12%: about 25 s on a good wheel, well over a minute alone in the wind.
+- The AI riders use the same model. Your teammate starts the next set with a full bar.
 
 ## Seeing the wind and the draft
 
@@ -57,4 +69,4 @@ You pedal automatically at tempo (335 W), and you steer. A sprint pushes 860 W, 
 
 ## Tuning
 
-All the numbers are in the `CFG` block at the top of the script: power, CdA, Crr, stamina, handoff speed and penalty.
+All the numbers are in the `CFG` block at the top of the script: power, CdA, Crr, the energy model (`vo2maxW`, `cpFrac`, `wPrime`), handoff speed and penalty.
