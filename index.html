@@ -306,7 +306,7 @@ const CFG = {
   // much steering breaks the pull.
   magnetDraft: 0.08, magnetRange: 8, wheelGap: 0.5, magnetBreak: 0.25,
   // Bots: the gap they hold behind another bot and behind you, and the room they leave beside you.
-  botGap: 0.6, botGapPlayer: 1.0, botRoom: 1.5, pullOff: 0.45,   // pullOff: metres you move right before the bot on your wheel comes through
+  botGap: 0.6, botGapPlayer: 1.0, botRoom: 1.5, pullOff: 0.8,   // pullOff: how far you steer off your line before the line on your wheel comes through
   bikeLen: 1.8, width: 0.62, latSpeed: 3.0,
   turnMu: 0.55,
   // Coach: says yes to an exchange only once the energy bar is down to coachEnergy. The rider can
@@ -516,7 +516,7 @@ function resolveCollisions() {
 // Sprint and the hold lets go, and you swing out and go around.
 function holdWheel(r) {
   r.onWheel = null; r.ease = 0; if (!r.sprint) r.boxed = 0;
-  if (r.armed || r.brake > 0 || !game.control) { r.lock = null; return; }
+  if (r.exBusy || r.brake > 0 || !game.control) { r.lock = null; return; }
   const hands = Math.abs(input.steer) < CFG.magnetBreak;
   // Lock on to the wheel you're drafting. The lock sticks while they move around, until you steer
   // off, sprint, or they get away. A nearer wheel in your way takes over.
@@ -576,6 +576,43 @@ function aiHoldWheel(r) {
   if (best) keepGap(r, best, best.isPlayer ? CFG.botGapPlayer : CFG.botGap);
 }
 
+// Swing off (either way) with bots lined up on your wheel and the line comes through on the other
+// side. The bot on your wheel moves first and takes the front, with a jump if it has the legs. Each
+// bot behind takes the wheel in front of it, so the whole line goes by and you slot in where you can.
+const pull = { bot: null, off: 0 };
+function pullOffCheck(dt) {
+  const P = player;
+  if (!P || !P.active || P.exchanged || P.exBusy || P.sprint || !game.control) { pull.bot = null; pull.off = 0; return; }
+  const behind = (lead, maxGap, self) => {   // nearest bot in lead's lane, on their wheel
+    let best = null, bc = 1e9;
+    for (const q of riders) {
+      if (q === lead || q === P || q === self || !q.active || q.exchanged || q.armed || q.pileUp) continue;
+      const c = lead.d - q.d;
+      if (c > CFG.bikeLen - 0.2 && c < CFG.bikeLen + maxGap && c < bc && Math.abs(lead.u - q.u) < CFG.width + 0.15) { bc = c; best = q; }
+    }
+    return best;
+  };
+  const now = behind(P, 3);
+  if (now) pull.bot = now;                                      // the bot on your wheel
+  const b = pull.bot;
+  if (!b || !b.active || P.d - b.d > CFG.bikeLen + 4 || P.d - b.d < 0 || b.ai.attack > 0 || b.ai.chase) { pull.bot = null; pull.off = 0; return; }
+  // Count how far you steer off your line in one direction (being carried along by a wheel you're
+  // locked onto doesn't count).
+  const steering = Math.abs(input.steer) > CFG.magnetBreak && Math.abs(P.uDot) > 0.4 && Math.sign(P.uDot) === Math.sign(input.steer);
+  if (steering && (pull.off === 0 || Math.sign(P.uDot) === Math.sign(pull.off))) pull.off += P.uDot * dt;
+  else pull.off -= Math.sign(pull.off) * Math.min(Math.abs(pull.off), dt * 0.8);
+  if (Math.abs(pull.off) < CFG.pullOff) return;
+  const dir = Math.sign(pull.off);                              // the side you went to
+  const A = b.ai;
+  A.bridging = false; A.soft = false; A.lead = 0; A.trainT = 0;
+  A.attack = rand(3, 5); b.sprint = !b.gassed && nrg(b) > 0.2;
+  b.targetU = clamp(dir > 0 ? Math.min(b.u, P.u - CFG.botRoom) : Math.max(b.u, P.u + CFG.botRoom), 0.6, RACE_U_MAX);
+  let lead = b, n = 0;
+  for (let q; n < 8 && (q = behind(lead, 3, b)); lead = q, n++) { q.ai.train = lead; q.ai.trainT = 9; q.ai.attack = 0; q.ai.bridging = false; q.ai.chase = false; }
+  flash(`${b.team.short} COMES THROUGH`, n ? `${n} more on the wheel. Slot in behind` : 'You swung off, they take the front', 1.8);
+  pull.bot = null; pull.off = 0;
+}
+
 // Bots riding alongside the player keep a clear lane between the bikes, and move over further
 // when the player steers their way, so pulling off a wheel doesn't put you into someone.
 function giveRoom(r) {
@@ -610,20 +647,6 @@ function aiControl(r, dt) {
       if (P.isPlayer) flash(`${r.team.short} RESPONDS`, 'They\'re emptying the tank to chase you', 1.6);
     }
     A.pBehind = !isAhead;
-    // On the player's wheel when they swing off to the right? That's the elbow flick: stop
-    // following, hold the line and come through, with a jump if there's anything in the legs.
-    const cP = P.d - r.d, onP = cP > CFG.bikeLen - 0.2 && cP < CFG.bikeLen + 3;
-    if (onP && Math.abs(P.u - r.u) < CFG.width + 0.15) { A.onP = true; A.pOff = 0; }
-    else if (!onP) A.onP = false;
-    if (A.onP && !P.sprint && A.attack <= 0 && !A.chase) {
-      A.pOff = P.uDot > 0.5 ? (A.pOff || 0) + P.uDot * dt : Math.max(0, (A.pOff || 0) - dt);
-      if (A.pOff > CFG.pullOff) {
-        A.onP = false; A.pOff = 0; A.bridging = false; A.soft = false; A.lead = 0;
-        A.attack = rand(4, 7); r.targetU = clamp(Math.min(r.u, P.u - CFG.botRoom), 0.6, RACE_U_MAX);
-        r.sprint = !r.gassed && nrg(r) > 0.2;
-        flash(`${r.team.short} COMES THROUGH`, 'You swung off, they take the front', 1.6);
-      }
-    }
   }
   if (A.chase) {
     if (r.gassed || r.energy <= 0) A.chase = false;
@@ -635,6 +658,22 @@ function aiControl(r, dt) {
       giveRoom(r); r.demandW = r.power; aiHoldWheel(r);
       return;
     }
+  }
+  // In the line that's coming through after the player swung off: stay on the wheel in front.
+  if (A.trainT > 0) {
+    A.trainT -= dt;
+    const t = A.train, c = t && t.active && !t.armed ? t.d - r.d : -1;
+    if (c > 0.3 && c < 25) {
+      r.targetU = clamp(t.u + Math.max(Math.min(c, 2.4) - 0.6, 0) * t.shift, 0.6, RACE_U_MAX);
+      // Jump when the wheel in front jumps, and close any gap that opens. keepGap stops the overrun.
+      const fit = !r.gassed && nrg(r) > 0.15;
+      if (!r.sprint && fit && (t.sprint || c > CFG.bikeLen + 1.2)) r.sprint = true;
+      else if (r.sprint && (!fit || (!t.sprint && c < CFG.bikeLen + 0.8))) r.sprint = false;
+      r.power = r.sprint ? A.sprintW : A.tempo; r.brake = 0;
+      giveRoom(r); r.demandW = r.power; aiHoldWheel(r);
+      return;
+    }
+    A.trainT = 0; r.sprint = false;
   }
   A.decide -= dt;
   const near = nearestAhead(r, 30);
@@ -2825,13 +2864,15 @@ function simStep(dt) {
   const act = riders.filter((r) => r.active);
   for (const r of act) { r.f = tp(r.d, r.u, r.f); computeAero(r); }
   computeDrafts(act);
+  pullOffCheck(dt);
   for (const r of act) {
     if (!r.active) continue;   // went down earlier this step
     if (r.isPlayer && !r.exchanged) {
       // Steering: input sets how fast you move across the track (full lock ≈ 2.4 m/s sideways).
       input.steer = game.control ? lerp(input.steer, readSteer(), 1 - Math.exp(-dt * 14)) : 0;
       r.targetU = clamp(r.u + input.steer * 1.5, 0.4, W - 0.4);
-      if (!(r.armed && exchangeApproach(r, false))) { r.power = r.sprint ? CFG.sprintW : CFG.tempoW; r.brake = 0; }
+      r.exBusy = !!(r.armed && exchangeApproach(r, false));   // into the burn, swing or brake for the pit
+      if (!r.exBusy) { r.power = r.sprint ? CFG.sprintW : CFG.tempoW; r.brake = 0; }
       if (input.braking && game.control) { r.brake = CFG.skidDecel; r.power = 0; r.sprint = false; }
       if (r.wobble > 0) r.power *= 1 - 0.12 * Math.min(1, r.wobble);
       r.demandW = r.power;
@@ -3074,7 +3115,7 @@ setupWind('breezy');
 loop();
 
 // Test hook (used by the headless check script; harmless in play)
-window.__l5 = { signalExchange, atPit, pitRel, Q, renderer, get pixelRatio() { return pixelRatio; }, cam, camera, exDist, EX, game, input, get order() { return order; }, get riders() { return riders; }, get player() { return player; }, wind, CFG, startRace, lapPos, raceLaps, pitLapPos, S, LINE,
+window.__l5 = { pull, signalExchange, atPit, pitRel, Q, renderer, get pixelRatio() { return pixelRatio; }, cam, camera, exDist, EX, game, input, get order() { return order; }, get riders() { return riders; }, get player() { return player; }, wind, CFG, startRace, lapPos, raceLaps, pitLapPos, S, LINE,
   get cine() { return cine; }, get wreckZone() { return wreckZone; }, bump, startWreck,
   run(sec, fps = 60) { for (let i = 0; i < sec * fps; i++) stepFrame(1 / fps); },   // step frames by hand (headless checks)
   forceWreck() { const o = nearestAhead(player, 40)?.o || riders.find((r) => r !== player && r.active); startWreck(player, o); } };
