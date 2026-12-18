@@ -525,6 +525,7 @@
       <h2>HOW TO RIDE</h2>
       <ul>
         <li><b>Draft:</b> steer in behind a wheel and its wake turns green. You get pulled onto the wheel and held there. Steer to peel off, or sprint to swing out and go around.</li>
+        <li><b>Rotate:</b> when the rider you're following pulls off up the track, hold your line to <b>pull through</b> on the inside and take the front, or steer up after them to stay on their wheel. On the front, steer up the track to pull off and the line pulls through.</li>
         <li><b>Wind:</b> it hits whoever is at the front. In a crosswind the draft pocket slides sideways, so follow the green wake.</li>
         <li><b>Energy:</b> the tall tank beside SPRINT drains slowly in the wind and grows back quickly on a wheel. Sprinting burns it fast, about 22 s from full to empty. Run it dry and you're gassed: no sprint and weaker legs until you recover on a wheel.</li>
         <li><b>Bumps:</b> a light rub is fine, but you'll wobble. Shove into someone, keep leaning on them, or hit a wheel hard and you'll go down and take riders with you. Your front wheel is the weak spot: a touch there costs far more than a knock on your back wheel. Get back on and chase.</li>
@@ -612,7 +613,13 @@ const CFG = {
   // much steering breaks the pull.
   magnetDraft: 0.08, draftFull: 0.36, magnetRange: 8, wheelGap: 0.5, magnetBreak: 0.25,
   // Bots: the gap they hold behind another bot and behind you, and the room they leave beside you.
-  botGap: 0.6, botGapPlayer: 1.0, botRoom: 1.5, pullOff: 0.8,   // pullOff: how far you steer off your line before the line on your wheel comes through
+  botGap: 0.6, botGapPlayer: 1.0, botRoom: 1.5, pullOff: 0.8,   // pullOff: how far you steer off your line before the line on your wheel comes by
+  // Rotation. The rider on the front does a pull, then pulls off: up the track by dropLane m, easing
+  // to dropSlide m/s slower than the line, which pulls through on the inside. They slide back
+  // alongside it and slot in a few wheels back. sitOn is the chance the rider on the wheel won't pull
+  // through (doubled on tired legs, and again in the last 10 laps). pullWait is how long the rivals on
+  // your wheel give you to pull through when the rider you were following pulls off.
+  dropLane: 1.4, dropSlide: 1.1, sitOn: 0.14, pullWait: 1.6,
   bikeLen: 1.8, width: 0.62, latSpeed: 3.0,
   turnMu: 0.55, looseBy: 0.14, turn34: 0.92,
   // Coach: says yes to an exchange once the energy bar is down to coachEnergy, or once the rider has
@@ -639,11 +646,11 @@ const CFG = {
   handFast: 4.92, handPace: 4.25, handTight: 1.0,
   handV: 4.5, handLo: 3.6, handHi: 5.4, handCrawl: 2.2, handWide: 7.2, pitCrash: [[8, 0.25], [10.7, 0.35], [13.4, 0.75]], runDecel: 1.8, skidDecel: 3.6, penaltySec: 2, exPenaltySec: 10, pitLen: 4.88, // a pit is 16 ft
   paceV: 9.5,
-  pullK: 1.17, chaseK: 1.3,
+  pullK: 1.17, chaseK: 1.3,   // a rival on the front pulls at pullK times its tempo (chaseK when chasing a group up the road), then pulls off
   // Yellow flag: the leader rolls at no more than yellowV (just under 16 mph, a 60 s lap) and everyone follows:
   // nobody passes. A rider off the back closes up at up to yellowCatch (21 mph). crashRate is how often a rival goes
   // down on their own, per second in a tight pack on a straight. Turn 3 is several times worse.
-  yellowV: 7, yellowCatch: 9.4, yellowDown: 3, yellowWindow: 10, crashRate: 1e-5,   // a rival on the front pulls at this times its tempo, then sits up and lets the next one through
+  yellowV: 7, yellowCatch: 9.4, yellowDown: 3, yellowWindow: 10, crashRate: 1e-5,
   // Sprinting through a turn on loose cinders can wash the wheels out. It takes a sprint at more than
   // slipV of the speed the turn will hold. slipMax is the player's chance of going down over one whole
   // sprinted pass of Turns 3-4 on the last lap; it is nothing at the green flag and grows as the cinders
@@ -920,7 +927,7 @@ class Rider {
     this.lapCross = []; this.lastLaps = -99; this.topV = 0; this.draftTime = 0; this.windTime = 0; this.sprintUsed = 0;
     this.wobble = 0; this.safeT = 0; this.crashed = false; this.crashT = -99; this.crash = null; this.pileUp = false; this.bumps = { side: { t: -9, with: null }, rear: { t: -9, with: null } }; this.wrecks = 0;
     this.ai = { tempo: CFG.tempoW * rand(0.97, 1.03), sprintW: CFG.sprintW * rand(0.93, 1.047), aggr: rand(0.25, 1), pull: rand(9, 22), hv: rand(4.0, 5.0),
-      lead: 0, attack: 0, through: false, trainJ: 0, decide: 0, bridging: false, soft: false, chase: false, pBehind: false, passing: 0, softFor: rand(2.5, 5), jump: rand(160, 330) };
+      lead: 0, attack: 0, through: false, trainJ: 0, decide: 0, bridging: false, soft: false, softEnd: 0, drop: null, sitOn: 0, sitT: 0, chase: false, pBehind: false, passing: 0, softFor: rand(2.5, 5), jump: rand(160, 330) };
   }
 }
 let riders = [], player = null, order = [];
@@ -1091,6 +1098,17 @@ function holdWheel(r) {
   let o = r.lock;
   const cand = r.draft >= CFG.magnetDraft ? r.draftFrom : null;
   if (cand && cand.active && (!o || ahead(cand, r) < ahead(o, r))) o = cand;
+  // A rival who has pulled off isn't a wheel that carries you with it: hold your line and you pull
+  // through. Steer up the track after them and you're back on their wheel.
+  if (pull.follow && !pull.follow.ai.drop) pull.follow = null;
+  if (!hands && input.steer > 0 && r.uDot > 0) for (const q of riders) {   // half a metre up the track, by your own steering
+    const D = q.ai.drop, c = D && q.active ? ahead(q, r) : -1;
+    if (c > 0 && c < 7 && Math.abs(q.u - r.u) < 3 && (D.pUp = (D.pUp || 0) + r.uDot * simDt) > 0.5) pull.follow = q;
+  }
+  if (o && o.ai.drop && pull.follow !== o) o = null;
+  // Steered up after them: you're taken onto their wheel once your hands are still, in their draft or not yet.
+  const fw = pull.follow;
+  if (fw && fw !== o && hands && fw.active && ahead(fw, r) > CFG.bikeLen - 0.4 && (!o || ahead(fw, r) < ahead(o, r))) o = fw;
   if (o && (!o.active || o.armed || !hands && !r.sprint || ahead(o, r) > CFG.magnetRange || ahead(o, r) < CFG.bikeLen - 0.4)) o = null;
   const c = o ? ahead(o, r) : 0, center = o ? o.u + Math.max(c - 0.6, 0) * o.shift : 0;
   if (o && Math.abs(center - r.u) > 2.4) o = null;
@@ -1106,28 +1124,33 @@ function holdWheel(r) {
       const side = free(o.u + pref * off) ? pref : free(o.u - pref * off) ? -pref : 0;
       if (side) r.targetU = o.u + side * off;
       r.boxed = side ? 0 : (r.boxed || 0) + simDt;
-      if (!side && r.boxed > 0.6 && r.boxed - simDt <= 0.6) flash('BOXED IN', 'No room to come around. Steer out when a gap opens', 3);
+      if (!side && r.boxed > 0.6 && r.boxed - simDt <= 0.6) flash('BOXED IN', 'No room to get by. Steer out when a gap opens', 3);
       boxedIn = !side;
     }
     if (!boxedIn) return;
   }
   if (c < CFG.bikeLen - 0.05 && Math.abs(o.u - r.u) >= CFG.width) return;   // alongside them, not behind
   if (!r.sprint) r.targetU = clamp(center, 0.4, RACE_U_MAX);
+  // Following a rival back into the line after they pulled off: you kick to stay on as they get back
+  // up to speed (it comes out of your legs like any other effort).
+  const kick = !r.sprint && !r.gassed && o.ai.letIn > game.t;
+  if (kick) r.power = Math.max(r.power, CFG.tempoW * 1.5);
   keepGap(r, o, CFG.wheelGap);
+  if (kick) r.demandW = Math.max(r.power, CFG.tempoW);
   if (!r.sprint) r.onWheel = o;
 }
 
 // Sit `gap` metres off o's wheel and match their speed: work out the push that closes to that gap,
 // and give the rider no more power than that needs.
-function keepGap(r, o, gap) {
+function keepGap(r, o, gap, slide = 1.5, gain = 1.2, maxEase = 3) {
   const c = ahead(o, r);
-  const vDes = o.v + clamp((c - CFG.bikeLen - gap) * 1.2, -1.5, 2.5);
+  const vDes = o.v + clamp((c - CFG.bikeLen - gap) * gain, -slide, 2.5);
   const aDes = (vDes - r.v) * 4;
   const Fres = CFG.Crr * CFG.mass * CFG.g - 0.5 * CFG.rho * CFG.CdA * Math.hypot(r.vaAlong, r.vaLat) * r.vaAlong * (1 - r.draft) * (1 - r.push);
   const need = (CFG.mass * aDes + Fres) * Math.max(r.v, 1.2);
   if (need < r.power) {
     r.power = Math.max(need, 0);
-    if (need < 0) r.ease = Math.min(3, -need / (CFG.mass * Math.max(r.v, 1.2)));   // soft-pedal harder than coasting
+    if (need < 0) r.ease = Math.min(maxEase, -need / (CFG.mass * Math.max(r.v, 1.2)));   // soft-pedal harder than coasting
   }
 }
 
@@ -1141,29 +1164,179 @@ function aiHoldWheel(r) {
     const c = ahead(o, r);
     if (c > CFG.bikeLen - 0.4 && c < CFG.magnetRange && c < bc && Math.abs(o.u - r.u) < CFG.width + 0.15) { bc = c; best = o; }
   }
-  if (best) keepGap(r, best, best.isPlayer ? CFG.botGapPlayer : CFG.botGap);
+  // A rider who pulled off is sliding back to slot in on this wheel: open a gap for them.
+  if (best) keepGap(r, best, (best.isPlayer ? CFG.botGapPlayer : CFG.botGap) + (best.slotT > game.t && best.slotBy !== r ? best.slotW : 0));
 }
 
-// Swing off (either way) with bots lined up on your wheel and the line comes through on the other
-// side. The bot on your wheel moves first and takes the front, with a jump if it has the legs. Each
-// bot behind takes the wheel in front of it, so the whole line goes by and you slot in where you can.
-const pull = { bot: null, off: 0 };
-function pullOffCheck(dt) {
-  const P = player;
-  if (!P || !P.active || P.finished || P.exBusy || P.sprint || !game.control) { pull.bot = null; pull.off = 0; return; }
-  const behind = (lead, maxGap, self) => {   // nearest bot in lead's lane, on their wheel
+// The words, as the riders use them:
+//   pull         your turn on the front, in the wind.
+//   pull off     the pull is done: swing up the track (to the outside) and ease.
+//   pull through the rider on the wheel holds the line and goes by on the INSIDE to take the front.
+//   come around  go by a rider on the OUTSIDE.
+//   sit on       stay on a wheel and refuse to pull through.
+//
+// The line on r's wheel, front to back: each rider sat on the wheel in front of it.
+function lineBehind(r, max = 8) {
+  const out = [];
+  for (let lead = r; out.length < max;) {
     let best = null, bc = 1e9;
     for (const q of riders) {
-      if (q === lead || q === P || q === self || !q.active || q.finished || q.armed || q.pileUp) continue;
+      if (q === r || q === lead || !q.active || q.finished || q.pileUp || q.ai.drop || pitting(q) || out.includes(q)) continue;
+      const c = ahead(lead, q);
+      if (c > CFG.bikeLen - 0.4 && c < CFG.bikeLen + 3 && c < bc && Math.abs(lead.u - q.u) < 1) { bc = c; best = q; }
+    }
+    if (!best) break;
+    out.push(best); lead = best;
+  }
+  return out;
+}
+
+// A rival's pull is done and there's a line on their wheel. Mostly the next rider pulls through and
+// the leader drops back alongside the line to slot in a few wheels down. Sometimes the next rider
+// sits on instead: the leader swings up and eases, nobody comes, and they have to get going again.
+function pullOff(r, line) {
+  const A = r.ai, N = line[0], P = player;
+  A.lead = 0.01; A.pull = rand(6, 14);
+  if (!N.isPlayer) {
+    const NA = N.ai, tired = nrg(N) < 0.3, late = game.leadLap >= game.totalLaps - 10;
+    const cant = N.gassed || nrg(N) < 0.1 || N.blue > 0 || NA.chase || NA.attack > 0 || NA.trainT > 0;
+    if (cant || (game.t > NA.sitT && Math.random() < CFG.sitOn * (tired ? 2 : 1) * (late ? 2 : 1))) {
+      A.soft = true; A.softEnd = game.t + A.softFor; A.softU = clamp(Math.max(r.u, N.u) + CFG.dropLane, 0.6, BOT_U_MAX);
+      NA.sitOn = A.softEnd + 1; NA.sitT = game.t + 45;   // the same rider doesn't do it twice running
+      if (P && P.active && game.control && ahead(N, P) > 0 && ahead(N, P) < 9) flash(`${N.team.short} SITS ON`, `They won't pull through for ${r.team.short}`, 3);
+      return;
+    }
+    if (tired) NA.pull = rand(3, 6);   // on tired legs it's a short turn
+  }
+  // Slot in a few wheels back (behind the last rider if the line is short), never right in front of the player.
+  let k = Math.min(line.length, 2 + Math.floor(Math.random() * 3));
+  if (line[k] && line[k].isPlayer) k++;
+  A.drop = { to: line[k - 1], t: 0, u: clamp(Math.max(r.u, N.u) + CFG.dropLane, 0.6, BOT_U_MAX), thru: false, wait: N.isPlayer ? 7 : 5, line, block: 0 };
+  A.soft = false; r.sprint = false; A.bridging = false;
+  if (N.isPlayer && game.control && !P.sprint && !P.exBusy) {
+    pull.choice = { lead: r, t: 0, u0: P.u, bot: null };
+    flash('PULL THROUGH', `${r.team.short} pulls off. Hold your line to take the front, or steer up to stay on their wheel`, 3);
+  }
+}
+
+// Dropping back after a pull: ride up the track of the line, ease to slide back along it, and move
+// in behind the wheel you're aiming for once it's gone by. Returns false when the drop is over.
+function dropBack(r, dt) {
+  const A = r.ai, D = A.drop, P = player;
+  let T = D.to;
+  D.t += dt;
+  const end = (resume) => { A.drop = null; if (resume) A.lead = 0.01; return false; };
+  const c = ahead(T, r);   // how far the wheel you're aiming for is ahead of you (it starts behind)
+  if (!T.active || T.finished || T.pileUp || T.ai.drop || pitting(T) || c < -40 || c > 12) return end(false);
+  if (game.yellow || r.blue > 0 || r.armed || r.gassed || r.pileUp || D.t > 18) return end(false);
+  const two = P && P.active && (P.lock === r || pull.follow === r);   // the player is on your wheel: they need a slot too
+  if (T.isPlayer && two) {   // the rider you meant to drop behind is on your wheel instead
+    if (game.control) flash(`${r.team.short} BACK ON THE FRONT`, 'Nobody pulled through', 3);
+    return end(true);
+  }
+  // Has the line come through? If nobody draws level, nobody is pulling through: back to work.
+  if (!D.thru) {
+    D.thru = riders.some((q) => q !== r && q.active && !q.ai.drop && q.u < r.u - 0.5 && ahead(q, r) > -1.5 && ahead(q, r) < 10);
+    if (!D.thru && D.t > D.wait) {
+      if (P && P.active && game.control && Math.abs(ahead(r, P)) < 9) flash(`${r.team.short} BACK ON THE FRONT`, 'Nobody pulled through', 3);
+      return end(true);
+    }
+  }
+  const choosing = pull.choice && pull.choice.lead === r;   // the player on your wheel hasn't made their move yet
+  r.sprint = false; r.brake = 0;
+  if (c < CFG.bikeLen + 0.3) {
+    // Sliding back. Stay a lane up the track from whoever is alongside or about to be.
+    let lane = 0;
+    for (const q of riders) {
+      if (q === r || !q.active || (q.isPlayer && two)) continue;
+      const a = ahead(r, q);
+      const qu = q.isPlayer && choosing ? pull.choice.u0 : q.u;   // while the player chooses, the lane is a step up from where they were
+      if (a > -1.4 && a < CFG.bikeLen + 3.5 && (q.ai.drop ? qu < r.u + 0.3 : qu < r.u - 0.45 || D.line.includes(q))) lane = Math.max(lane, qu + CFG.dropLane);
+    }
+    if (lane) D.u = clamp(lane, 0.6, BOT_U_MAX);
+    r.targetU = D.u;
+  } else {
+    // The wheel has gone by: move in behind it. If the rider behind the slot hasn't made room (the
+    // player never has to), drop one more place.
+    const center = T.u + Math.max(Math.min(c, 2.4) - 0.6, 0) * T.shift;
+    r.targetU = clamp(center, 0.6, BOT_U_MAX);
+    if (Math.abs(r.u - center) < 0.35) return end(false);
+    const blocker = riders.find((q) => q !== r && q !== T && q.active && !q.ai.drop && Math.abs(ahead(q, r)) < CFG.bikeLen + 0.1 && q.u < r.u - 0.3 && q.u > center - 1);
+    D.block = blocker ? D.block + dt : 0;
+    if (blocker && (blocker.isPlayer || D.block > 2.5)) { D.to = T = blocker; D.block = 0; }
+  }
+  if (c > -7 && !choosing) { T.slotT = game.t + 0.4; T.slotBy = r; T.slotW = two ? 2 * CFG.bikeLen + 1.8 : CFG.bikeLen + 1.2; }
+  if (two) A.letIn = game.t + 6;
+  // Ease back along the line, then a kick to get on the wheel.
+  // With the player on the wheel behind (or still choosing) it's gentler, so they can stay on.
+  if (D.t < 0.45 || choosing) r.power = A.tempo * 1.1;   // clear of the wheel behind before easing
+  else if (two) { r.power = A.tempo * 1.5; keepGap(r, T, CFG.botGap, CFG.dropSlide, 0.4, 0.6); }
+  else { r.power = A.tempo * 1.9; keepGap(r, T, CFG.botGap, CFG.dropSlide, 0.4, 1.2); }
+  r.demandW = Math.min(r.power, A.tempo * 1.2);
+  const tu = r.targetU;
+  if (!two) giveRoom(r);
+  if (c < CFG.bikeLen + 0.3) r.targetU = Math.max(r.targetU, tu);   // room for the player, but never back down into the line
+  return true;
+}
+
+// The bot on your wheel goes by you and takes the front, with a jump if it has the legs. Each bot
+// behind takes the wheel in front of it, so the whole line goes by and you slot in where you can.
+// dir is the side you went to: up the track (+1) and they pull through on the inside, down it (-1)
+// and they come around the outside.
+function goBy(b, dir, jump = true) {
+  const P = player, A = b.ai;
+  A.bridging = false; A.soft = false; A.lead = 0; A.trainT = 0; A.drop = null;
+  A.attack = 6; A.through = true; b.sprint = jump && !b.gassed && nrg(b) > 0.2;   // a short jump: it ends as soon as they're clear of you
+  if (!jump) A.lead = 0.01;                                                         // no jump: straight into their pull
+  b.targetU = clamp(dir > 0 ? Math.min(b.u, P.u - CFG.botRoom) : Math.max(b.u, P.u + CFG.botRoom), 0.6, BOT_U_MAX);
+  const line = lineBehind(b).filter((q) => !q.isPlayer);
+  let lead = b;
+  for (const q of line) { q.ai.train = lead; q.ai.trainT = 9; q.ai.trainJ = jump ? 3 : 1; q.ai.attack = 0; q.ai.bridging = false; q.ai.chase = false; q.ai.drop = null; lead = q; }
+  return { n: line.length, last: lead };
+}
+
+// Swing off (either way) with bots lined up on your wheel and the line goes by on the other side:
+// swing up the track and they pull through inside you, swing down and they come around.
+// When the rival you're following pulls off, the choice is yours for pullWait seconds and the bots
+// on your wheel wait for it: hold your line and you've pulled through, steer up after the leader and
+// the bots pull through instead.
+const pull = { bot: null, off: 0, choice: null, follow: null, tipT: -999 };
+function pullOffCheck(dt) {
+  const P = player;
+  if (!P || !P.active || P.finished || P.exBusy || P.sprint || !game.control) { pull.bot = null; pull.off = 0; pull.choice = null; return; }
+  const behind = (lead, maxGap) => {   // nearest bot in lead's lane, on their wheel
+    let best = null, bc = 1e9;
+    for (const q of riders) {
+      if (q === lead || q === P || !q.active || q.finished || q.armed || q.pileUp || q.ai.drop) continue;
       const c = ahead(lead, q);
       if (c > CFG.bikeLen - 0.2 && c < CFG.bikeLen + maxGap && c < bc && Math.abs(lead.u - q.u) < CFG.width + 0.15) { bc = c; best = q; }
     }
     return best;
   };
   const now = behind(P, 3);
+  const C = pull.choice;
+  if (C) {
+    const L = C.lead;
+    C.t += dt; pull.off = 0;
+    if (now) C.bot = now;
+    if (!L.active || !L.ai.drop) { pull.choice = null; return; }
+    if (C.t < CFG.pullWait) return;
+    pull.choice = null; pull.bot = null;
+    const b = C.bot;
+    if (pull.follow !== L && P.lock !== L && P.u - C.u0 < CFG.pullOff) {   // held the line: it's your pull
+      if (b && Math.abs(game.t - pull.tipT) > 150) { pull.tipT = game.t; flash('YOUR PULL', 'You\'re on the front. Steer up the track to pull off when you\'ve done your turn', 3); }
+      return;
+    }
+    if (b && b.active && !b.armed && !b.pileUp && ahead(P, b) > 0 && ahead(P, b) < CFG.bikeLen + 5) {
+      const g = goBy(b, 1, false);   // no jump: you and the leader are easing back, so they just ride through
+      if (L.ai.drop) { L.ai.drop.to = g.last; L.ai.drop.wait = 9; }
+      flash(`${b.team.short} PULLS THROUGH`, g.n ? `${g.n} more on the wheel. Follow ${L.team.short} back into the line` : `Follow ${L.team.short} back onto the wheel`, 3);
+    } else if (L.ai.drop) L.ai.drop.wait = 0;   // nobody behind you to pull through: the leader gets going again
+    return;
+  }
   if (now) pull.bot = now;                                      // the bot on your wheel
   const b = pull.bot;
-  if (!b || !b.active || ahead(P, b) > CFG.bikeLen + 4 || ahead(P, b) < 0 || b.ai.attack > 0 || b.ai.chase) { pull.bot = null; pull.off = 0; return; }
+  if (!b || !b.active || ahead(P, b) > CFG.bikeLen + 4 || ahead(P, b) < 0 || b.ai.attack > 0 || b.ai.chase || b.ai.drop) { pull.bot = null; pull.off = 0; return; }
   // Count how far you steer off your line in one direction (being carried along by a wheel you're
   // locked onto doesn't count).
   const steering = Math.abs(input.steer) > CFG.magnetBreak && Math.abs(P.uDot) > 0.4 && Math.sign(P.uDot) === Math.sign(input.steer);
@@ -1171,13 +1344,8 @@ function pullOffCheck(dt) {
   else pull.off -= Math.sign(pull.off) * Math.min(Math.abs(pull.off), dt * 0.8);
   if (Math.abs(pull.off) < CFG.pullOff) return;
   const dir = Math.sign(pull.off);                              // the side you went to
-  const A = b.ai;
-  A.bridging = false; A.soft = false; A.lead = 0; A.trainT = 0;
-  A.attack = 6; A.through = true; b.sprint = !b.gassed && nrg(b) > 0.2;   // a short jump: it ends as soon as they're clear of you
-  b.targetU = clamp(dir > 0 ? Math.min(b.u, P.u - CFG.botRoom) : Math.max(b.u, P.u + CFG.botRoom), 0.6, BOT_U_MAX);
-  let lead = b, n = 0;
-  for (let q; n < 8 && (q = behind(lead, 3, b)); lead = q, n++) { q.ai.train = lead; q.ai.trainT = 9; q.ai.trainJ = 3; q.ai.attack = 0; q.ai.bridging = false; q.ai.chase = false; }
-  flash(`${b.team.short} COMES THROUGH`, n ? `${n} more on the wheel. Slot in behind` : 'You swung off, they take the front', 3);
+  const g = goBy(b, dir);
+  flash(`${b.team.short} ${dir > 0 ? 'PULLS THROUGH' : 'COMES AROUND'}`, g.n ? `${g.n} more on the wheel. Slot in behind` : dir > 0 ? 'You pulled off, they take the front' : 'You moved down, they go by outside', 3);
   pull.bot = null; pull.off = 0;
 }
 
@@ -1266,7 +1434,7 @@ function aiControl(r, dt) {
       return;
     }
   }
-  // In the line that's coming through after the player swung off: stay on the wheel in front.
+  // In the line that's going by after the player swung off: stay on the wheel in front.
   if (A.trainT > 0) {
     A.trainT -= dt;
     const t = A.train, c = t && t.active && !t.armed && !pitting(t) ? ahead(t, r) : -1;
@@ -1284,21 +1452,26 @@ function aiControl(r, dt) {
     }
     A.trainT = 0; r.sprint = false;   // the line is through (or broke up): sit down
   }
-  A.decide -= dt;
   blueFlag(r, dt);
-  // A lapped rider giving way on the outside isn't a wheel to follow: go by on the inside.
-  const near = nearestAhead(r, 30, (o) => pitting(o) || (o.d < r.d - S / 2 && (o.blue > 0 || o.isPlayer)));
+  if (A.drop && dropBack(r, dt)) return;
+  // Just slotted in with the player on your wheel: keep the slot open behind you until they're in.
+  if (A.letIn > game.t && P && P.lock === r && Math.abs(P.u - r.u) > 0.4) { r.slotT = game.t + 0.4; r.slotBy = P; r.slotW = CFG.bikeLen + 1.2; }
+  A.decide -= dt;
+  // A lapped rider giving way on the outside isn't a wheel to follow: go by on the inside. Nor is a
+  // rider who has pulled off and is dropping back: hold the line and pull through inside them.
+  const near = nearestAhead(r, 30, (o) => pitting(o) || !!o.ai.drop || (o.d < r.d - S / 2 && (o.blue > 0 || o.isPlayer)));
   if (A.decide <= 0) {
     A.decide = rand(0.2, 0.35);
     if (A.attack > 0) { /* keep the attack line */ }
-    else if (A.passing > 0) { /* coming through to take a pull */ }
+    else if (A.passing > 0) { /* coming around to take the front */ }
     else if (near && near.c < 15) {
       A.lead = 0; A.soft = false; A.hunt = false;
-      r.targetU = clamp(near.o.u + Math.max(Math.min(near.c, 2.4) - 0.6, 0) * near.o.shift, 0.6, W - 1);
-      // The rider in front has done their pull and sat up: come through and take the front. That's
-      // how the pack keeps rolling at 24-25 mph instead of sitting up behind whoever is in the wind.
-      // The same goes for any wheel that's going nowhere: a gassed rider, or one a lap down.
-      const slow = near.o.isPlayer ? near.o.v < 9 && !game.yellow : near.o.ai.soft || near.o.gassed || near.o.d < r.d - S / 2;
+      // On the player's wheel while they choose whether to pull through: hold the line, don't follow them up the track.
+      if (!(near.o.isPlayer && pull.choice)) r.targetU = clamp(near.o.u + Math.max(Math.min(near.c, 2.4) - 0.6, 0) * near.o.shift, 0.6, W - 1);
+      // A wheel that's going nowhere (a rider who sat up with nobody to pull through, a gassed rider,
+      // one a lap down): come around it on the outside and take the front. A rider who is sitting on
+      // stays put.
+      const slow = near.o.isPlayer ? near.o.v < 9 && !game.yellow : near.o.ai.soft && A.sitOn < game.t || near.o.gassed || near.o.d < r.d - S / 2;
       if (slow && !game.yellow && r.blue <= 0 && near.c < 6 && nrg(r) > 0.3 && !r.gassed && !r.armed && Math.random() < 0.5) {
         A.passing = rand(5, 8); r.targetU = clamp(near.o.u + (near.o.u < 4 ? 1.3 : -1.3), 0.6, BOT_U_MAX);
       }
@@ -1312,18 +1485,24 @@ function aiControl(r, dt) {
       // Nobody on a wheel within reach. Someone up the road who is ahead in the race (not a rider
       // you're lapping)? Then you're chasing, not leading: ride hard to get back on, the way a fresh
       // rider out of the pits chases the pack down.
-      const far = nearestAhead(r, r.freshT > 0 ? 200 : 140, (o) => pitting(o) || o.d < r.d);
+      const far = nearestAhead(r, r.freshT > 0 ? 200 : 140, (o) => pitting(o) || !!o.ai.drop || o.d < r.d);
       A.hunt = !!far && nrg(r) > 0.3 && !r.gassed;
       r.targetU = 1.0;
-      if (A.hunt) {
-        A.lead = 0; A.soft = false;
-        if (far.c < 30 && nrg(r) > 0.5 && !r.sprint && Math.random() < 0.5 * A.aggr) { r.sprint = true; A.bridging = true; }
+      if (A.hunt && far.c < 30 && nrg(r) > 0.5 && !r.sprint && Math.random() < 0.5 * A.aggr) { r.sprint = true; A.bridging = true; }
+      // On the front, leading the race or leading a chase: do a pull, then pull off so the line on
+      // your wheel pulls through. That's how the pack keeps rolling at 24-25 mph instead of sitting
+      // up behind whoever is in the wind. If the rider on the wheel sits on (or there's nobody
+      // there), sit up for a few seconds and then get going again: the pack never stops rolling.
+      if (A.soft) {
+        if (game.t > A.softEnd) { A.soft = false; A.lead = 0.01; A.softFor = rand(2.5, 5); } else r.targetU = A.softU;
       } else {
         A.lead += 0.3;
-        // Pull done: sit up and drift off the line so the next rider comes by. If nobody does within
-        // a few seconds, get going again: on a quarter-mile oval the pack never stops rolling.
-        if (A.lead > A.pull) { A.soft = true; r.targetU = 3.4; }
-        if (A.lead > A.pull + A.softFor) { A.soft = false; A.lead = 0.01; A.pull = rand(6, 14); A.softFor = rand(2.5, 5); }
+        if (A.lead > A.pull && !game.yellow && r.blue <= 0 && !r.sprint && !r.armed) {
+          const line = lineBehind(r);
+          if (line.length) pullOff(r, line);
+          else if (A.hunt) A.lead = 0.01;   // chasing alone: no sitting up
+          else { A.soft = true; A.softEnd = game.t + A.softFor; A.softU = 1.0; A.pull = rand(6, 14); }
+        }
       }
     }
   }
@@ -1334,7 +1513,7 @@ function aiControl(r, dt) {
   }
   if (A.attack > 0) {
     A.attack -= dt;
-    // Coming through after the player swung off: sit down as soon as you're clear of them.
+    // Going by after the player swung off: sit down as soon as you're clear of them.
     if (A.through && (!P || !P.active || P.finished || ahead(r, P) > CFG.bikeLen + 0.5)) A.attack = 0;
     if (A.attack <= 0) { r.sprint = false; A.through = false; }
   } else A.through = false;
