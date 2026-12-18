@@ -3347,7 +3347,7 @@ function startRace() {
   $('skip').textContent = game.sprintLaps ? `SKIP TO LAP ${game.totalLaps - game.sprintLaps} ▶` : 'SKIP TO TURN 4 ▶';
   if (game.sprintLaps) { $('hud').classList.add('cine', 'sprintIn'); $('cineBars').classList.add('on'); }   // a cutscene until you're on the bike
   { const f = tp(player.d, player.u); for (let i = 0; i < NSTREAK; i++) seedStreak(i, f.x, f.z, true); }
-  flash('PACE LAP', `${TEAMS[game.teamIdx].name} starts P3, outside of row 1 · ${game.sprintLaps ? `the last ${game.sprintLaps} laps` : `${game.totalLaps} laps`}`, 4);
+  flash('PACE LAP', `${TEAMS[game.teamIdx].name} starts P3, outside of row 1 · ${game.sprintLaps ? `the last ${game.sprintLaps} laps` : `${game.totalLaps} laps`}`, 7);
 }
 
 function cutToTurn4() {
@@ -3364,8 +3364,8 @@ function paceStep(dt) {
     r.power = 140; r.sprint = false;
   }
   const leadD = pace.d - 10;
-  if (!game.cutDone && game.sprintLaps && game.t > 4) {
-    // Sprint intro: a few seconds of the pace lap, then cut to the pack coming to the line for the green.
+  if (!game.cutDone && game.sprintLaps && game.t > 7) {   // after the PACE LAP card has had its time
+    // Sprint intro: seven seconds of the pace lap, then cut to the pack coming to the line for the green.
     const k = S + LINE - 30 - leadD; pace.d += k; for (const r of riders) { r.d += k; r.u = r.gridU; }
     game.cutDone = true;
     const c = tp(S + LINE + 24, -2.6), f = tp(S + LINE - 36, 4); cam.mode = 'race'; cam.pos.set(c.x, 2.1, c.z); cam.look.set(f.x, 0.8, f.z);
