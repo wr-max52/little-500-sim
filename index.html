@@ -517,8 +517,9 @@ function checkExchange(r, now) {
     r._lastPhase = r.exPhase;
   }
   if (dist < -CFG.pitLen - 0.5) {                          // went past the pit without handing off
-    r.exLap++; r._hotWarned = false;
-    if (r.isPlayer) flash('MISSED THE EXCHANGE', 'Go around and try again');
+    r.exLap++; r._hotWarned = false; r.misses = (r.misses || 0) + 1;
+    // The player gets one more lap to make the exchange; a second miss ends the race.
+    if (r.isPlayer) { if (r.misses >= 2) forfeit(r); else { flash('MISSED THE EXCHANGE', 'One more chance: exchange next lap or you are out', 4); buzz([60, 40, 60]); } }
     return;
   }
   if (dist <= 0 && dist >= -CFG.pitLen - 0.4 && r.u >= PIT_U - 0.3) {
@@ -1918,6 +1919,28 @@ function onPlayerExchange(r, now) {
   $('exCard').classList.remove('hidden');
   cam.mode = 'side'; sfx.cheer(2); buzz(30);
   setTimeout(() => { if (game.state === 'race') cam.mode = 'chase'; }, 3500);
+}
+
+// Rode past the pit twice without handing off: the race is lost.
+function forfeit(p) {
+  game.state = 'results'; game.control = false;
+  $('hud').classList.add('hidden'); $('exCard').classList.add('hidden'); $('msg').classList.remove('show'); msgT = 0;
+  const laps = p.lapCross, times = []; for (let i = 1; i < laps.length; i++) times.push(laps[i] - laps[i - 1]);
+  const avg = times.length ? times.reduce((a, b) => a + b, 0) / times.length : 0;
+  $('resPanel').innerHTML = `<h1 class="down">YOU FORGOT TO EXCHANGE</h1>
+    <div class="sub">${p.team.name} rode past the pit twice without handing off. Race lost.</div>
+    <div class="stat">
+      <div><div class="l">LAPS RIDDEN</div><div class="v">${Math.max(0, raceLaps(p.d))}</div></div>
+      <div><div class="l">AVG LAP</div><div class="v">${avg ? avg.toFixed(2) + 's' : '–'}</div></div>
+      <div><div class="l">MISSED EXCHANGES</div><div class="v down">${p.misses}</div></div>
+      <div><div class="l">TOP SPEED</div><div class="v">${(p.topV * MPS_TO_MPH).toFixed(1)} mph</div></div>
+    </div>
+    <div class="note">Signal, burn, swing outside into the pit lane, then hold BRAKE and hand off under 16 mph inside your pit box.</div>
+    <button class="big" id="again">RIDE IT AGAIN</button><button class="ghost" id="toMenu">Change team / settings</button>`;
+  $('results').classList.remove('hidden');
+  $('again').onclick = () => startRace();
+  $('toMenu').onclick = () => { $('results').classList.add('hidden'); $('menu').classList.remove('hidden'); };
+  buzz([80, 60, 80, 60, 200]);
 }
 
 function finish() {
