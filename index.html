@@ -307,7 +307,7 @@ const GREEN_JERSEY = '#1fa64a';
 // Quarter-mile oval. A Little 500 lap is 50.95 mi / 200 = 0.2548 mi ≈ 410 m on the inside line.
 // s runs along the inside edge, u is meters out from the inside edge (0..W).
 // Front straight (south side, main grandstand) runs +x; the field turns left.
-const R0 = 36.5, W = 9, L = 90.5;
+const R0 = 36.5, W = 10.5, L = 90.5;
 const S = 2 * L + 2 * Math.PI * R0;
 const T1 = L, T2 = L + Math.PI * R0, T3 = 2 * L + Math.PI * R0;
 const LINE = L / 2;         // start/finish: halfway down the front straight
@@ -2285,7 +2285,7 @@ function startRace() {
     if (bs < 0) best = [...Array(PIT_SLOTS).keys()].find((k) => !taken.has(k));
     taken.add(best); pits.push(best);
   }
-  const lanes = [1.4, 4.5, 7.6];
+  const lanes = [1.4, 4.1, 6.8];   // rows of three, all inside the pit lane line
   const frontD = T2 + 22;                  // front row starts on the back straight, behind the pace car
   gridTeams.forEach((team, i) => {
     const r = new Rider(team, i, i === 2);
@@ -2305,7 +2305,7 @@ function startRace() {
   });
   buildPits();
   order = [...riders];
-  pace.d = frontD + 10; pace.u = 4.5; pace.v = CFG.paceV; pace.exited = false; pace.exitT = 0; paceCar.visible = true;
+  pace.d = frontD + 10; pace.u = 4.1; pace.v = CFG.paceV; pace.exited = false; pace.exitT = 0; paceCar.visible = true;
   game.state = 'pace'; game.t = 0; game.control = false; game.greenT = 0; game.endT = 0; game.exchangedAllT = 0; game.cutDone = false;
   cam.mode = 'track'; { const f = tp(frontD + 8, -9); cam.pos.set(f.x, 1.4, f.z); }
   setStandFlag('#ffcc33');
