@@ -1958,7 +1958,7 @@ function wearables(p, o) {
   // In the hands (poses 'rail' and 'stand'): a camera at the chest, a coach's whiteboard, a tie for a suit.
   const prop = (geo, m, x, y, z) => { const k = new THREE.Mesh(geo, m); k.position.set(x, y, z); k.castShadow = true; p.root.add(k); return k; };
   if (o.prop === 'camera') { prop(BOX, mat('#17181a', { roughness: 0.5 }), 0.4, 1.17, 0).scale.set(0.09, 0.1, 0.15); const l = prop(LENS_GEO, mat('#0c0c0d', { roughness: 0.4 }), 0.5, 1.17, 0); l.scale.set(0.14, 0.04, 0.04); }
-  if (o.prop === 'board') { prop(BOX, mat('#2a2c30'), 0.41, 1.2, 0).scale.set(0.02, 0.44, 0.6); const f = prop(BOARD_FACE, boardMat(), 0.422, 1.2, 0); f.castShadow = false; }
+  if (o.prop === 'board') { prop(BOX, mat('#2a2c30'), 0.45, 1.2, 0).scale.set(0.02, 0.44, 0.6); const f = prop(BOARD_FACE, boardMat(), 0.462, 1.2, 0); f.castShadow = false; }
   if (o.tie) { prop(BOX, mat('#f4f2ea'), 0.118, 1.37, 0).scale.set(0.02, 0.1, 0.1); prop(BOX, mat(o.tie), 0.128, 1.27, 0).scale.set(0.012, 0.26, 0.045); }
 }
 const DOME = new THREE.SphereGeometry(1, 16, 7, 0, Math.PI * 2, 0, Math.PI / 2), BOX = new THREE.BoxGeometry(1, 1, 1);
