@@ -374,12 +374,13 @@ const CFG = {
   // Energy (VO2 max model). vo2maxW is the power at the rider's aerobic ceiling. About
   // 87% of it (critical power, 313 W) can be held on oxygen alone. Any watt above that comes out of
   // a fixed anaerobic reserve (wPrime, joules), and riding below it pays the reserve back at
-  // recoverK joules per joule (the body refills slower than it spends).
+  // recoverK joules per joule (the body refills slower than it spends). In a draft (the bar reads
+  // DRAFTING) it refills draftRecover times faster than that.
   // In the wind at tempo you sit just over critical power and the bar drains slowly. On a wheel the
   // same speed costs up to 100 W less, so the bar grows. A sprint is about 2.4x VO2 max and empties
   // the bar in ~22 s. Empty it and you're gassed (no sprint, gasPower of your watts) until the bar
   // is back to gassedUntil.
-  vo2maxW: 360, cpFrac: 0.87, wPrime: 12000, recoverK: 0.5, effortTau: 1.2, airShare: 0.7,
+  vo2maxW: 360, cpFrac: 0.87, wPrime: 12000, recoverK: 0.5, draftRecover: 1.5, effortTau: 1.2, airShare: 0.7,
   gasPower: 0.85, gassedUntil: 0.12, sprintMin: 0.05,
   // Wheel magnet: how deep a draft grabs you, from how far back, the gap you're held at and how
   // much steering breaks the pull.
@@ -590,12 +591,13 @@ function integrate(r, dt) {
 // Energy: effort is the power the rider is pushing, less the share of it the draft takes off.
 // About 70% of tempo power goes into the air, and a draft removes that fraction of the air, so a
 // 40% draft makes 335 W feel like about 240 W. Effort lags a little, like oxygen uptake does.
-// Above critical power the reserve drains watt for watt; below it, it refills.
+// Above critical power the reserve drains watt for watt; below it, it refills, and faster in a draft.
 function updateEnergy(r, dt) {
   const pInst = Math.max(r.demandW ?? r.power, 0) * (r.gassed ? CFG.gasPower : 1) * (1 - CFG.airShare * r.draft);
   r.effortW = lerp(r.effortW, pInst, 1 - Math.exp(-dt / CFG.effortTau));
   const surplus = CP - r.effortW;
-  r.energy = clamp(r.energy + (surplus > 0 ? surplus * CFG.recoverK : surplus) * dt, 0, CFG.wPrime);
+  const refill = CFG.recoverK * (r.draft > 0.12 ? CFG.draftRecover : 1);
+  r.energy = clamp(r.energy + (surplus > 0 ? surplus * refill : surplus) * dt, 0, CFG.wPrime);
   if (r.energy <= 0 && !r.gassed) {
     r.gassed = true; r.sprint = false;
     if (r.isPlayer) { flash('GASSED', 'Reserve is empty. Get on a wheel to recover'); buzz([40, 40, 40]); }
