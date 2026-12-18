@@ -6,11 +6,14 @@ A browser bike-race sim of the men's Little 500 at Bill Armstrong Stadium. It is
 
 ## Controls
 
-| | Phone | Desktop |
+| | Phone | Computer |
 |---|---|---|
-| Pick your lane | Slide your thumb on the **lane bar** (bottom left) | ← → or A / D |
+| Pick your lane | Slide your thumb on the **lane bar** (bottom left) | ← → or A / D, or drag the lane bar |
 | Sprint on / off | Tap **SPRINT**, or tap the screen | Space, or click |
 | Brake into the pit | Hold **BRAKE** (the sprint button turns blue on your exchange lap) | Hold Space |
+| Pause / mute | The ❚❚ and ♪ buttons, top right | P (or Esc) / M |
+| Fullscreen / restart | | F / R |
+| Start, skip the pace lap | **TO THE LINE**, **SKIP TO TURN 4** | Enter |
 
 You pedal automatically at tempo (335 W). A sprint pushes 860 W. You get 60 s of sprint, and an empty tank refills in 30 s.
 
@@ -38,6 +41,14 @@ You pedal automatically at tempo (335 W). A sprint pushes 860 W. You get 60 s of
 - Flags on the stands, the flag stand and the corner flags stream downwind. Gusts lift cinder dust, the trees sway, and the goal nets move.
 - In the HUD, a wind arrow shows the wind relative to you (head, tail or cross), plus gust warnings and a draft meter.
 - The wind noise in your ears drops when you're in a draft.
+
+## Look, and how it holds up on a phone
+
+- The stadium is modelled on race day at Bill Armstrong: dark cinders with a packed groove, the truss gantry and START · Little 500 · FINISH banner over the line, checkered banners on the wall, the crimson press box, full aluminum bleachers, team canopies in the pits and numbered jerseys.
+- Everything is drawn in the browser. Surfaces are generated from smooth noise at load, and one painted sky lights the scene, so there are no image files to download.
+- Three quality tiers (phone, tablet, computer) set texture size, shadow resolution, crowd density and tree count. They are in the `Q` block.
+- If frames run slow the game lowers its render resolution a step. If that doesn't help (the browser is capping the frame rate, as in low power mode), it puts the resolution back.
+- The layout follows the screen: portrait and landscape phones keep the lane bar and sprint button under your thumbs, and a computer gets larger readouts, a centred lane bar and key hints.
 
 ## Tuning
 
