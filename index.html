@@ -21,18 +21,27 @@
 
   /* ---------- HUD ---------- */
   #hud { position:fixed; inset:0; pointer-events:none; padding: var(--st) var(--sr) var(--sb) var(--sl); z-index:2; }
-  #top { display:flex; gap:6px; padding:8px 8px 0; align-items:stretch; }
+  #top { display:flex; justify-content:flex-end; gap:6px; padding:8px 8px 0; align-items:stretch; }   /* wind, position and lap sit top right; the map has the top left */
   .box { background:var(--hud); border-radius:9px; padding:5px 10px 6px; border:1px solid var(--line); -webkit-backdrop-filter:blur(10px) saturate(1.2); backdrop-filter:blur(10px) saturate(1.2); box-shadow:0 2px 10px rgba(0,0,0,.25); }
   .box .l { font-size:9.5px; letter-spacing:.14em; opacity:.65; font-weight:700; }
   .box .v { font-size:20px; font-weight:800; font-variant-numeric:tabular-nums; line-height:1.05; }
   .box .v small { font-size:12px; opacity:.65; font-weight:600; }
-  #top .box:first-child { border-left:3px solid #c21b1b; }
-  #windBox { margin-left:auto; display:flex; align-items:center; gap:8px; }
+  #posBox { border-left:3px solid #c21b1b; }
+  #windBox { display:flex; align-items:center; gap:8px; }
   #windArrow { width:34px; height:34px; transition:transform .15s linear; }
   #windTxt .v { font-size:15px; }
-  #windTxt .l { white-space:nowrap; }
   #gust { color:var(--warn); font-weight:800; font-size:11px; letter-spacing:.1em; }
-  #mini { position:absolute; left:calc(var(--sl) + 8px); top:calc(var(--st) + 62px); width:112px; height:72px; background:var(--hud); border-radius:9px; border:1px solid var(--line); }
+  /* Top left: the track map, with the gap board under it and the exchange warning under that when it's up. */
+  #leftCol { position:absolute; left:calc(var(--sl) + 8px); top:calc(var(--st) + 8px); display:flex; flex-direction:column; align-items:flex-start; gap:6px; pointer-events:none; }
+  #mini { display:block; width:112px; height:72px; background:var(--hud); border-radius:9px; border:1px solid var(--line); }
+  #gaps { box-sizing:border-box; min-width:112px; background:var(--hud); border:1px solid var(--line); border-radius:9px; padding:4px 8px 5px; font-size:10px; font-weight:800; line-height:1.5; }
+  #gaps .h { font-size:8px; letter-spacing:.12em; opacity:.6; margin-bottom:1px; }
+  #gaps .h.y { color:#ffd000; opacity:1; }
+  #gaps .g { display:flex; align-items:center; gap:5px; white-space:nowrap; }
+  #gaps .g i { width:7px; height:7px; border-radius:2px; flex:none; }
+  #gaps .g span { margin-left:auto; padding-left:8px; opacity:.75; font-variant-numeric:tabular-nums; }
+  #gaps .g.me { color:#ffe066; }
+  #gaps .sep { height:1px; background:var(--line); margin:2px 0; }
   #draftWrap { position:absolute; left:128px; right:128px; top:calc(var(--st) + 66px); text-align:center; max-width:340px; margin:0 auto; }
   /* Draft meter: a thin bar at the top that grows from the middle outwards. Full and green means you're tucked right in. */
   #draftBar { position:relative; height:8px; border-radius:4px; background:rgba(0,0,0,.5); overflow:hidden; border:1px solid rgba(255,255,255,.2); transition:border-color .2s, box-shadow .2s; }
@@ -62,18 +71,15 @@
   #msg { position:absolute; left:50%; top:31%; transform:translate(-50%,-50%); text-align:center; font-weight:900; font-style:italic; font-size:clamp(22px,6.4vw,54px); text-shadow:0 2px 14px rgba(0,0,0,.75), 0 0 2px rgba(0,0,0,.6); letter-spacing:.02em; opacity:0; transition:opacity .25s; width:92vw; }
   #msg small { display:block; font-style:normal; font-size:clamp(12px,3.4vw,18px); font-weight:700; opacity:.92; margin-top:4px; letter-spacing:.01em; }
   #msg.show { opacity:1; }
-  #sys { position:absolute; right:calc(var(--sr) + 8px); top:calc(var(--st) + 62px); display:flex; gap:6px; align-items:center; pointer-events:auto; }
-  /* Flag status: a little flag on a pole in the colour the flag stand is showing. On a phone held upright it hangs under the pause button, clear of the draft bar. */
-  #flagPole { position:absolute; top:calc(100% + 7px); right:40px; width:34px; height:38px; filter:drop-shadow(0 0 1px rgba(0,0,0,.8)) drop-shadow(0 2px 4px rgba(0,0,0,.5)); pointer-events:none; }
-  .desk #flagPole { right:80px; }   /* the fullscreen button shifts pause one place left */
+  #sys { position:absolute; right:calc(var(--sr) + 8px); top:calc(var(--st) + 62px); display:flex; flex-direction:column-reverse; gap:7px; align-items:flex-end; pointer-events:auto; }   /* upright phone: the flag hangs under the button, clear of the draft bar */
+  /* Flag status: a little flag on a pole in the colour the flag stand is showing. It sits beside the pause button, the only button left up here. */
+  #flagPole { position:relative; width:34px; height:34px; filter:drop-shadow(0 0 1px rgba(0,0,0,.8)) drop-shadow(0 2px 4px rgba(0,0,0,.5)); pointer-events:none; }
   #flagPole::before { content:''; position:absolute; left:0; top:0; bottom:0; width:3px; border-radius:2px; background:linear-gradient(90deg, #f4f4f4, #9a9a9a); }
   #flag { position:absolute; left:3px; right:0; top:2px; height:62%; background:#1fbf4a; clip-path:polygon(0 8%, 25% 0, 50% 8%, 75% 16%, 100% 8%, 100% 92%, 75% 100%, 50% 92%, 25% 84%, 0 92%); animation:flagWave 1.3s ease-in-out infinite alternate; }
   #flag::after { content:''; position:absolute; inset:0; background:linear-gradient(90deg, rgba(0,0,0,.18), rgba(255,255,255,.22) 30%, rgba(0,0,0,.14) 62%, rgba(255,255,255,.12)); }
   @keyframes flagWave { to { clip-path:polygon(0 8%, 25% 16%, 50% 8%, 75% 0, 100% 8%, 100% 92%, 75% 84%, 50% 92%, 25% 100%, 0 92%); } }
   @media (prefers-reduced-motion: reduce) { #flag { animation:none; } }
-  #sys button { width:34px; height:30px; border-radius:8px; border:1px solid var(--line); background:var(--hud); color:var(--cream); font-size:12px; font-weight:800; padding:0; cursor:pointer; }
-  #sys button.off { opacity:.45; text-decoration:line-through; }
-  #sys #bLine { width:auto; padding:0 9px; white-space:nowrap; }
+  #sys button { width:42px; height:34px; border-radius:9px; border:1px solid var(--line); background:var(--hud); color:var(--cream); font-size:13px; font-weight:800; padding:0; cursor:pointer; }
   #speed { position:absolute; left:calc(var(--sl) + 10px); bottom:calc(var(--sb) + 116px); overflow:hidden; background:var(--hud); border:1px solid var(--line); border-radius:9px; padding:4px 12px; font-weight:800; font-variant-numeric:tabular-nums; font-size:15px; white-space:nowrap; }
   #speed span { opacity:.6; font-weight:600; }
 
@@ -81,9 +87,6 @@
   #laneZone { pointer-events:none; width:min(56vw, 330px); padding-top:26px; }
   #laneLbl { font-size:9.5px; letter-spacing:.14em; opacity:.8; font-weight:700; display:flex; justify-content:space-between; margin-bottom:3px; text-shadow:0 1px 3px #000; }
   #lane { width:100%; height:66px; display:block; border-radius:11px; background:var(--hud); border:1px solid var(--line); }
-  #toggles { position:absolute; right:calc(var(--sr) + 8px); top:calc(var(--st) + 150px); display:flex; flex-direction:column; gap:6px; align-items:flex-end; }
-  #toggles button { pointer-events:auto; background:var(--hud); color:var(--cream); border:1px solid var(--line); border-radius:18px; padding:7px 12px; font-weight:800; font-size:12px; cursor:pointer; }
-  #toggles button.on { background:rgba(34,120,66,.85); }
   #steerHint { position:absolute; left:0; right:0; top:46%; display:flex; justify-content:space-between; padding:0 6px; font-size:34px; font-weight:900; opacity:0; transition:opacity .4s; }
   #steerHint span { background:rgba(0,0,0,.35); border-radius:50%; width:56px; height:56px; display:flex; align-items:center; justify-content:center; transition:background .1s, transform .1s; }
   #steerHint span.on { background:rgba(255,224,102,.85); color:#1a0f00; transform:scale(1.12); }
@@ -104,11 +107,36 @@
   #sprint.gassed { filter:grayscale(.8) brightness(.7); }
   #sprint.locked { opacity:.45; }
   #skip { pointer-events:auto; position:absolute; left:50%; transform:translateX(-50%); bottom:calc(var(--sb) + 214px); white-space:nowrap; background:var(--hud); color:var(--cream); border:1px solid rgba(255,255,255,.3); border-radius:20px; padding:8px 14px; font-weight:800; font-size:13px; cursor:pointer; }
-  #keys { display:none; position:absolute; left:50%; bottom:calc(var(--sb) + 10px); transform:translateX(-50%); font-size:11.5px; opacity:.8; white-space:nowrap; text-shadow:0 1px 3px #000; }
   kbd { display:inline-block; min-width:20px; text-align:center; font:700 11px/1 ui-monospace, Menlo, monospace; padding:4px 6px; margin:0 3px 0 10px; border-radius:5px; background:rgba(12,12,14,.7); border:1px solid rgba(255,255,255,.3); border-bottom-width:2px; }
-  #pause { position:fixed; inset:0; z-index:8; display:flex; align-items:center; justify-content:center; background:rgba(0,0,0,.5); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); cursor:pointer; }
-  #pause b { display:block; font-size:clamp(32px,8vw,64px); font-weight:900; font-style:italic; letter-spacing:.04em; }
-  #pause div { text-align:center; } #pause span { opacity:.8; font-weight:600; }
+  /* ---------- Pause menu: everything that isn't the race right now. The running order, exchanges, restarts, sound and controls. ---------- */
+  #pause { position:fixed; inset:0; z-index:8; display:flex; align-items:center; justify-content:center; padding:calc(var(--st) + 10px) calc(var(--sr) + 10px) calc(var(--sb) + 10px) calc(var(--sl) + 10px); background:rgba(0,0,0,.5); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); cursor:pointer; }
+  #pausePanel { cursor:default; width:min(430px, 100%); padding:14px 16px 16px; touch-action:pan-y; overscroll-behavior:contain; }
+  .pHead { display:flex; align-items:baseline; justify-content:space-between; gap:10px; }
+  .pHead h3 { margin:0; font-size:clamp(26px,7vw,34px); line-height:1; font-weight:900; font-style:italic; letter-spacing:.03em; }
+  .pHead span { font-size:11px; font-weight:800; letter-spacing:.1em; opacity:.7; text-align:right; }
+  #pause .big { margin-top:12px; padding:13px; }
+  #pause .ghost { margin-top:8px; padding:11px; }
+  #pause .ghost small { opacity:.6; margin-left:6px; font-weight:700; }
+  #pause h2 { margin:14px 0 7px; }
+  #pause .stat { margin-top:12px; gap:6px; }
+  #pause .stat > div { padding:6px 10px; }
+  #pause .stat .v { font-size:19px; }
+  #pause .stat .v.warn { color:var(--warn); }
+  #pBoard { max-height:238px; overflow-y:auto; overscroll-behavior:contain; touch-action:pan-y; background:rgba(255,255,255,.05); border-radius:10px; padding:3px 10px; font-size:12px; font-weight:800; }
+  #pBoard .g { display:flex; align-items:center; gap:7px; white-space:nowrap; padding:4px 0; }
+  #pBoard .g + .g { border-top:1px solid rgba(255,255,255,.07); }
+  #pBoard .g b { width:17px; text-align:right; opacity:.7; font-variant-numeric:tabular-nums; }
+  #pBoard .g i { width:9px; height:9px; border-radius:2px; flex:none; }
+  #pBoard .g .n { overflow:hidden; text-overflow:ellipsis; }
+  #pBoard .g em { margin-left:auto; padding-left:8px; font-style:normal; font-size:10.5px; opacity:.6; }
+  #pBoard .g .t { min-width:64px; text-align:right; opacity:.8; font-variant-numeric:tabular-nums; }
+  #pBoard .g.me { color:#ffe066; }
+  .pSet { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+  .pSet button { padding:10px 6px; border-radius:10px; border:1px solid rgba(255,255,255,.2); background:rgba(255,255,255,.07); color:var(--cream); font-weight:800; font-size:12.5px; letter-spacing:.03em; white-space:nowrap; cursor:pointer; }
+  .pSet button.on { background:rgba(34,120,66,.85); border-color:transparent; }
+  #trackName { font-size:11.5px; font-weight:700; opacity:.75; margin-top:7px; min-height:14px; }
+  #pause .ctl { font-size:12px; line-height:1.4; gap:5px 12px; }
+  @media (min-width: 700px) { #pausePanel { width:min(800px, 100%); } .pCols { display:grid; grid-template-columns:1fr 1fr; gap:0 20px; align-items:start; } }
 
   /* ---------- Panels ---------- */
   .screen { position:fixed; inset:0; z-index:4; display:flex; align-items:center; justify-content:center; padding: calc(var(--st) + 12px) 12px calc(var(--sb) + 12px); background:linear-gradient(180deg, rgba(40,0,0,.25), rgba(0,0,0,.6)); overflow-y:auto; touch-action:pan-y; }
@@ -181,31 +209,19 @@
   #exCard .stat .v { font-size:18px; } #exCard .stat .v small { font-size:11px; opacity:.7; font-weight:700; }
   #exCard .big { margin-top:10px; padding:12px; font-size:17px; }
   #exX { position:absolute; top:8px; right:8px; width:32px; height:32px; border-radius:50%; border:1px solid var(--line); background:rgba(255,255,255,.08); color:var(--cream); font-size:14px; font-weight:800; cursor:pointer; padding:0; }
-  #exCount { position:absolute; left:calc(var(--sl) + 8px); top:calc(var(--st) + 140px); background:var(--hud); border:1px solid var(--line); border-radius:9px; padding:4px 9px; font-size:11px; font-weight:800; letter-spacing:.06em; white-space:nowrap; }
-  #exCount.short { color:var(--warn); }
+  #exCount { background:var(--hud); border:1px solid var(--warn); color:var(--warn); border-radius:9px; padding:4px 9px; font-size:11px; font-weight:800; letter-spacing:.06em; white-space:nowrap; }
   /* Gap board: like the broadcast's ticker, the leaders and you with the gap to the leader */
-  #gaps { position:absolute; left:calc(var(--sl) + 8px); top:calc(var(--st) + 168px); background:var(--hud); border:1px solid var(--line); border-radius:9px; padding:4px 8px 5px; font-size:10px; font-weight:800; line-height:1.5; min-width:104px; pointer-events:none; }
-  #gaps .h { font-size:8px; letter-spacing:.12em; opacity:.6; margin-bottom:1px; }
-  #gaps .h.y { color:#ffd000; opacity:1; }
-  #gaps .g { display:flex; align-items:center; gap:5px; white-space:nowrap; }
-  #gaps .g i { width:7px; height:7px; border-radius:2px; flex:none; }
-  #gaps .g span { margin-left:auto; padding-left:8px; opacity:.75; font-variant-numeric:tabular-nums; }
-  #gaps .g.me { color:#ffe066; }
-  #gaps .sep { height:1px; background:var(--line); margin:2px 0; }
   #quals { display:grid; grid-template-columns:auto 1fr 1fr 1fr; gap:3px 10px; font-size:12px; font-weight:700; margin-top:4px; }
   #quals .row { opacity:.55; font-size:11px; }
   #quals .me { color:#ffe066; }
   #quals b { opacity:.6; }
-  #toggles .row { display:flex; gap:6px; }
-  #trackName { font-size:11px; font-weight:800; letter-spacing:.04em; text-shadow:0 1px 4px #000; opacity:0; transition:opacity .5s; white-space:nowrap; }
-  #trackName.show { opacity:.9; }
 
   /* ---------- Phone in landscape: little height, so everything hugs the edges ---------- */
   @media (max-height: 480px) {
     #top { padding-top:5px; } .box { padding:3px 8px 4px; } .box .v { font-size:16px; } #windTxt .v { font-size:13px; } #windArrow { width:28px; height:28px; }
-    #mini { top:calc(var(--st) + 50px); width:90px; height:58px; } #exCount { top:calc(var(--st) + 112px); } #gaps { top:calc(var(--st) + 138px); } #exCard { padding:10px 12px; } #exCard .note { margin-top:5px; }
-    #sys { top:calc(var(--st) + 50px); } #flagPole, .desk #flagPole { position:relative; top:auto; right:auto; height:30px; } #toggles { top:calc(var(--st) + 86px); gap:4px; } #toggles button { padding:5px 10px; font-size:11px; } #skip { bottom:calc(var(--sb) + 50px); }
-    #draftWrap { top:calc(var(--st) + 10px); left:250px; right:170px; max-width:260px; }
+    #leftCol { top:calc(var(--st) + 5px); gap:5px; } #mini { width:90px; height:58px; } #gaps { min-width:90px; } #exCard { padding:10px 12px; } #exCard .note { margin-top:5px; }
+    #sys { top:calc(var(--st) + 50px); flex-direction:row; align-items:center; } #flagPole { height:30px; } #skip { bottom:calc(var(--sb) + 50px); }
+    #draftWrap { top:calc(var(--st) + 10px); left:112px; right:270px; max-width:260px; }
     #speed { left:50%; transform:translateX(-50%); max-width:40vw; bottom:calc(var(--sb) + 12px); font-size:13px; }
     #laneZone { width:min(36vw, 300px); padding-top:14px; } #lane { height:50px; }
     #sprint { width:92px; height:92px; font-size:14px; } #btns { gap:10px; } #nrgTank { height:112px; } #brake { width:84px; height:44px; font-size:14px; } #brake small { display:none; } #steerHint { top:40%; } #pitMap { max-width:440px; margin:0 auto; }
@@ -214,18 +230,17 @@
     .how { display:none; } .big { margin-top:10px; padding:11px; } h2 { margin:10px 0 6px; }
   }
   /* ---------- Narrow phones in portrait ---------- */
-  @media (max-width: 380px) { .box { padding:4px 7px 5px; } .box .v { font-size:17px; } #windTxt .v { font-size:13px; } #draftWrap { left:124px; right:10px; top:calc(var(--st) + 104px); } #flagPole, .desk #flagPole { position:relative; top:auto; right:auto; height:30px; } #sprint { width:100px; height:100px; } #laneZone { width:52vw; } #nrg { right:calc(100% + 9px); } }
+  @media (max-width: 380px) { .box { padding:4px 7px 5px; } .box .v { font-size:17px; } #windTxt .v { font-size:13px; } #draftWrap { left:140px; right:10px; top:calc(var(--st) + 104px); } #sys { flex-direction:row; align-items:center; } #flagPole { height:30px; } #sprint { width:100px; height:100px; } #laneZone { width:52vw; } #nrg { right:calc(100% + 9px); } }
 
   /* ---------- Computer: bigger type, lane bar centred, keyboard hints ---------- */
   @media (min-width: 900px) and (min-height: 560px) {
     #top { gap:8px; padding:14px 16px 0; } .box { padding:8px 14px 9px; border-radius:11px; } .box .l { font-size:11px; } .box .v { font-size:28px; } .box .v small { font-size:15px; }
     #windArrow { width:44px; height:44px; } #windTxt .v { font-size:20px; } #gust { font-size:12px; }
-    #mini { left:16px; top:calc(var(--st) + 92px); width:176px; height:113px; } #exCount { left:16px; top:calc(var(--st) + 213px); font-size:13px; padding:6px 12px; } #gaps { left:16px; top:calc(var(--st) + 250px); font-size:12px; min-width:150px; padding:6px 12px 7px; } #gaps .h { font-size:10px; }
-    #sys { right:16px; top:calc(var(--st) + 92px); } #sys button { width:38px; height:34px; font-size:13px; } #flagPole, .desk #flagPole { position:relative; top:auto; right:auto; width:44px; height:36px; }
-    #toggles { right:16px; top:calc(var(--st) + 138px); } #toggles button { font-size:13px; padding:8px 14px; } #skip { bottom:calc(var(--sb) + 160px); font-size:14px; padding:9px 16px; }
+    #leftCol { left:16px; top:calc(var(--st) + 14px); gap:8px; } #mini { width:176px; height:113px; } #exCount { font-size:13px; padding:6px 12px; } #gaps { font-size:12px; min-width:176px; padding:6px 12px 7px; } #gaps .h { font-size:10px; }
+    #sys { right:16px; top:calc(var(--st) + 92px); flex-direction:row; align-items:center; } #sys button { width:48px; height:38px; font-size:15px; } #flagPole { width:44px; height:36px; }
+    #skip { bottom:calc(var(--sb) + 160px); font-size:14px; padding:9px 16px; }
     #draftWrap { top:calc(var(--st) + 22px); left:0; right:0; max-width:420px; } #draftBar { height:10px; border-radius:5px; } #draftTxt { font-size:13px; }
-    #keys { display:block; }
-    @media (max-width: 1139px) { #draftWrap { top:calc(var(--st) + 98px); } }   /* not wide enough to sit between the boxes */
+    @media (max-width: 1259px) { #draftWrap { top:calc(var(--st) + 98px); } }   /* not wide enough to sit between the boxes */
     #controls { justify-content:center; padding-bottom:calc(var(--sb) + 44px); }
     #laneZone { width:440px; } #lane { height:72px; } #laneLbl { font-size:11px; }
     #btns { position:absolute; right:26px; bottom:34px; gap:14px; } #brake { width:112px; height:60px; font-size:17px; } #sprint { width:124px; height:124px; font-size:18px; } #nrg { right:calc(100% + 16px); width:22px; } #nrgTank { width:20px; height:176px; }
@@ -339,27 +354,22 @@
 <div id="hud" class="hidden">
   <div id="wobV"></div>
   <div id="top">
-    <div class="box"><div class="l">POS</div><div class="v" id="hPos">3<small>/10</small></div></div>
-    <div class="box"><div class="l">LAP</div><div class="v" id="hLap">–</div></div>
-    <div class="box"><div class="l">TIME</div><div class="v" id="hTime">0:00</div></div>
-    <div class="box" id="windBox">
+    <div class="box" id="windBox" title="Wind, as it blows on you: up is on your back">
       <svg id="windArrow" viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="2"/><path d="M20 5 L28 22 L22 20 L22 35 L18 35 L18 20 L12 22 Z" fill="#9fe3ff"/></svg>
-      <div id="windTxt"><div class="l" id="windKind">WIND</div><div class="v" id="windSpd">0</div><div id="gust"></div></div>
+      <div id="windTxt"><div class="v" id="windSpd">0</div><div id="gust"></div></div>
     </div>
+    <div class="box" id="posBox"><div class="l">POS</div><div class="v" id="hPos">3<small>/10</small></div></div>
+    <div class="box"><div class="l">LAP</div><div class="v" id="hLap">–</div></div>
   </div>
-  <canvas id="mini" width="224" height="144"></canvas>
-  <div id="exCount">EXCH 0/10</div>
-  <div id="gaps"></div>
+  <div id="leftCol"><canvas id="mini" width="224" height="144"></canvas><div id="gaps"></div><div id="exCount" class="hidden"></div></div>
   <div id="draftWrap"><div id="draftBar"><div id="draftFill"></div></div><div id="draftTxt">IN THE WIND</div></div>
-  <div id="sys"><div id="flagPole" title="Flag status"><div id="flag"></div></div><button id="bMenu" class="hidden" title="Back to the menu" aria-label="Back to the menu">☰</button><button id="bLine" class="hidden" title="Restart at the line (L)">⟲ LINE</button><button id="bPause" title="Pause (P)">❚❚</button><button id="bMute" title="Mute all sound (M)">♪</button><button id="bFull" class="deskOnly" title="Fullscreen (F)">⛶</button></div>
+  <div id="sys"><div id="flagPole" title="Flag status"><div id="flag"></div></div><button id="bPause" title="Pause and race menu (P)" aria-label="Pause and race menu">❚❚</button></div>
   <div id="msg"></div>
   <div id="speed">0.0 <span>mph</span> · 0% <span>VO₂max</span></div>
   <button id="skip">SKIP TO TURN 4 ▶</button>
-  <div id="toggles"><button id="tiltBtn" class="hidden">TILT: OFF</button><div class="row"><button id="nextBtn" title="Next track">⏭</button><button id="musicBtn">♫ ON</button></div><div id="trackName"></div></div>
   <div id="steerHint"><span id="hintL">◀</span><span id="hintR">▶</span></div>
   <div id="controls">
     <div id="laneZone"><div id="laneLbl"><span>◀ INSIDE</span><span>OUTSIDE ▶</span></div><canvas id="lane" width="640" height="132"></canvas></div>
-    <div id="keys" class="deskOnly"><kbd>←</kbd><kbd>→</kbd> steer <kbd>Space</kbd> sprint <kbd>↓</kbd> brake <kbd>E</kbd> signal at your pit <kbd>P</kbd> pause <kbd>M</kbd> mute <kbd>F</kbd> fullscreen <kbd>R</kbd> restart <kbd>L</kbd> back to the line</div>
     <div id="btns"><div id="signal" class="hidden">SIGNAL<small>your pit</small></div><div id="brake">BRAKE<small>hold</small></div>
     <div id="nrg" title="Energy"><div id="nrgTrend"></div><div id="nrgTank"><div id="nrgFill"></div></div><svg id="nrgIco" viewBox="0 0 14 16"><path d="M8.5 0 1 9h4.5L4 16l9-10H8z"/></svg></div>
     <div id="sprint"><span id="sprintLbl">SPRINT</span><small id="stamTxt">30s</small></div></div>
@@ -367,7 +377,36 @@
 </div>
 
 <div id="vig"></div>
-<div id="pause" class="hidden"><div><b>PAUSED</b><span class="deskOnly">Press P or click to resume</span><span class="touchOnly">Tap to resume</span></div></div>
+<div id="pause" class="hidden" role="dialog" aria-modal="true" aria-labelledby="pTitle">
+  <div class="panel" id="pausePanel">
+    <div class="pHead"><h3 id="pTitle">PAUSED</h3><span id="pRace"></span></div>
+    <button class="big" id="pResume">RESUME ▶ <small class="deskOnly">P</small></button>
+    <div class="pCols">
+      <div>
+        <div class="stat" id="pStats"></div>
+        <h2 id="pBoardH">RUNNING ORDER</h2>
+        <div id="pBoard"></div>
+      </div>
+      <div>
+        <h2>START OVER</h2>
+        <button class="ghost hidden" id="bLine" style="margin-top:0">⟲ Restart at the line <small class="deskOnly">L</small></button>
+        <button class="ghost" id="pRestart">Restart from the pace lap <small class="deskOnly">R</small></button>
+        <button class="ghost" id="pMenu">Change team or race</button>
+        <h2>SOUND AND SETUP</h2>
+        <div class="pSet"><button id="bMute" class="on">SOUND: ON</button><button id="musicBtn">MUSIC: ON</button><button id="nextBtn">⏭ NEXT TRACK</button><button id="tiltBtn" class="hidden">TILT STEER: OFF</button><button id="bFull" class="deskOnly">⛶ FULLSCREEN</button></div>
+        <div id="trackName"></div>
+        <h2>CONTROLS</h2>
+        <dl class="ctl">
+          <dt>Steer</dt><dd><span class="deskOnly"><kbd>←</kbd><kbd>→</kbd> or <kbd>A</kbd><kbd>D</kbd></span><span class="touchOnly">Hold, tap or slide on the left or right side of the screen, or turn on tilt</span></dd>
+          <dt>Sprint</dt><dd><span class="deskOnly"><kbd>Space</kbd> turns it on and off</span><span class="touchOnly">Tap <b>SPRINT</b> to turn it on and off</span></dd>
+          <dt>Brake</dt><dd><span class="deskOnly">Hold <kbd>↓</kbd> or <kbd>S</kbd></span><span class="touchOnly">Hold <b>BRAKE</b></span></dd>
+          <dt>Exchange</dt><dd><span class="deskOnly"><kbd>E</kbd> as you pass your pit</span><span class="touchOnly">Tap <b>SIGNAL</b> as you pass your pit</span></dd>
+          <dt class="deskOnly">Game</dt><dd class="deskOnly"><kbd>P</kbd> or <kbd>Esc</kbd> this menu · <kbd>M</kbd> mute · <kbd>F</kbd> fullscreen</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+</div>
 <div id="exCard" class="hidden"></div>
 <div id="cineBars"></div>
 <div id="hitFlash"></div>
@@ -808,7 +847,16 @@ class Rider {
 }
 let riders = [], player = null, order = [];
 let wreckZone = null, cine = null, simDt = 1 / 60;   // wreck on the track · crash cinematic · current sim step
-const pace = { d: 0, u: 4.5, v: CFG.paceV, exited: false, exitT: 0, x: 0, z: 0, yaw: 0, visible: true };
+const pace = { d: 0, u: 4.5, v: CFG.paceV, parked: false };
+// The pace car leads the field down the back straight, peels off into the infield as it reaches Turn 3
+// and brakes to a stop on the grass there, where it sits for the rest of the race. Where the car is
+// follows from pace.d alone (the spot the field is paced from, which keeps rolling), so a skip lands right.
+const PACE_PARK = { d0: T3 - 8, d: T3 + 30, u: -11 };
+function pacePose(d, o) {
+  const P = PACE_PARK, t = clamp((d - P.d0) / (2 * (P.d - P.d0)), 0, 1);   // twice the distance at a steady brake
+  o.d = d <= P.d0 ? d : P.d0 + (P.d - P.d0) * (2 * t - t * t); o.u = lerp(pace.u, P.u, sstep(0, 0.8, t)); o.t = t;
+  return o;
+}
 
 function computeAero(r) {
   const f = r.f, vx = f.hx * r.v, vz = f.hz * r.v;
@@ -2258,13 +2306,14 @@ function buildPerson(shirtMat, skin, { helmet = null, shorts = '#151515', sleeve
   // reach: right arm out ahead for the bars of the bike coming up on that side.
   // wide: how far out from the shoulder the hands go in the cheer's V (narrower when standing in a row).
   function anim(mode, ph, amp = 1, look = 0, reach = 0, wide = 0.315) {
-    const run = mode === 'run', cheer = mode === 'cheer', ready = mode === 'ready', rail = mode === 'rail';   // rail: forearms on a fence rail in front of them   // cheer: arms in the air, bouncing on the spot
+    const run = mode === 'run', cheer = mode === 'cheer', ready = mode === 'ready', rail = mode === 'rail', sit = mode === 'sit';   // rail: forearms on a fence rail in front of them   // cheer: arms in the air, bouncing on the spot
+    // sit: in a car seat, knees up and feet out ahead. amp 1 puts both hands on a wheel, 0 in the lap; reach waves the right arm.
     const bob = run ? Math.abs(Math.sin(ph)) * 0.05 * amp : cheer ? Math.abs(Math.sin(ph)) * 0.04 * amp : 0;
     H.set(ready ? -0.04 : 0, ready ? 0.8 : 0.92 + bob, 0);
     for (let i = 0; i < 2; i++) {
       const side = i ? 1 : -1, p = ph + i * Math.PI;
-      const fx = run ? Math.sin(p) * 0.38 * amp : ready ? (i ? 0.16 : -0.14) : 0.02 * side;
-      const fy = run ? 0.09 + Math.max(0, -Math.cos(p)) * 0.2 * amp : 0.08;
+      const fx = run ? Math.sin(p) * 0.38 * amp : ready ? (i ? 0.16 : -0.14) : sit ? 0.6 : 0.02 * side;
+      const fy = run ? 0.09 + Math.max(0, -Math.cos(p)) * 0.2 * amp : sit ? 0.62 : 0.08;
       ik(H.x, H.y, fx, fy, 0.44, 0.44, 1, K, A);
       const z = side * 0.1;
       place(P.thigh[i], _a.set(H.x, H.y, z), _b.set(K.x, K.y, z));
@@ -2273,7 +2322,7 @@ function buildPerson(shirtMat, skin, { helmet = null, shorts = '#151515', sleeve
       if (P.sock) place(P.sock[i], _a.set(A.x, A.y + 0.08, z), _b.set(A.x, A.y + 0.01, z));
     }
     place(P.hips, _a.set(H.x, H.y, -0.07), _b.set(H.x, H.y, 0.07));
-    const lean = run ? 0.16 * amp : ready ? 0.2 : rail ? 0.15 : 0.02;
+    const lean = run ? 0.16 * amp : ready ? 0.2 : rail ? 0.15 : sit ? -0.07 : 0.02;
     Sh.set(H.x + lean, H.y + 0.52, 0);
     place(P.torso, _a.set(H.x, H.y, 0), _b.copy(Sh), 0.108, 0.176);
     const lift = cheer ? 0.035 : 0;   // arms overhead lift the shoulders
@@ -2281,9 +2330,11 @@ function buildPerson(shirtMat, skin, { helmet = null, shorts = '#151515', sleeve
     for (let i = 0; i < 2; i++) {
       const side = i ? 1 : -1, p = ph + i * Math.PI + Math.PI;
       const hx = Sh.x + (run ? Math.sin(p) * 0.28 * amp : cheer ? 0.07 + Math.sin(p) * 0.07 : ready ? 0.2 : rail ? 0.25 : 0.03), hy = cheer ? Sh.y + 0.5 + Math.sin(ph * 2 + i) * 0.05 : rail ? 1.14 : Sh.y - (run ? 0.42 : ready ? 0.46 : 0.56);
-      const rk = i ? reach : 0;
-      ik(Sh.x, Sh.y, lerp(hx, Sh.x + 0.42, rk), lerp(hy, Sh.y - 0.2, rk), 0.3, 0.3, cheer ? 1 : -1, E, Hd);
-      const z = side * 0.192, zh = z + rk * 0.2;
+      const rk = i ? reach : 0, wave = sit && rk > 0;
+      if (wave) ik(Sh.x, Sh.y, Sh.x + 0.1, Sh.y + 0.4 + Math.sin(ph * 2) * 0.03, 0.3, 0.3, 1, E, Hd);
+      else if (sit) ik(Sh.x, Sh.y, Sh.x + lerp(0.24, 0.42, amp), Sh.y - lerp(0.42, 0.2, amp), 0.3, 0.3, -1, E, Hd);
+      else ik(Sh.x, Sh.y, lerp(hx, Sh.x + 0.42, rk), lerp(hy, Sh.y - 0.2, rk), 0.3, 0.3, cheer ? 1 : -1, E, Hd);
+      const z = side * 0.192, zh = wave ? z + 0.12 + Math.sin(ph * 2) * 0.1 : sit ? side * lerp(0.1, 0.15, amp) : z + rk * 0.2;
       _s3.set(Sh.x, Sh.y - 0.035 + lift, z - side * lift * 0.4); _e3.set(E.x, E.y, (z + zh) / 2); _h3.set(Hd.x, Hd.y, zh);
       if (cheer) saluteArm(_s3, _e3, _h3, side, 1, Math.sin(ph * 2 + i * 0.7) * 0.025, wide, 0.3, 0.3);   // the same V as the winner on the bike
       place(P.ua[i], _s3, _e3);
@@ -3076,13 +3127,16 @@ function spawnWalker(r, vh) {
   walkers.push({ p, d: r.d - 0.15, u: r.u + 0.45, v: vh, ph: 0 });
 }
 
-// ---------- Pace car ----------
-// A cream fastback coupe in crimson pace-car livery. The body is one skin lofted from cross-sections
-// (long hood, tumblehome cabin, open wheel arches); glass, lamps, panel lines and lettering are
-// painted into its texture, so the whole shell is a single draw. +x is the nose, +z the right side.
+// ---------- Pace cars ----------
+// A different car for every decade of the race (PACE_CARS, further down), built when a race starts
+// and lettered with its year. Each body is one skin lofted from cross-sections (hood, tumblehome
+// cabin or an open cockpit, wheel arches); glass, lamps, chrome, panel lines and lettering are painted
+// into its texture, so the whole shell is a single draw. Bumpers, the screen of an open car, seats,
+// the people in it and the wheels are separate parts. +x is the nose, +z the right side.
 const paceCar = new THREE.Group();
-{
-  const X0 = -2.3, X1 = 2.32, AXLE = [1.38, -1.37], WR = 0.345, AR = 0.405, TRK = 0.795;
+function buildPaceCar(S, year) {
+  const { X0, X1, AXLE, WR, TRK } = S, ARS = [].concat(S.AR ?? WR + 0.06, S.AR ?? WR + 0.06).slice(0, 2);
+  const root = new THREE.Group(), junk = [], own = (o) => { junk.push(o); return o; };
   const spl = (k) => (x) => {   // smooth curve through knots [x, y]
     let i = 0; while (i < k.length - 2 && x > k[i + 1][0]) i++;
     const m = (j) => { const a = Math.max(j - 1, 0), b = Math.min(j + 1, k.length - 1); return (k[b][1] - k[a][1]) / (k[b][0] - k[a][0]); };
@@ -3090,34 +3144,34 @@ const paceCar = new THREE.Group();
     return (2 * t3 - 3 * t2 + 1) * k[i][1] + (t3 - 2 * t2 + t) * h * m(i) + (3 * t2 - 2 * t3) * k[i + 1][1] + (t3 - t2) * h * m(i + 1);
   };
   const pl = (k) => (x) => { let i = 0; while (i < k.length - 2 && x > k[i + 1][0]) i++; return lerp(k[i][1], k[i + 1][1], clamp((x - k[i][0]) / (k[i + 1][0] - k[i][0]), 0, 1)); };
-  const beltF = spl([[-2.3, 0.955], [-2.0, 0.965], [-1.37, 0.975], [-0.7, 0.935], [0, 0.905], [0.9, 0.885], [1.4, 0.865], [1.9, 0.8], [2.15, 0.715], [2.32, 0.6]]);   // shoulder line
-  const wideF = spl([[-2.3, 0.7], [-2.2, 0.8], [-1.9, 0.9], [-1.37, 0.955], [-0.5, 0.915], [0.5, 0.91], [1.38, 0.945], [1.85, 0.9], [2.1, 0.8], [2.25, 0.68], [2.32, 0.56]]);   // half width
-  const sillF = pl([[-2.3, 0.36], [-2.0, 0.3], [-1.8, 0.22], [1.9, 0.2], [2.2, 0.21], [2.32, 0.26]]);
-  const cabRaw = pl([[-1.95, 0], [-0.85, 0.3], [-0.4, 0.345], [0, 0.335], [0.82, 0]]);
+  const beltF = spl(S.belt), wideF = spl(S.wide), sillF = pl(S.sill), cabRaw = pl(S.cab || [[X0, 0], [X1, 0]]), crownF = S.crown ? spl(S.crown) : () => 0;   // shoulder line, half width, sill, greenhouse, crown of hood and deck
   const cabF = (x) => (cabRaw(x - 0.08) + 2 * cabRaw(x) + cabRaw(x + 0.08)) / 4;   // greenhouse height over the shoulder
-  const arch = (x) => { for (const c of AXLE) { const d = Math.abs(x - c); if (d < AR) return WR + Math.sqrt(AR * AR - d * d); } return 0; };
-  const archD = (x, y) => Math.min(...AXLE.map((c) => Math.hypot(x - c, y - WR))) - AR;
+  const [tuckLo, tuckHi] = S.tuck || [0.06, 0.055], tumble = S.tumble ?? 0.72, topPow = S.topPow ?? 2, flare = S.flare ?? 0.03, tub = S.tub || null;
+  const tubD = (x) => (tub ? tub[2] * sstep(tub[0], tub[0] + 0.06, x) * (1 - sstep(tub[1] - 0.06, tub[1], x)) : 0);   // how deep the open cockpit is cut
+  const arch = (x) => { for (let i = 0; i < 2; i++) { const d = Math.abs(x - AXLE[i]); if (d < ARS[i]) return WR + Math.sqrt(ARS[i] * ARS[i] - d * d); } return 0; };
+  const archD = (x, y) => Math.min(...AXLE.map((c, i) => (ARS[i] ? Math.hypot(x - c, y - WR) - ARS[i] : 9)));
   // Where the glasshouse sits at a station: its base, the roof rail and the roof centre.
   const cabin = (x) => {
-    const ys = beltF(x), g = cabF(x), zS = wideF(x) - 0.055, zb = zS - 0.065, yb = ys + 0.035 * (1 - (zb / zS) ** 2);
-    return { ys, g, zS, zb, yb, zr: zb - 0.72 * g, yr: yb + 0.9 * g, yc: ys + 0.035 + g };
+    const ys = beltF(x), g = cabF(x), zS = wideF(x) - tuckHi, zb = zS - 0.065, yb = ys + 0.035 * (1 - (zb / zS) ** 2);
+    return { ys, g, zS, zb, yb, zr: zb - tumble * g, yr: yb + 0.9 * g, yc: ys + 0.035 + crownF(x) + g };
   };
   const round = (out, p, a, b, r) => {   // three points rounding the corner p between a and b
     const ka = Math.min(r / (Math.hypot(a[0] - p[0], a[1] - p[1]) || 1), 0.45), kb = Math.min(r / (Math.hypot(b[0] - p[0], b[1] - p[1]) || 1), 0.45);
     const p1 = [lerp(p[0], a[0], ka), lerp(p[1], a[1], ka)], p2 = [lerp(p[0], b[0], kb), lerp(p[1], b[1], kb)];
     out.push(p1, [p1[0] * 0.25 + p[0] * 0.5 + p2[0] * 0.25, p1[1] * 0.25 + p[1] * 0.5 + p2[1] * 0.25], p2);
   };
-  // Half a cross-section as [z, y], from the sill up over the shoulder and glass to the roof centre.
-  const SEAM = 15, HALF = 21, RING = HALF * 2 - 1;
+  // Half a cross-section as [z, y], from the sill up over the shoulder and glass to the roof centre
+  // (or, in an open car, down the cockpit wall to its floor).
+  const HALF = 21, RING = HALF * 2 - 1, SEAM = tub ? 9 : 15;
   const section = (x) => {
-    const c = cabin(x), y0 = sillF(x), ya = Math.max(y0, arch(x)), w = wideF(x), ym = lerp(y0, c.ys, 0.52);
-    const side = (y) => w - (y < ym ? 0.06 * ((ym - y) / (ym - y0)) ** 2 : 0.055 * ((y - ym) / (c.ys - ym)) ** 3) + 0.03 * Math.exp(-((Math.max(archD(x, y), 0) / 0.07) ** 2));
+    const c = cabin(x), y0 = sillF(x), ya = Math.max(y0, arch(x)), w = wideF(x), ym = lerp(y0, c.ys, S.waist ?? 0.52), d = tubD(x);
+    const side = (y) => w - (y < ym ? tuckLo * ((ym - y) / (ym - y0)) ** 2 : tuckHi * ((y - ym) / (c.ys - ym)) ** 3) + flare * Math.exp(-((Math.max(archD(x, y), 0) / 0.07) ** 2));
     const p = [];
     for (const t of [0, 0.1, 0.22, 0.36, 0.5, 0.64, 0.78, 0.9]) { const y = Math.max(lerp(y0, c.ys, t), ya); p.push([side(y), y]); }
-    const G0 = [c.zb, c.yb], G1 = [c.zr, c.yr], bow = 0.015 * Math.min(1, c.g / 0.2);
+    const G0 = [c.zb, c.yb], G1 = d > 1e-3 ? [c.zb - 0.05, c.yb - d] : [c.zr, c.yr], bow = 0.015 * Math.min(1, c.g / 0.2);
     const mid = [1 / 3, 2 / 3].map((t) => [lerp(G0[0], G1[0], t) + bow * Math.sin(Math.PI * t), lerp(G0[1], G1[1], t)]);
-    const roof = [0.25, 0.5, 0.75, 1].map((s) => [c.zr * (1 - s), c.yr + (c.yc - c.yr) * (1 - (1 - s) ** 2)]);
-    round(p, [side(c.ys), c.ys], p[p.length - 1], G0, 0.035);
+    const roof = [0.25, 0.5, 0.75, 1].map((s) => (d > 1e-3 ? [G1[0] * (1 - s), G1[1]] : [c.zr * (1 - s), c.yr + (c.yc - c.yr) * (1 - (1 - s) ** topPow)]));
+    round(p, [side(c.ys), c.ys], p[p.length - 1], G0, S.edge ?? 0.035);
     p.push(G0, ...mid);
     round(p, G1, mid[1], roof[0], 0.05);
     p.push(...roof);
@@ -3125,8 +3179,9 @@ const paceCar = new THREE.Group();
   };
   const xs = [];
   { const raw = []; for (let x = X0; x < X1 - 0.02; x += 0.05) raw.push(x); raw.push(X1);
-    for (const c of AXLE) { for (let i = 1; i < 18; i++) raw.push(c + AR * Math.cos((i / 18) * Math.PI)); for (const s of [-1, 1]) raw.push(c + s * (AR - 0.003), c + s * (AR + 0.004)); }
-    raw.sort((a, b) => a - b); for (const x of raw) if (!xs.length || x - xs[xs.length - 1] > 0.006) xs.push(x); }
+    AXLE.forEach((c, a) => { const R = ARS[a]; if (!R) return; for (let i = 1; i < 18; i++) raw.push(c + R * Math.cos((i / 18) * Math.PI)); for (const s of [-1, 1]) raw.push(c + s * (R - 0.003), c + s * (R + 0.004)); });
+    if (tub) raw.push(tub[0] + 0.02, tub[0] + 0.04, tub[1] - 0.02, tub[1] - 0.04);
+    raw.sort((a, b) => a - b); for (const x of raw) if (x >= X0 && x <= X1 && (!xs.length || x - xs[xs.length - 1] > 0.006)) xs.push(x); }
   const NS = xs.length, P = new Float32Array(NS * RING * 3), Nn = new Float32Array(NS * RING * 3);
   xs.forEach((x, j) => { const s = section(x); for (let k = 0; k < RING; k++) { const q = k < HALF ? s[k] : s[RING - 1 - k], o = (j * RING + k) * 3; P[o] = x; P[o + 1] = q[1]; P[o + 2] = k < HALF ? q[0] : -q[0]; } });
   { // smooth normals over the whole skin, so the texture seams below do not show as creases
@@ -3136,12 +3191,12 @@ const paceCar = new THREE.Group();
     for (let i = 0; i < Nn.length; i += 3) { const l = Math.hypot(Nn[i], Nn[i + 1], Nn[i + 2]) || 1; Nn[i] /= l; Nn[i + 1] /= l; Nn[i + 2] /= l; }
   }
   // Texture atlas: plan view of hood, glass, roof and deck on top, then the two flanks, then nose and tail.
-  const TW = Q.tex * 2, TH = Q.tex * 1.5;
+  const TW = Q.tex * 2, TH = Q.tex * 1.5, XS = 5.2, YT = 1.5, YS = 1.42;
   const ROWS = { top: [0, 0.3], right: [0.31, 0.555], left: [0.565, 0.81], cap: [0.82, 1] };
-  const uX = (x) => (x + 2.4) / 4.8;
-  const vSide = (y, r) => 1 - lerp(r[0], r[1], (1.42 - y) / 1.34);
+  const uX = (x) => (x + XS / 2) / XS;
+  const vSide = (y, r) => 1 - lerp(r[0], r[1], (YT - y) / YS);
   const vTop = (z) => 1 - lerp(ROWS.top[0], ROWS.top[1], (z + 1) / 2);
-  const capUV = (front, y, z) => [(front ? 0.25 - z * 0.23 : 0.75 + z * 0.23), 1 - lerp(ROWS.cap[0], ROWS.cap[1], (1.05 - y) / 0.95)];
+  const capUV = (front, y, z) => [(front ? 0.25 - z * 0.23 : 0.75 + z * 0.23), 1 - lerp(ROWS.cap[0], ROWS.cap[1], (1.1 - y) / 1.0)];
   const pos = [], nor = [], uv = [], idx = [];
   const strip = (k0, k1, uvOf) => {
     const base = pos.length / 3, n = k1 - k0 + 1;
@@ -3154,188 +3209,726 @@ const paceCar = new THREE.Group();
   for (const front of [true, false]) {   // nose and tail close with a slightly domed cap
     const j = front ? NS - 1 : 0, base = pos.length / 3, sx = front ? 1 : -1;
     let cy = 0; for (let k = 0; k < RING; k++) cy += P[(j * RING + k) * 3 + 1] / RING;
-    pos.push(xs[j] + sx * 0.03, cy, 0); nor.push(sx, 0, 0); uv.push(...capUV(front, cy, 0));
+    pos.push(xs[j] + sx * (S.dome ?? 0.03), cy, 0); nor.push(sx, 0, 0); uv.push(...capUV(front, cy, 0));
     for (let k = 0; k < RING; k++) { const o = (j * RING + k) * 3, n = new THREE.Vector3(Nn[o] + sx * 1.2, Nn[o + 1], Nn[o + 2]).normalize(); pos.push(P[o], P[o + 1], P[o + 2]); nor.push(n.x, n.y, n.z); uv.push(...capUV(front, P[o + 1], P[o + 2])); }
     for (let k = 0; k < RING; k++) { const a = base + 1 + k, b = base + 1 + ((k + 1) % RING); front ? idx.push(base, b, a) : idx.push(base, a, b); }
   }
-  const bodyG = new THREE.BufferGeometry();
+  const bodyG = own(new THREE.BufferGeometry());
   bodyG.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); bodyG.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); bodyG.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); bodyG.setIndex(idx);
 
   // Livery. Three passes over the same drawing: colour, roughness/metalness (g, b) and emissive lamps.
-  const CREAM = '#f3efe4', CRIMSON = '#8f0a0a', TRIM = '#0b0b0c', GLASS = '#0c1217';
+  // The car's own painters (S.paint) draw in metres: a flank from the side, the top in plan, nose and tail head on.
   const rm = (rough, metal) => `rgb(0,${Math.round(rough * 255)},${Math.round(metal * 255)})`;
-  const RM_PAINT = rm(0.5, 0), RM_GLASS = rm(0.05, 0.85), RM_TRIM = rm(0.42, 0), RM_LAMP = rm(0.12, 0.4);
+  const RM = { paint: rm(0.5, 0), glass: rm(0.05, 0.85), trim: rm(0.42, 0), lamp: rm(0.12, 0.4), chrome: rm(0.14, 1), matte: rm(0.8, 0) };
   const liveryPass = (pass) => {
     const w = pass ? TW / 2 : TW, h = pass ? TH / 2 : TH;
     const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const c = cv.getContext('2d');
-    const ink = (col, r = RM_PAINT, e = '#000') => { c.fillStyle = c.strokeStyle = [col, r, e][pass]; };
+    const ink = (col, r = RM.paint, e = '#000') => { c.fillStyle = c.strokeStyle = [col, r, e][pass]; };
     const poly = (pts) => { c.beginPath(); pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath(); };
     const text = (s, x, y, size, o = {}) => {
       if (pass) return;
-      c.save(); c.translate(x, y); c.scale(1, o.yDown ? 1 : -1); c.rotate(o.rot || 0); if (o.flip) c.scale(-1, 1); c.scale(size / 100, size / 100);
-      c.font = `${o.weight || 900} ${o.italic === false ? '' : 'italic '}100px "Helvetica Neue", Arial, sans-serif`; c.textAlign = o.align || 'center'; c.textBaseline = 'middle';
+      c.save(); c.translate(x, y); c.scale(1, o.yDown ? 1 : -1); c.rotate(o.rot || 0); if (o.flip) c.scale(-1, 1); c.scale((size / 100) * (o.wide || 1), size / 100);
+      c.font = `${o.weight || 900} ${o.italic === false ? '' : 'italic '}100px ${o.font || '"Helvetica Neue", Arial, sans-serif'}`; c.textAlign = o.align || 'center'; c.textBaseline = 'middle';
       if (o.spacing) c.letterSpacing = o.spacing + 'px';
-      c.fillStyle = o.color || CRIMSON; c.fillText(s, 0, 0); c.restore();
+      if (o.shadow) { c.fillStyle = o.shadow; c.fillText(s, 5, 5); }
+      if (o.outline) { c.strokeStyle = o.outline; c.lineWidth = o.ow || 10; c.lineJoin = 'round'; c.strokeText(s, 0, 0); }
+      c.fillStyle = o.color || '#8f0a0a'; c.fillText(s, 0, 0); c.restore();
     };
     const region = (r, set, draw) => { c.save(); c.beginPath(); c.rect(0, r[0] * h, w, (r[1] - r[0]) * h); c.clip(); set(); c.lineJoin = c.lineCap = 'round'; draw(); c.restore(); };
-    ink(CREAM); c.fillRect(0, 0, w, h);
-
-    const flank = (r, left) => region(r, () => { const sy = ((r[1] - r[0]) * h) / 1.34; c.setTransform(w / 4.8, 0, 0, -sy, w / 2, r[0] * h + 1.42 * sy); }, () => {
-      // crimson sweep that rises to the tail, with a pinstripe and a chequered fade
-      ink(CRIMSON); poly([[1.02, 0.26], [0.2, 0.42], [-0.9, 0.56], [-2.4, 0.9], [-2.4, 0.26]]); c.fill();
-      if (!pass) {
-        c.save(); poly([[0.2, 0.42], [-0.9, 0.56], [-2.4, 0.9], [-2.4, 0.26], [0.2, 0.26]]); c.clip();
-        for (let i = 0; i < 26; i++) for (let j = 0; j < 9; j++) if ((i + j) & 1) { c.fillStyle = `rgba(243,239,228,${0.85 * sstep(4, 20, i)})`; c.fillRect(-0.3 - i * 0.085 + j * 0.02, 0.26 + j * 0.085, -0.085, 0.085); }
-        c.restore();
-        c.strokeStyle = CRIMSON; c.lineWidth = 0.02; c.beginPath(); c.moveTo(1.3, 0.3); c.lineTo(0.2, 0.475); c.lineTo(-0.9, 0.615); c.lineTo(-2.4, 0.96); c.stroke();
-      }
-      text('LITTLE 500', 0.12, 0.69, 0.215, { flip: left });
-      text('OFFICIAL PACE CAR', 0.12, 0.535, 0.062, { flip: left, italic: false, weight: 800, spacing: 18, color: '#1a1a1c' });
-      // rocker, chin and the arch lips
-      ink(TRIM, RM_TRIM); c.fillRect(-2.4, 0, 4.8, 0.265); c.fillRect(1.95, 0, 0.5, 0.3);
-      c.lineWidth = 0.035; for (const a of AXLE) { c.beginPath(); c.arc(a, WR, AR + 0.012, 0, Math.PI * 2); c.stroke(); }
-      poly([[2.04, 0.32], [2.4, 0.32], [2.4, 0.45], [2.1, 0.45]]); c.fill();            // corner intake
-      poly([[0.98, 0.6], [1.0, 0.7], [0.93, 0.7], [0.9, 0.6]]); c.fill();                 // fender vent
-      // side glass: follows the roof rail down the A-pillar and the fastback
-      const gl = []; for (let x = 0.74; x >= -1.26; x -= 0.04) { const q = cabin(x); if (q.yr - q.yb > 0.1) gl.push([x, q.yb + 0.035]); }
-      for (let x = -1.3; x <= 0.74; x += 0.04) { const q = cabin(x); if (q.yr - q.yb > 0.1 && x > -1.27) gl.push([x, q.yr - 0.03]); }
-      ink(TRIM, RM_TRIM); c.lineWidth = 0.045; poly(gl); c.stroke(); c.fill();
-      ink(GLASS, RM_GLASS); poly(gl); c.fill();
-      ink(TRIM, RM_TRIM); c.fillRect(-0.4, 0.9, 0.07, 0.45);
-      // lamps wrap the corners: slim LED headlamps, a red bar at the tail
-      const hl = [[1.93, 0.72], [2.2, 0.655], [2.4, 0.585], [2.4, 0.535], [2.15, 0.595], [1.97, 0.665]];
-      ink('#15181c', RM_LAMP); poly(hl); c.fill();
-      ink('#f4f8ff', RM_LAMP, '#ffffff'); c.lineWidth = 0.014; c.beginPath(); c.moveTo(1.97, 0.7); c.lineTo(2.2, 0.64); c.lineTo(2.4, 0.57); c.stroke();
-      ink('#2a0406', RM_LAMP); poly([[-1.98, 0.9], [-2.4, 0.89], [-2.4, 0.79], [-2.05, 0.8]]); c.fill();
-      ink('#c40f0f', RM_LAMP, '#8a0704'); poly([[-2.02, 0.875], [-2.4, 0.87], [-2.4, 0.815], [-2.07, 0.825]]); c.fill();
-      if (!pass) {   // shut lines, handle, fuel door
-        c.strokeStyle = 'rgba(0,0,0,.5)'; c.lineWidth = 0.009;
-        const d0 = cabin(0.7), d1 = cabin(-0.4);
-        c.beginPath(); c.moveTo(0.66, 0.27); c.lineTo(0.7, d0.yb); c.moveTo(-0.44, 0.27); c.quadraticCurveTo(-0.5, 0.6, -0.4, d1.yb); c.stroke();
-        c.beginPath(); c.arc(-1.62, 0.88, 0.055, 0, 7); c.stroke();
-        c.fillStyle = '#d9d5ca'; c.strokeStyle = 'rgba(0,0,0,.45)'; c.beginPath(); c.roundRect(-0.33, 0.815, 0.17, 0.03, 0.012); c.fill(); c.stroke();
-      }
-    });
-    flank(ROWS.right, false); flank(ROWS.left, true);
-
-    region(ROWS.top, () => { const sz = (ROWS.top[1] * h) / 2; c.setTransform(w / 4.8, 0, 0, sz, w / 2, sz); }, () => {
-      // twin stripes nose to tail
-      for (const s of [-1, 1]) { ink(CRIMSON); c.fillRect(-2.4, s * 0.17 - 0.1, 4.8, 0.2); c.fillRect(-2.4, s * 0.325 - 0.011, 4.8, 0.022); }
-      if (!pass) {
-        c.strokeStyle = 'rgba(0,0,0,.45)'; c.lineWidth = 0.009;   // hood and deck shut lines
-        c.beginPath(); c.moveTo(0.86, -0.76); c.quadraticCurveTo(1.6, -0.8, 2.12, -0.58); c.lineTo(2.12, 0.58); c.quadraticCurveTo(1.6, 0.8, 0.86, 0.76); c.stroke();
-        c.beginPath(); c.moveTo(-1.8, -0.72); c.lineTo(-2.22, -0.66); c.lineTo(-2.22, 0.66); c.lineTo(-1.8, 0.72); c.stroke();
-      }
-      ink(TRIM, RM_TRIM); for (const s of [-1, 1]) { c.beginPath(); c.roundRect(1.3, s * 0.5 - 0.035, 0.3, 0.07, 0.03); c.fill(); }   // hood vents
-      const pane = (xa, xb, inset) => { const a = [], b = []; for (let x = xa; x <= xb + 1e-6; x += (xb - xa) / 16) { const z = cabin(x).zr - inset; a.push([x, z]); b.unshift([x, -z]); } return [...a, ...b]; };
-      for (const g of [pane(0.1, 0.8, 0.045), pane(-1.74, -0.86, 0.06)]) { ink(TRIM, RM_TRIM); c.lineWidth = 0.05; poly(g); c.stroke(); c.fill(); ink(GLASS, RM_GLASS); poly(g); c.fill(); }
-      ink(TRIM, RM_TRIM); c.fillRect(0.8, -0.8, 0.07, 1.6);   // cowl
-      // windshield banner, read from the front
-      ink(CRIMSON, RM_GLASS); poly([...pane(0.1, 0.24, 0.045)]); c.fill();
-      text('LITTLE 500', 0.172, 0, 0.085, { yDown: true, rot: -Math.PI / 2, color: CREAM, italic: false, spacing: 10 });
-    });
-
-    const capArt = (front, draw) => region(ROWS.cap, () => { const sy = ((ROWS.cap[1] - ROWS.cap[0]) * h) / 0.95; c.setTransform((front ? -1 : 1) * 0.23 * w, 0, 0, -sy, (front ? 0.25 : 0.75) * w, ROWS.cap[0] * h + 1.05 * sy); }, draw);
-    capArt(true, () => {
-      ink(TRIM, RM_TRIM); c.fillRect(-1, 0, 2, 0.275);
-      c.beginPath(); c.roundRect(-0.36, 0.47, 0.72, 0.085, 0.03); c.fill();
-      poly([[-0.47, 0.42], [0.47, 0.42], [0.4, 0.3], [-0.4, 0.3]]); c.fill();
-      if (!pass) { c.strokeStyle = '#2c2e31'; c.lineWidth = 0.006; for (let y = 0.315; y < 0.42; y += 0.022) { c.beginPath(); c.moveTo(-0.45, y); c.lineTo(0.45, y); c.stroke(); } }
-      ink('#15181c', RM_LAMP); for (const s of [-1, 1]) { poly([[s * 0.4, 0.585], [s * 1, 0.585], [s * 1, 0.535], [s * 0.47, 0.545]]); c.fill(); }
-      ink('#f4f8ff', RM_LAMP, '#ffffff'); for (const s of [-1, 1]) c.fillRect(s * 0.44, 0.563, s * 0.6, 0.014);
-    });
-    capArt(false, () => {
-      ink(TRIM, RM_TRIM); c.fillRect(-1, 0, 2, 0.47);
-      ink('#2a0406', RM_LAMP); c.fillRect(-1, 0.79, 2, 0.1);
-      ink('#c40f0f', RM_LAMP, '#8a0704'); c.fillRect(-1, 0.815, 2, 0.055);
-      ink('#f7f4ec'); c.beginPath(); c.roundRect(-0.27, 0.52, 0.54, 0.13, 0.015); c.fill();
-      text('PACE CAR', 0, 0.583, 0.085, { italic: false, spacing: 6 });
-      text('LITTLE 500', 0, 0.725, 0.06, { spacing: 10 });
-      for (const s of [-1, 1]) for (const d of [0, 0.115]) { ink('#b9bcc2', rm(0.25, 1)); c.beginPath(); c.arc(s * (0.36 + d), 0.42, 0.048, 0, 7); c.fill(); ink('#050505', RM_TRIM); c.beginPath(); c.arc(s * (0.36 + d), 0.42, 0.034, 0, 7); c.fill(); }
-    });
-    return finishTex(cv, false, !pass || pass === 2);
+    // Glass outlines that follow the body: the side windows under the roof rail, and a pane in plan.
+    const sideGlass = (x0, x1, lo = 0.035, hi = 0.03) => { const gl = []; for (let x = x1; x >= x0; x -= 0.04) { const q = cabin(x); if (q.yr - q.yb > 0.1) gl.push([x, q.yb + lo]); } for (let x = x0; x <= x1; x += 0.04) { const q = cabin(x); if (q.yr - q.yb > 0.1) gl.push([x, q.yr - hi]); } return gl; };
+    const pane = (xa, xb, inset) => { const a = [], b = []; for (let x = xa; x <= xb + 1e-6; x += (xb - xa) / 16) { const z = cabin(x).zr - inset; a.push([x, z]); b.unshift([x, -z]); } return [...a, ...b]; };
+    const glaze = (pts, frame = '#0b0b0c', lw = 0.045, frm = RM.trim, tint = S.glass || '#0c1217') => { ink(frame, frm); c.lineWidth = lw; poly(pts); c.stroke(); c.fill(); ink(tint, RM.glass); poly(pts); c.fill(); };
+    const g = { c, pass, ink, poly, text, rm, RM, cabin, beltF, wideF, sillF, sideGlass, pane, glaze, year, AXLE, WR, ARS, X0, X1, tub,
+      line: (pts, lw, close) => { c.lineWidth = lw; c.beginPath(); pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); if (close) c.closePath(); c.stroke(); },
+      rect: (x, y, ww, hh, r = 0) => { c.beginPath(); r ? c.roundRect(x, y, ww, hh, r) : c.rect(x, y, ww, hh); c.fill(); },
+      bright: (x, y, ww, hh, r = Math.min(ww, hh) / 2) => { if (!pass) { c.fillStyle = 'rgba(0,0,0,.4)'; c.beginPath(); c.roundRect(x - 0.004, y - 0.007, ww + 0.008, hh + 0.011, r); c.fill(); } ink('#e4e7ea', RM.chrome); c.beginPath(); c.roundRect(x, y, ww, hh, r); c.fill(); },
+      disc: (x, y, r, ry = r) => { c.beginPath(); c.ellipse(x, y, r, ry, 0, 0, 7); c.fill(); },
+      arches: (lw = 0.035, pad = 0.012) => { c.lineWidth = lw; AXLE.forEach((a, i) => { if (!ARS[i]) return; c.beginPath(); c.arc(a, WR, ARS[i] + pad, 0, Math.PI * 2); c.stroke(); }); } };
+    ink(S.paint.base, S.paint.baseRM ? rm(...S.paint.baseRM) : RM.paint); c.fillRect(0, 0, w, h);
+    for (const left of [false, true]) { const r = left ? ROWS.left : ROWS.right; region(r, () => { const sy = ((r[1] - r[0]) * h) / YS; c.setTransform(w / XS, 0, 0, -sy, w / 2, r[0] * h + YT * sy); }, () => S.paint.flank(g, left)); }
+    region(ROWS.top, () => { const sz = (ROWS.top[1] * h) / 2; c.setTransform(w / XS, 0, 0, sz, w / 2, sz); }, () => S.paint.top(g));
+    for (const front of [true, false]) region(ROWS.cap, () => { const sy = (ROWS.cap[1] - ROWS.cap[0]) * h; c.setTransform((front ? -1 : 1) * 0.23 * w, 0, 0, -sy, (front ? 0.25 : 0.75) * w, ROWS.cap[0] * h + 1.1 * sy); }, () => (front ? S.paint.front : S.paint.rear)(g));
+    return own(finishTex(cv, false, !pass || pass === 2));
   };
-  const paintM = new THREE.MeshPhysicalMaterial({ map: liveryPass(0), roughnessMap: liveryPass(1), roughness: 1, metalness: 1, clearcoat: 1, clearcoatRoughness: 0.07, emissive: 0xffffff, emissiveMap: liveryPass(2), emissiveIntensity: 1.5, envMap: scene.environment, envMapIntensity: 1.25 });
+  const ENV = { envMap: scene.environment, envMapIntensity: 1.25 };
+  const paintM = own(new THREE.MeshPhysicalMaterial({ map: liveryPass(0), roughnessMap: liveryPass(1), roughness: 1, metalness: 1, clearcoat: S.coat ?? 1, clearcoatRoughness: 0.07, emissive: 0xffffff, emissiveMap: liveryPass(2), emissiveIntensity: 1.5, ...ENV }));
   paintM.metalnessMap = paintM.roughnessMap;
-  const gloss = new THREE.MeshPhysicalMaterial({ color: CRIMSON, roughness: 0.5, clearcoat: 1, clearcoatRoughness: 0.07, envMap: scene.environment, envMapIntensity: 1.25 });
+  const gloss = (col) => own(new THREE.MeshPhysicalMaterial({ color: col, roughness: 0.5, clearcoat: 1, clearcoatRoughness: 0.07, ...ENV }));
+  const chromeM = own(new THREE.MeshStandardMaterial({ color: 0xe6e8ea, metalness: 1, roughness: 0.13, ...ENV }));
   const trimM = mat('#0b0b0c', { roughness: 0.45 });
-  const voidM = new THREE.MeshBasicMaterial({ color: 0x050505, side: THREE.DoubleSide });
+  const voidM = own(new THREE.MeshBasicMaterial({ color: 0x050505, side: THREE.DoubleSide }));
 
   // Everything sprung rides in `shell`, which rolls and pitches a touch; the wheels stay on the cinders.
-  const shell = new THREE.Group(); paceCar.add(shell);
+  const shell = new THREE.Group(); root.add(shell);
   const body = new THREE.Mesh(bodyG, paintM); body.castShadow = true; shell.add(body);
-  const floor = new THREE.Mesh(new THREE.BoxGeometry(4.3, 0.05, 1.66), voidM); floor.position.set(0, 0.235, 0); floor.castShadow = true; shell.add(floor);
+  { const fl = (AXLE[0] - AXLE[1]) + 1.0, floor = new THREE.Mesh(own(new THREE.BoxGeometry(fl, 0.05, (TRK - (S.wheel?.w ?? 0.27) / 2 - 0.04) * 2)), voidM); floor.position.set((AXLE[0] + AXLE[1]) / 2, sillF(0) + 0.03, 0); floor.castShadow = true; shell.add(floor); }
   { // wheel-well liners
-    const p = [], ix = [], R = AR + 0.012, N = 18, a0 = -0.38, a1 = Math.PI + 0.38;
-    for (const xc of AXLE) for (const s of [-1, 1]) {
+    const p = [], ix = [], N = 18, a0 = -0.38, a1 = Math.PI + 0.38;
+    AXLE.forEach((xc, a) => { const R = ARS[a] + 0.012, zo = wideF(xc) - tuckLo * 0.5 - 0.012; if (ARS[a]) for (const s of [-1, 1]) {
       const b = p.length / 3;
-      for (let i = 0; i <= N; i++) { const a = lerp(a0, a1, i / N), x = xc + R * Math.cos(a), y = WR + R * Math.sin(a); p.push(x, y, s * 0.94, x, y, s * 0.5); }
+      for (let i = 0; i <= N; i++) { const an = lerp(a0, a1, i / N), x = xc + R * Math.cos(an), y = WR + R * Math.sin(an); p.push(x, y, s * zo, x, y, s * 0.5); }
       p.push(xc, WR, s * 0.5);
       for (let i = 0; i < N; i++) { const q = b + i * 2; ix.push(q, q + 1, q + 2, q + 1, q + 3, q + 2, b + N * 2 + 2, q + 1, q + 3); }
+    } });
+    const g = own(new THREE.BufferGeometry()); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); shell.add(new THREE.Mesh(g, voidM));
+  }
+
+  // The parts kit a car's own `parts` builds with. Everything it adds rides in the shell.
+  const anims = [], crew = []; let parked = false;
+  const glowTex = own(canvasTex(64, 64, (x, w, h) => { const g = x.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); g.addColorStop(0, 'rgba(255,214,120,1)'); g.addColorStop(0.25, 'rgba(255,160,30,.55)'); g.addColorStop(1, 'rgba(255,120,0,0)'); x.clearRect(0, 0, w, h); x.fillStyle = g; x.fillRect(0, 0, w, h); }));
+  const K = { shell, cabin, beltF, wideF, sillF, year, chrome: chromeM, trim: trimM, gloss, tub,
+    add(geo, m, x, y, z, o = {}) { const k = new THREE.Mesh(own(geo), m); k.position.set(x, y, z); if (o.s) k.scale.set(...o.s); if (o.r) k.rotation.set(...o.r); k.castShadow = o.shadow !== false; (o.to || shell).add(k); return k; },
+    box(m, sx, sy, sz, x, y, z, o) { return K.add(new THREE.BoxGeometry(sx, sy, sz), m, x, y, z, o); },
+    ball(m, sx, sy, sz, x, y, z, o) { return K.add(new THREE.SphereGeometry(1, 16, 12), m, x, y, z, { ...o, s: [sx, sy, sz] }); },
+    // A chrome bumper: the bar across, and a return down each flank.
+    bumper(x, y, half, o = {}) {
+      const ry = o.h ?? 0.06, rx = o.d ?? 0.05, wrap = o.wrap ?? 0.3, sx = Math.sign(x), m = o.m || chromeM;
+      const cross = K.add(new THREE.CapsuleGeometry(ry, (half - ry) * 2, 6, 14), m, x, y, 0, { r: [Math.PI / 2, 0, 0] }); cross.scale.set(rx / ry, 1, 1);
+      if (wrap) for (const s of [-1, 1]) { const side = K.add(new THREE.CapsuleGeometry(ry, wrap, 6, 12), m, x - sx * wrap / 2, y, s * (half - rx * 0.4), { r: [0, 0, Math.PI / 2] }); side.scale.set(1, 1, rx / ry); }
+      for (const z of o.guards || []) for (const s of [-1, 1]) K.ball(m, rx * 1.5, ry * 1.7, 0.045, x + sx * rx * 0.5, y + ry * 0.2, s * z);
+    },
+    // The screen of an open car: raked glass in a chrome frame, bowed in plan. x is its foot on the cowl.
+    screen(x, o = {}) {
+      const hgt = o.h ?? 0.4, rake = o.rake ?? 0.3, bow = o.bow ?? 0.12, q = cabin(x), wz = (o.w ?? q.zb + 0.03), N = 10, p = [], ix = [], rim = [];
+      for (let i = 0; i <= N; i++) { const t = (i / N) * 2 - 1, z = t * wz, bx = x - bow * t * t - (o.wrap ? o.wrap * Math.abs(t) ** 6 : 0); p.push(bx, q.yb - 0.02, z, bx - rake, q.yb + hgt, z * (o.taper ?? 0.93)); }
+      for (let i = 0; i < N; i++) { const a = i * 2; ix.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+      const gg = own(new THREE.BufferGeometry()); gg.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); gg.setIndex(ix); gg.computeVertexNormals();
+      const glassM = own(new THREE.MeshPhysicalMaterial({ color: o.tint || 0x9fb7bd, transparent: true, opacity: 0.3, roughness: 0.04, metalness: 0.2, side: THREE.DoubleSide, depthWrite: false, ...ENV }));
+      shell.add(new THREE.Mesh(gg, glassM));
+      const V = (i) => new THREE.Vector3(p[i * 3], p[i * 3 + 1], p[i * 3 + 2]);
+      rim.push(V(0)); for (let i = 0; i <= N; i++) rim.push(V(i * 2 + 1)); rim.push(V(N * 2));
+      const tube = (pts, r) => { const k = new THREE.Mesh(own(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.08), 40, r, 6)), o.frame || chromeM); k.castShadow = true; shell.add(k); };
+      tube(rim, o.r ?? 0.016); tube(Array.from({ length: N + 1 }, (_, i) => V(i * 2)), 0.012);
+      if (o.post) tube([V(N), V(N + 1)], 0.011);
+      if (o.vent) for (const s of [0, N]) { const a = V(s * 2), b = V(s * 2 + 1); tube([b, new THREE.Vector3(a.x - o.vent, a.y + 0.01, a.z), new THREE.Vector3(a.x - o.vent, a.y - 0.0, a.z)], 0.009); }
+    },
+    // Someone in a seat: o is a buildFolk look. x, z is where their hips are, y the seat.
+    folk(o, x, y, z, wave = 0) {
+      const p = buildFolk({ pose: 'sit', ...o }), sy = o.size ? o.size[1] : 1; p.root.position.set(x, y - 0.92 * sy, z); shell.add(p.root); crew.push(p.root);
+      p.anim('sit', 0, o.drive ? 1 : 0, o.turn || 0, 0);
+      if (wave) anims.push((t) => p.anim('sit', t * 2.6 + z * 3, 0, (o.turn || 0) + Math.sin(t * 0.7 + z) * 0.25, 1));
+      return p;
+    },
+    // A seat: cushion and a raked back with a rolled top, w wide, centred on z. Its cushion top is at y.
+    seat(m, x, y, z, w, o = {}) {
+      const bh = o.back ?? 0.5, d = o.d ?? 0.5;
+      K.box(m, d, 0.14, w, x + d / 2 - 0.06, y - 0.07, z, { shadow: false });
+      K.box(m, 0.13, bh, w, x - 0.1 - bh * 0.09, y + bh / 2 - 0.04, z, { r: [0, 0, 0.18], shadow: false });
+      K.add(new THREE.CapsuleGeometry(0.075, w - 0.15, 4, 10), m, x - 0.1 - bh * 0.18, y + bh - 0.06, z, { r: [Math.PI / 2, 0, 0], shadow: false });
+    },
+    wheel(x, y, z, r = 0.19, m = trimM) { const g = new THREE.TorusGeometry(r, 0.013, 6, 24); g.rotateY(Math.PI / 2); const k = K.add(g, m, x, y, z, { shadow: false, r: [0, 0, -0.45] }); K.add(new THREE.CylinderGeometry(0.02, 0.02, 0.3, 6), m, x + 0.13, y - 0.065, z, { shadow: false, r: [0, 0, Math.PI / 2 - 0.45] }); return k; },
+    // Amber lamps. strobe: two banks of lenses on a bar that wig-wag. beacon: one dome that sweeps round.
+    strobe(x, y, o = {}) {
+      const bar = new THREE.Group(); bar.position.set(x, y, 0); shell.add(bar); const hw = o.w ?? 0.54, n = o.n ?? 3, banks = [];
+      K.box(mat('#0b0b0c', { roughness: 0.3, metalness: 0.4 }), 0.2, 0.035, hw * 2, 0, 0, 0, { to: bar });
+      for (const z of [-hw * 0.67, hw * 0.67]) K.box(trimM, 0.1, 0.05, 0.05, 0, -0.03, z, { to: bar, shadow: false });
+      for (const s of [-1, 1]) {
+        const m = own(new THREE.MeshBasicMaterial({ color: 0xffa000, toneMapped: false })), step = (hw - 0.05) / n;
+        for (let i = 0; i < n; i++) K.box(m, 0.17, 0.055, step * 0.88, 0, 0.04, s * (0.09 + i * step), { to: bar, shadow: false });
+        const glow = new THREE.Sprite(own(new THREE.SpriteMaterial({ map: glowTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, toneMapped: false }))); glow.position.set(0, 0.06, s * hw * 0.48); bar.add(glow);
+        banks.push({ m, glow });
+      }
+      anims.push((t) => { const ph = (t * 1.4) % 1; banks.forEach((b, i) => { const on = parked ? 0 : Math.max(0, Math.sin((ph - i * 0.5) * Math.PI * 2)) ** 0.6 * (0.55 + 0.45 * Math.abs(Math.sin(ph * Math.PI * 8))); b.m.color.setRGB(0.3 + 1.5 * on, 0.14 + 0.72 * on, 0.02 + 0.1 * on); b.glow.material.opacity = 0.75 * on; b.glow.scale.setScalar(0.3 + 0.45 * on); }); });
+    },
+    beacon(x, y, z = 0, r = 0.075) {
+      K.add(new THREE.CylinderGeometry(r * 1.1, r * 1.2, 0.03, 16), chromeM, x, y + 0.015, z);
+      const m = own(new THREE.MeshBasicMaterial({ color: 0xffa000, toneMapped: false })); K.add(new THREE.CapsuleGeometry(r, r * 0.6, 6, 14), m, x, y + 0.03 + r * 0.8, z, { shadow: false });
+      const glow = new THREE.Sprite(own(new THREE.SpriteMaterial({ map: glowTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, toneMapped: false }))); glow.position.set(x, y + 0.03 + r, z); shell.add(glow);
+      anims.push((t) => { const on = parked ? 0 : Math.max(0, Math.sin(t * 7)) ** 3; m.color.setRGB(0.5 + 1.3 * on, 0.26 + 0.6 * on, 0.03 + 0.1 * on); glow.material.opacity = parked ? 0 : 0.2 + 0.7 * on; glow.scale.setScalar(0.25 + 0.4 * on); });
+    },
+    // A flag on a staff that streams back in the car's own wind.
+    flag(x, y, z, cols, o = {}) {
+      const hgt = o.h ?? 0.75, fw = o.w ?? 0.42, fh = o.fh ?? 0.26;
+      K.add(new THREE.CylinderGeometry(0.008, 0.008, hgt, 6), chromeM, x, y + hgt / 2, z, { shadow: false });
+      const tex = own(canvasTex(64, 40, (c, w, h) => { if (cols === 'check') { for (let i = 0; i < 8; i++) for (let j = 0; j < 5; j++) { c.fillStyle = (i + j) & 1 ? '#111' : '#f4f4f0'; c.fillRect(i * 8, j * 8, 8, 8); } } else { c.fillStyle = cols[0]; c.fillRect(0, 0, w, h); if (cols[1]) { c.fillStyle = cols[1]; c.font = '900 30px Georgia, serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(cols[2] || 'IU', w / 2, h / 2 + 2); } } }));
+      const gg = own(new THREE.PlaneGeometry(fw, fh, 8, 1)); gg.translate(-fw / 2, 0, 0);
+      const cloth = new THREE.Mesh(gg, own(new THREE.MeshStandardMaterial({ map: tex, side: THREE.DoubleSide, roughness: 0.8 }))); cloth.position.set(x, y + hgt - fh / 2, z); cloth.castShadow = true; shell.add(cloth);
+      const base = Float32Array.from(gg.attributes.position.array), ph = x * 3 + z * 5;
+      anims.push((t) => { const a = gg.attributes.position.array; for (let i = 0; i < a.length; i += 3) { const d = -base[i] / fw; if (parked) { a[i] = base[i] * 0.32; a[i + 1] = base[i + 1] - d * fw * 0.8; a[i + 2] = Math.sin(d * 7 + ph) * 0.02; } else { a[i] = base[i]; a[i + 1] = base[i + 1] - d * d * 0.03; a[i + 2] = Math.sin(t * 11 - d * 6 + ph) * 0.05 * d; } } gg.attributes.position.needsUpdate = true; });
+    } };
+  S.parts?.(K);
+
+  // Wheels: a lathe-turned tyre on the rim of the day (a chrome cover, a slotted steel wheel or a spoked alloy).
+  const Wh = { rim: 0.236, w: 0.27, style: 'spoke', n: 5, twin: true, sw: 0.03, tone: 0.72, cal: '#b01212', wall: null, ...S.wheel }, hw = Wh.w / 2, rr = Wh.rim;
+  const tyreG = own(new THREE.LatheGeometry([[rr - 0.004, hw * 0.94], [lerp(rr, WR, 0.6), hw], [WR - 0.013, hw * 0.87], [WR, hw * 0.62], [WR, -hw * 0.62], [WR - 0.013, -hw * 0.87], [lerp(rr, WR, 0.6), -hw], [rr - 0.004, -hw * 0.94]].map(([r, a]) => new THREE.Vector2(r, a)), 30)); tyreG.rotateX(Math.PI / 2);
+  const rimG = own((() => {
+    const parts = [], tone = [].concat(Wh.tone), col = (g, v) => flat(g, ...[].concat(v)), add = (g, v, z = 0) => { g.translate(0, 0, z); parts.push(col(g, v)); return g; }, cyl = (r0, r1, d, n, open) => { const g = new THREE.CylinderGeometry(r0, r1, d, n, 1, !!open); g.rotateX(Math.PI / 2); return g; };
+    const lathe = (pts, n = 28) => { const g = new THREE.LatheGeometry(pts.map(([r, a]) => new THREE.Vector2(r, a)), n); g.rotateX(Math.PI / 2); return g.toNonIndexed(); };
+    add(cyl(rr, rr, hw * 1.84, 28, true), 0.1);
+    if (Wh.style === 'cover') {          // a full chrome wheel cover, dished, with a painted centre
+      parts.push(col(lathe([[rr, hw * 0.8], [rr * 0.86, hw * 0.9], [rr * 0.66, hw * 0.84], [rr * 0.42, hw * 0.98], [0.001, hw * 1.04]]), 0.95));
+      if (Wh.hub) add(cyl(rr * 0.2, rr * 0.2, 0.01, 16), Wh.hub, hw * 1.045);
+    } else if (Wh.style === 'steel') {   // a slotted steel wheel: bright trim ring, painted centre, small cap
+      add(cyl(rr, rr, 0.012, 28), tone, hw * 0.62);
+      parts.push(col(lathe([[rr, hw * 0.86], [rr * 0.9, hw * 0.93], [rr * 0.76, hw * 0.66]]), 0.95));
+      for (let k = 0; k < Wh.n; k++) { const g = new THREE.BoxGeometry(rr * 0.2, rr * 0.3, 0.012); g.translate(rr * 0.56, 0, hw * 0.66); g.rotateZ((k / Wh.n) * Math.PI * 2); parts.push(flat(g, 0.03)); }
+      parts.push(col(lathe([[rr * 0.34, hw * 0.64], [rr * 0.3, hw * 0.9], [0.001, hw * 0.96]], 16), Wh.capTone ?? 0.95));
+    } else {                             // spoked alloy over a brake disc
+      add(cyl(rr * 0.8, rr * 0.8, 0.016, 28), 0.42, 0.03);
+      add(new THREE.TorusGeometry(rr, 0.013, 6, 32), Wh.lip ?? 0.8, hw * 0.87);
+      if (Wh.dish) add(cyl(rr * 0.98, rr * 0.98, 0.01, 28), tone, hw * 0.7);
+      for (let k = 0; k < Wh.n; k++) for (const d of Wh.twin ? [-0.17, 0.17] : [0]) { const g = new THREE.BoxGeometry(rr * 0.8, Wh.sw, 0.028); g.translate(rr * 0.585, 0, hw * 0.72); g.rotateZ((k / Wh.n) * Math.PI * 2 + d); parts.push(col(g, tone)); }
+      add(cyl(rr * 0.21, rr * 0.3, 0.05, 14), [].concat(tone).map((v) => v * 0.85), hw * 0.7);
+      parts.push(flat(cyl(0.03, 0.03, 0.012, 12).translate(0, 0, hw * 0.92), 0.5, 0.03, 0.03));
     }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); shell.add(new THREE.Mesh(g, voidM));
-  }
-  for (const s of [-1, 1]) {   // door mirrors
-    const q = cabin(0.56), cap = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), gloss); cap.scale.set(0.1, 0.052, 0.075); cap.position.set(0.55, q.ys + 0.07, s * (q.zS + 0.05)); cap.castShadow = true; shell.add(cap);
-    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.03, 0.1), trimM); arm.position.set(0.57, q.ys + 0.035, s * (q.zS - 0.01)); shell.add(arm);
-  }
-  { // deck spoiler and roof fin
-    const wing = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.022, 1.36), trimM); wing.position.set(-2.2, beltF(-2.2) + 0.085, 0); wing.rotation.z = -0.16; wing.castShadow = true; shell.add(wing);
-    for (const s of [-1, 1]) { const leg = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.07, 0.03), trimM); leg.position.set(-2.19, beltF(-2.2) + 0.045, s * 0.5); shell.add(leg); }
-    const fin = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.16, 8), trimM); fin.rotation.z = Math.PI / 2 - 0.5; fin.scale.z = 0.5; fin.position.set(-0.78, cabin(-0.78).yc + 0.02, 0); shell.add(fin);
-  }
-  // Strobe bar: two banks of amber lenses that wig-wag, each with a soft additive bloom.
-  const glowTex = canvasTex(64, 64, (x, w, h) => { const g = x.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); g.addColorStop(0, 'rgba(255,214,120,1)'); g.addColorStop(0.25, 'rgba(255,160,30,.55)'); g.addColorStop(1, 'rgba(255,120,0,0)'); x.clearRect(0, 0, w, h); x.fillStyle = g; x.fillRect(0, 0, w, h); });
-  const banks = [];
-  { const top = cabin(-0.3), bar = new THREE.Group(); bar.position.set(-0.3, top.yc + 0.012, 0); shell.add(bar);
-    const base = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.035, 1.08), mat('#0b0b0c', { roughness: 0.3, metalness: 0.4 })); base.castShadow = true; bar.add(base);
-    for (const z of [-0.36, 0.36]) { const foot = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.05, 0.05), trimM); foot.position.set(0, -0.03, z); bar.add(foot); }
-    for (const s of [-1, 1]) {
-      const m = new THREE.MeshBasicMaterial({ color: 0xffa000, toneMapped: false });
-      for (let i = 0; i < 3; i++) { const lens = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.055, 0.145), m); lens.position.set(0, 0.04, s * (0.09 + i * 0.165)); bar.add(lens); }
-      const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, toneMapped: false })); glow.position.set(0, 0.06, s * 0.26); bar.add(glow);
-      banks.push({ m, glow });
-    }
-  }
-  // Wheels: lathe-turned tyre, twin five-spoke alloy over a brake disc and a crimson caliper.
-  const tyreG = new THREE.LatheGeometry([[0.232, 0.128], [0.3, 0.136], [0.332, 0.118], [0.345, 0.085], [0.345, -0.085], [0.332, -0.118], [0.3, -0.136], [0.232, -0.128]].map(([r, a]) => new THREE.Vector2(r, a)), 30); tyreG.rotateX(Math.PI / 2);
-  const rimG = (() => {
-    const parts = [], add = (g, v, z = 0) => { g.translate(0, 0, z); parts.push(flat(g, v)); return g; }, cyl = (r0, r1, d, n, open) => { const g = new THREE.CylinderGeometry(r0, r1, d, n, 1, !!open); g.rotateX(Math.PI / 2); return g; };
-    add(cyl(0.236, 0.236, 0.25, 28, true), 0.1);
-    add(cyl(0.19, 0.19, 0.016, 28), 0.42, 0.03);
-    add(new THREE.TorusGeometry(0.236, 0.013, 6, 32), 0.8, 0.118);
-    for (let k = 0; k < 5; k++) for (const d of [-0.17, 0.17]) { const g = new THREE.BoxGeometry(0.19, 0.03, 0.028); g.translate(0.138, 0, 0.098); g.rotateZ((k / 5) * Math.PI * 2 + d); parts.push(flat(g, 0.72)); }
-    add(cyl(0.05, 0.07, 0.05, 14), 0.6, 0.095);
-    parts.push(flat(cyl(0.03, 0.03, 0.012, 12).translate(0, 0, 0.125), 0.5, 0.03, 0.03));
     return mergeGeos(parts);
-  })();
-  const tyreM = mat('#121212', { roughness: 0.88 }), rimM = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.9, roughness: 0.28, side: THREE.DoubleSide }), caliperM = mat('#b01212', { roughness: 0.4, metalness: 0.3 });
+  })());
+  const tyreM = mat('#121212', { roughness: 0.88 }), rimM = own(new THREE.MeshStandardMaterial({ vertexColors: true, metalness: Wh.metal ?? 0.9, roughness: Wh.rough ?? 0.28, side: THREE.DoubleSide, ...ENV })), caliperM = Wh.cal ? mat(Wh.cal, { roughness: 0.4, metalness: 0.3 }) : null;
+  const wallG = Wh.wall ? own(new THREE.RingGeometry(lerp(rr, WR, Wh.wall[0]), lerp(rr, WR, Wh.wall[1]), 40)) : null, wallM = Wh.wall ? mat(Wh.wall[2] || '#f1efe8', { roughness: 0.8 }) : null;
   const wheels = [];
   for (const [i, xc] of AXLE.entries()) for (const s of [-1, 1]) {
-    const pivot = new THREE.Group(); pivot.position.set(xc, WR, s * TRK); paceCar.add(pivot);
+    const pivot = new THREE.Group(); pivot.position.set(xc, WR, s * TRK); root.add(pivot);
     const face = new THREE.Group(); face.rotation.y = s > 0 ? 0 : Math.PI; pivot.add(face);
     const spin = new THREE.Group(); face.add(spin);
     const tyre = new THREE.Mesh(tyreG, tyreM); tyre.castShadow = true; spin.add(tyre); spin.add(new THREE.Mesh(rimG, rimM));
-    const cal = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.15, 0.05), caliperM); cal.position.set(-s * 0.15 * (i ? -1 : 1), 0.05, 0.055); face.add(cal);
+    if (wallG) { const wl = new THREE.Mesh(wallG, wallM); wl.position.z = hw * (Wh.wall[1] > 0.62 ? 0.955 : 1.004); spin.add(wl); }
+    if (caliperM) { const cal = new THREE.Mesh(own(new THREE.BoxGeometry(0.09, 0.15, 0.05)), caliperM); cal.position.set(-s * 0.15 * (i ? -1 : 1), 0.05, 0.055); face.add(cal); }
     wheels.push({ pivot, spin, s, front: !i });
   }
   // Rolls the wheels, steers the fronts into the turn and leans the body, all from how the car just moved.
-  const st = { x: 0, z: 0, yaw: 0, phi: 0, steer: 0, roll: 0, fresh: true };
-  paceCar.userData.update = (dt, t) => {
+  const st = { x: 0, z: 0, yaw: 0, phi: 0, steer: 0, roll: 0, fresh: true }, wb = AXLE[0] - AXLE[1], soft = S.soft ?? 1;
+  const update = (dt, t) => {
     const p = paceCar.position, ds = Math.hypot(p.x - st.x, p.z - st.z);
     if (st.fresh || ds > 3 || dt <= 0) { st.fresh = false; st.steer = st.roll = 0; }
     else {
       const dy = Math.atan2(Math.sin(paceCar.rotation.y - st.yaw), Math.cos(paceCar.rotation.y - st.yaw)), k = ds > 1e-3 ? clamp(dy / ds, -0.2, 0.2) : 0, e = 1 - Math.exp(-dt * 5);
-      st.phi += ds / WR; st.steer = lerp(st.steer, Math.atan(2.75 * k), e); st.roll = lerp(st.roll, clamp(k * (ds / dt) ** 2 * 0.012, -0.05, 0.05), e);
+      st.phi += ds / WR; st.steer = lerp(st.steer, Math.atan(wb * k), e); st.roll = lerp(st.roll, clamp(k * (ds / dt) ** 2 * 0.012 * soft, -0.05 * soft, 0.05 * soft), e);
     }
     st.x = p.x; st.z = p.z; st.yaw = paceCar.rotation.y;
     for (const w of wheels) { w.spin.rotation.z = -w.s * st.phi; if (w.front) w.pivot.rotation.y = st.steer; }
-    shell.rotation.x = st.roll; shell.position.y = 0.006 * Math.sin(t * 7.3) * Math.sin(t * 3.1);
-    const ph = (t * 1.4) % 1;
-    banks.forEach((b, i) => { const on = Math.max(0, Math.sin((ph - i * 0.5) * Math.PI * 2)) ** 0.6 * (0.55 + 0.45 * Math.abs(Math.sin(ph * Math.PI * 8))); b.m.color.setRGB(0.3 + 1.5 * on, 0.14 + 0.72 * on, 0.02 + 0.1 * on); b.glow.material.opacity = 0.75 * on; b.glow.scale.setScalar(0.3 + 0.45 * on); });
+    shell.rotation.x = st.roll; shell.position.y = 0.006 * soft * Math.sin(t * 7.3) * Math.sin(t * 3.1);
+    for (const a of anims) a(t);
   };
+  // Parked for the race: straight wheels, level body, lamps out, flags hanging and nobody aboard.
+  const park = (on) => { parked = on; st.fresh = true; shell.rotation.x = 0; shell.position.y = 0; for (const w of wheels) if (w.front) w.pivot.rotation.y = on ? 0.3 : 0; for (const p of crew) p.visible = !on; for (const a of anims) a(0); };
+  return { root, update, park, dispose() { for (const o of junk) o.dispose(); } };
 }
-scene.add(paceCar);
+// The cars. Shapes are knots along the car, in metres: belt (the shoulder line), wide (half the width),
+// sill, cab (the greenhouse over the belt) and crown (hood and deck over the belt, at the centre).
+const PACE_CARS = {
+  // 1950s: the light blue convertible that paced Indianapolis in 1952 and came down to lead the Little 500
+  // first: a tall, round-shouldered body on whitewalls, chrome at both ends, the top folded under its boot.
+  1950: {
+    X0: -2.5, X1: 2.5, AXLE: [1.56, -1.49], WR: 0.352, AR: [0.43, 0.395], TRK: 0.73, tuck: [0.055, 0.085], waist: 0.46, edge: 0.07, soft: 1.6, dome: 0.11,
+    belt: [[-2.5, 0.8], [-2.3, 0.885], [-1.9, 0.955], [-1.2, 1.0], [-0.4, 1.02], [0.4, 1.025], [1.2, 1.01], [1.9, 0.975], [2.3, 0.925], [2.5, 0.85]],
+    wide: [[-2.5, 0.69], [-2.38, 0.79], [-2.1, 0.87], [-1.5, 0.91], [-0.75, 0.88], [0.3, 0.875], [1.3, 0.89], [1.9, 0.885], [2.25, 0.85], [2.42, 0.79], [2.5, 0.71]],
+    sill: [[-2.5, 0.5], [-2.3, 0.38], [-1.95, 0.29], [1.95, 0.29], [2.3, 0.36], [2.5, 0.46]],
+    crown: [[-2.5, 0], [-2.0, 0.04], [-1.45, 0.08], [-1.12, 0.07], [0.6, 0.085], [1.4, 0.08], [2.1, 0.05], [2.5, 0.0]],
+    tub: [-1.08, 0.56, 0.6],
+    wheel: { rim: 0.215, w: 0.18, style: 'cover', hub: [0.3, 0.42, 0.55], wall: [0.06, 0.66], cal: null },
+    paint: { base: '#8db4d1',
+      flank(g, left) { const { c, ink, poly, text, RM, cabin } = g, NAVY = '#17284a', CREAM = '#f6f1e2', SERIF = 'Georgia, "Times New Roman", serif';
+        // signwriter's lettering on the door: an arc of small capitals over the name, the year under a rule
+        text('LITTLE 500', 0.05, 0.695, 0.2, { flip: left, italic: false, font: SERIF, color: NAVY, outline: CREAM, ow: 9, wide: 0.92 });
+        text('OFFICIAL PACE CAR', 0.05, 0.855, 0.06, { flip: left, italic: false, font: SERIF, weight: 700, spacing: 14, color: NAVY });
+        ink(NAVY); c.fillRect(-0.42, 0.572, 0.94, 0.008);
+        text(`INDIANA UNIVERSITY  ·  ${g.year}`, 0.05, 0.522, 0.052, { flip: left, italic: false, font: SERIF, weight: 700, spacing: 8, color: NAVY });
+        // chrome: rocker moulding, the stone guard on the rear fender, a spear down the front fender
+        g.bright(-1.0, 0.31, 2.05, 0.04, 0.01); g.bright(0.95, 0.72, 1.3, 0.024);
+        ink('#e4e7ea', RM.chrome); poly([[-1.0, 0.31], [-0.92, 0.31], [-0.97, 0.52], [-1.09, 0.68], [-1.14, 0.66], [-1.05, 0.5]]); c.fill();
+        g.bright(-0.4, 0.84, 0.17, 0.028);   // door handle
+        ink('#0d0f12', RM.trim); c.fillRect(-2.6, 0, 5.2, 0.295); g.arches(0.03, 0.01);
+        // headlamp rim and the tall tail lamp, where they wrap the corners
+        ink('#e4e7ea', RM.chrome); poly([[2.4, 0.86], [2.6, 0.86], [2.6, 0.64], [2.44, 0.66]]); c.fill();
+        g.bright(-2.6, 0.64, 0.21, 0.24, 0.03); ink('#b3100f', RM.lamp, '#5a0503'); g.rect(-2.6, 0.66, 0.18, 0.2, 0.02);
+        if (!g.pass) {   // door and rear fender seams, fuel door
+          c.strokeStyle = 'rgba(0,0,0,.42)'; c.lineWidth = 0.009;
+          c.beginPath(); c.moveTo(0.62, 0.34); c.lineTo(0.62, cabin(0.62).ys - 0.01); c.moveTo(-0.52, 0.34); c.lineTo(-0.52, cabin(-0.52).ys - 0.01); c.stroke();
+          c.beginPath(); c.moveTo(-0.96, 0.34); c.quadraticCurveTo(-1.12, 0.7, -0.86, 0.96); c.stroke();
+          c.beginPath(); c.roundRect(-2.0, 0.74, 0.11, 0.11, 0.02); c.stroke();
+        }
+      },
+      top(g) { const { c, ink, poly, RM, cabin, tub } = g, HIDE = '#f1ece0', DEEP = '#1c3350';
+        const rim = (inset) => { const a = [], b = []; for (let x = tub[0]; x <= tub[1] + 1e-6; x += (tub[1] - tub[0]) / 20) { const z = cabin(x).zb - inset; a.push([x, z]); b.unshift([x, -z]); } return [...a, ...b]; };
+        ink(HIDE, RM.matte); poly(rim(-0.012)); c.fill(); ink(DEEP, RM.matte); poly(rim(0.06)); c.fill();   // door cappings and trim, then the carpet
+        ink('#2a3038', RM.matte); c.fillRect(tub[1] - 0.2, -0.8, 0.2, 1.6);   // dashboard top, in the shade of the screen
+        ink('#f4efe4', RM.matte); poly([[-1.07, -0.8], [-1.07, 0.8], [-1.36, 0.74], [-1.46, 0.6], [-1.46, -0.6], [-1.36, -0.74]]); c.fill();   // the boot over the folded top
+        if (!g.pass) { c.strokeStyle = 'rgba(0,0,0,.25)'; for (const s of [-1, 1]) for (const z of [0.2, 0.5]) g.line([[-1.09, s * z], [-1.44, s * z * 0.92]], 0.006);
+          c.strokeStyle = 'rgba(0,0,0,.42)'; c.lineWidth = 0.009;   // hood and trunk shut lines
+          c.beginPath(); c.moveTo(0.72, -0.6); c.quadraticCurveTo(1.7, -0.66, 2.36, -0.4); c.quadraticCurveTo(2.46, 0, 2.36, 0.4); c.quadraticCurveTo(1.7, 0.66, 0.72, 0.6); c.stroke();
+          c.beginPath(); c.moveTo(-1.52, -0.62); c.quadraticCurveTo(-2.1, -0.62, -2.38, -0.44); c.lineTo(-2.38, 0.44); c.quadraticCurveTo(-2.1, 0.62, -1.52, 0.62); c.closePath(); c.stroke(); }
+        ink('#dfe2e5', RM.chrome); g.rect(0.8, -0.012, 1.62, 0.024, 0.012); g.rect(0.63, -0.72, 0.03, 1.44, 0.01);   // hood centre strip, screen base
+        ink('#2a3038', RM.trim); g.rect(0.7, -0.22, 0.05, 0.44, 0.02);   // cowl vent
+        ink('#dfe2e5', RM.chrome); g.rect(-2.3, -0.1, 0.04, 0.2, 0.015);
+      },
+      front(g) { const { c, ink, poly, RM } = g;
+        // twin low grilles either side of the prow, each a row of upright chrome teeth
+        for (const s of [-1, 1]) { ink('#e4e7ea', RM.chrome); c.beginPath(); c.ellipse(s * 0.3, 0.585, 0.27, 0.075, 0, 0, 7); c.fill(); ink('#0b0d10', RM.trim); c.beginPath(); c.ellipse(s * 0.3, 0.585, 0.245, 0.055, 0, 0, 7); c.fill();
+          ink('#e4e7ea', RM.chrome); for (let i = -4; i <= 4; i++) { const k = Math.sqrt(1 - (i / 5) ** 2); c.fillRect(s * 0.3 + i * 0.05 - 0.009, 0.585 - 0.052 * k, 0.018, 0.104 * k); } }
+        ink('#e4e7ea', RM.chrome); poly([[-0.03, 0.5], [0.03, 0.5], [0.018, 0.9], [-0.018, 0.9]]); c.fill();
+        for (const s of [-1, 1]) { ink('#e4e7ea', RM.chrome); g.disc(s * 0.56, 0.76, 0.105); ink('#f3f1e4', RM.lamp, '#fff6d8'); g.disc(s * 0.56, 0.76, 0.084);
+          if (!g.pass) { c.strokeStyle = 'rgba(120,130,140,.5)'; for (let i = -2; i <= 2; i++) g.line([[s * 0.56 + i * 0.028, 0.76 - 0.075], [s * 0.56 + i * 0.028, 0.76 + 0.075]], 0.004); }
+          ink('#e4e7ea', RM.chrome); g.disc(s * 0.6, 0.6, 0.036, 0.028); ink('#f0d9a0', RM.lamp, '#6b4a10'); g.disc(s * 0.6, 0.6, 0.025, 0.018); }
+      },
+      rear(g) { const { c, ink, text, RM } = g;
+        for (const s of [-1, 1]) { ink('#dfe2e5', RM.chrome); g.rect(s * 0.74 - 0.06, 0.66, 0.12, 0.24, 0.035); ink('#b3100f', RM.lamp, '#6a0604'); g.rect(s * 0.74 - 0.043, 0.68, 0.086, 0.2, 0.025); }
+        ink('#dfe2e5', RM.chrome); g.rect(-0.2, 0.585, 0.4, 0.2, 0.02); ink('#f2ead0'); g.rect(-0.17, 0.6, 0.34, 0.15, 0.012);
+        text('LITTLE 500', 0, 0.7, 0.05, { italic: false, color: '#17284a', font: 'Georgia, serif' }); text(String(g.year), 0, 0.64, 0.06, { italic: false, color: '#17284a', font: 'Georgia, serif' });
+        if (!g.pass) { c.strokeStyle = 'rgba(0,0,0,.42)'; g.line([[-0.5, 0.56], [0.5, 0.56]], 0.008); }
+      },
+    },
+    parts(K) { const hide = mat('#efe9da', { roughness: 0.6 }), ivory = mat('#e9e2cf', { roughness: 0.4 });
+      K.bumper(2.56, 0.44, 0.9, { h: 0.065, d: 0.06, wrap: 0.36, guards: [0.3] }); K.bumper(-2.56, 0.46, 0.88, { h: 0.06, d: 0.055, wrap: 0.32, guards: [0.36] });
+      K.screen(0.62, { h: 0.43, rake: 0.2, bow: 0.13, r: 0.019, vent: 0.26 });
+      K.seat(hide, 0.02, 0.5, 0, 1.36, { back: 0.5 }); K.seat(hide, -0.84, 0.5, 0, 1.3, { back: 0.5 });
+      K.wheel(0.36, 0.86, -0.4, 0.2, ivory);
+      K.ball(K.chrome, 0.11, 0.022, 0.03, 2.22, K.cabin(2.22).yc + 0.012, 0);   // hood ornament
+      { const q = K.cabin(0.5); K.add(new THREE.CylinderGeometry(0.008, 0.008, 0.1, 6), K.chrome, 0.5, q.ys + 0.07, -(q.zS + 0.02), { shadow: false }); K.add(new THREE.CylinderGeometry(0.055, 0.055, 0.02, 16), K.chrome, 0.5, q.ys + 0.14, -(q.zS + 0.02), { r: [0, 0, Math.PI / 2], shadow: false }); }   // door mirror
+      K.folk({ skin: '#f1c7a5', hair: '#3a2a1c', shirt: '#f4f2ea', pants: '#3c3f46', drive: true, size: [1, 0.98, 1] }, -0.02, 0.56, -0.4);
+      K.folk({ skin: '#f1c7a5', hair: '#6b4a2a', shirt: '#7a1620', long: true, pants: '#2d2f36', size: [1, 0.97, 1], turn: -0.5 }, -0.98, 0.99, 0.3, 1);   // the grand marshal, up on the boot
+    },
+  },
+  // 1960s: the white pony car convertible that paced Indianapolis in 1964: long hood, short deck, a scallop
+  // down each flank, blue stripes over the top and blue block lettering on the doors.
+  1960: {
+    X0: -2.3, X1: 2.31, AXLE: [1.43, -1.31], WR: 0.318, AR: [0.385, 0.375], TRK: 0.715, tuck: [0.04, 0.045], waist: 0.5, edge: 0.03, soft: 1.3, dome: 0.025,
+    belt: [[-2.3, 0.835], [-2.1, 0.87], [-1.4, 0.885], [-0.6, 0.89], [0.4, 0.9], [1.3, 0.89], [2.0, 0.875], [2.25, 0.86], [2.31, 0.85]],
+    wide: [[-2.3, 0.77], [-2.18, 0.835], [-1.4, 0.865], [0, 0.86], [1.4, 0.865], [2.1, 0.855], [2.26, 0.83], [2.31, 0.79]],
+    sill: [[-2.3, 0.43], [-2.15, 0.31], [-1.85, 0.25], [1.9, 0.25], [2.2, 0.3], [2.31, 0.4]],
+    crown: [[-2.3, 0.0], [-1.6, 0.02], [-1.0, 0.03], [0.45, 0.03], [1.4, 0.04], [2.31, 0.02]],
+    tub: [-0.98, 0.42, 0.5],
+    wheel: { rim: 0.19, w: 0.17, style: 'steel', n: 5, tone: 0.75, wall: [0.3, 0.46], cal: null },
+    paint: { base: '#f2f0e8',
+      flank(g, left) { const { c, ink, poly, text, RM, cabin } = g, BLUE = '#1d459b', SANS = '"Helvetica Neue", Arial, sans-serif';
+        text('OFFICIAL PACE CAR', -0.02, 0.775, 0.066, { flip: left, italic: false, font: SANS, weight: 800, spacing: 6, color: BLUE });
+        text('LITTLE 500', -0.02, 0.655, 0.15, { flip: left, italic: false, font: SANS, color: BLUE, wide: 1.05 });
+        text(`BLOOMINGTON, INDIANA  ·  ${g.year}`, -0.02, 0.545, 0.05, { flip: left, italic: false, font: SANS, weight: 800, spacing: 6, color: BLUE });
+        if (!g.pass) {   // the scallop: a crease back from the front arch that hooks down ahead of the rear wheel
+          for (const [col, dy] of [['rgba(0,0,0,.3)', 0], ['rgba(255,255,255,.7)', -0.011]]) { c.strokeStyle = col; c.lineWidth = 0.01;
+            c.lineWidth = 0.012; c.beginPath(); c.moveTo(0.98, 0.735 + dy); c.lineTo(-0.72, 0.735 + dy); c.quadraticCurveTo(-0.92, 0.72 + dy, -0.9, 0.5 + dy); c.quadraticCurveTo(-0.88, 0.43 + dy, -0.7, 0.43 + dy); c.lineTo(0.98, 0.43 + dy); c.stroke(); }
+          c.strokeStyle = 'rgba(0,0,0,.42)'; c.lineWidth = 0.009;   // door seams, fuel flap is in the tail
+          c.beginPath(); c.moveTo(0.56, 0.3); c.lineTo(0.56, cabin(0.56).ys - 0.01); c.moveTo(-0.48, 0.3); c.lineTo(-0.48, cabin(-0.48).ys - 0.01); c.stroke();
+        }
+        for (let i = 0; i < 3; i++) g.bright(-0.86 + i * 0.012, 0.47 + i * 0.07, 0.11, 0.03, 0.006);   // the chrome fingers in the scallop
+        g.bright(-1.0, 0.262, 2.05, 0.036, 0.008); g.bright(-0.36, 0.8, 0.13, 0.026);   // rocker moulding, door handle
+        g.bright(1.62, 0.6, 0.2, 0.03, 0.004); g.bright(1.62, 0.56, 0.12, 0.018, 0.004);   // fender badge
+        ink('#0d0f12', RM.trim); c.fillRect(-2.6, 0, 5.2, 0.255); g.arches(0.026, 0.008);
+        g.bright(2.2, 0.66, 0.4, 0.16, 0.03); ink('#f3f1e4', RM.lamp, '#fff6d8'); g.rect(2.27, 0.675, 0.4, 0.13, 0.03);   // headlamp bucket, wrapping the corner
+        g.bright(-2.6, 0.6, 0.12, 0.2, 0.02);
+      },
+      top(g) { const { c, ink, poly, RM, cabin, tub } = g, BLUE = '#1d459b';
+        for (const s of [-1, 1]) { ink(BLUE); c.fillRect(-2.6, s * 0.14 - 0.085, 5.2, 0.17); }   // twin stripes, nose to tail
+        const rim = (inset) => { const a = [], b = []; for (let x = tub[0]; x <= tub[1] + 1e-6; x += (tub[1] - tub[0]) / 20) { const z = cabin(x).zb - inset; a.push([x, z]); b.unshift([x, -z]); } return [...a, ...b]; };
+        ink('#f3f1ea', RM.matte); poly(rim(-0.012)); c.fill(); ink('#1a2f5e', RM.matte); poly(rim(0.055)); c.fill();
+        ink('#20242c', RM.matte); c.fillRect(tub[1] - 0.18, -0.8, 0.18, 1.6);
+        ink('#f5f3ec', RM.matte); poly([[-0.97, -0.79], [-0.97, 0.79], [-1.3, 0.76], [-1.36, 0.66], [-1.36, -0.66], [-1.3, -0.76]]); c.fill();   // the boot over the folded top
+        if (!g.pass) { c.strokeStyle = 'rgba(0,0,0,.42)'; c.lineWidth = 0.009;
+          c.beginPath(); c.moveTo(0.6, -0.7); c.lineTo(2.2, -0.68); c.lineTo(2.2, 0.68); c.lineTo(0.6, 0.7); c.stroke();
+          c.beginPath(); c.rect(-2.12, -0.66, 0.68, 1.32); c.stroke(); }
+        ink('#20242c', RM.trim); g.rect(0.5, -0.5, 0.05, 1.0, 0.02);   // cowl grille
+        g.bright(0.455, -0.74, 0.028, 1.48, 0.01);
+      },
+      front(g) { const { c, ink, poly, RM } = g;
+        // the forward-leaning mouth: a chrome frame round a dark honeycomb, a bright bar and a badge across it
+        ink('#e4e7ea', RM.chrome); poly([[-0.52, 0.76], [0.52, 0.76], [0.46, 0.5], [-0.46, 0.5]]); c.fill();
+        ink('#0b0d10', RM.trim); poly([[-0.49, 0.74], [0.49, 0.74], [0.44, 0.52], [-0.44, 0.52]]); c.fill();
+        if (!g.pass) { c.strokeStyle = '#2b2f35'; for (let y = 0.535; y < 0.74; y += 0.03) g.line([[-0.47, y], [0.47, y]], 0.005); for (let x = -0.45; x < 0.46; x += 0.045) g.line([[x, 0.525], [x, 0.735]], 0.005); }
+        g.bright(-0.46, 0.622, 0.92, 0.016, 0.004); g.bright(-0.11, 0.565, 0.22, 0.13, 0.02); ink('#0b0d10', RM.trim); g.rect(-0.09, 0.582, 0.18, 0.096, 0.012); g.bright(-0.05, 0.61, 0.1, 0.04, 0.012);
+        for (const s of [-1, 1]) { ink('#c9ccd0', RM.chrome); g.disc(s * 0.665, 0.67, 0.115); ink('#e4e7ea', RM.chrome); g.disc(s * 0.665, 0.67, 0.095); ink('#f3f1e4', RM.lamp, '#fff6d8'); g.disc(s * 0.665, 0.67, 0.08);
+          if (!g.pass) { c.strokeStyle = 'rgba(120,130,140,.5)'; for (let i = -2; i <= 2; i++) g.line([[s * 0.665 + i * 0.026, 0.6], [s * 0.665 + i * 0.026, 0.74]], 0.004); }
+          ink('#e4e7ea', RM.chrome); g.rect(s * 0.42 - 0.07, 0.435, 0.14, 0.04, 0.015); ink('#f0d9a0', RM.lamp, '#6b4a10'); g.rect(s * 0.42 - 0.055, 0.443, 0.11, 0.024, 0.01); }
+      },
+      rear(g) { const { c, ink, text, RM } = g;
+        for (const s of [-1, 1]) { g.bright(s * 0.56 - 0.15, 0.6, 0.3, 0.18, 0.02); for (let i = -1; i <= 1; i++) { ink('#b3100f', RM.lamp, '#6a0604'); g.rect(s * 0.56 + i * 0.09 - 0.032, 0.615, 0.064, 0.15, 0.012); } }   // three upright lenses a side
+        ink('#e4e7ea', RM.chrome); g.disc(0, 0.7, 0.07); ink('#b9bcc0', RM.chrome); g.disc(0, 0.7, 0.045);   // the filler cap
+        ink('#f2ead0'); g.rect(-0.16, 0.44, 0.32, 0.13, 0.012); text('LITTLE 500', 0, 0.53, 0.045, { italic: false, color: '#1d459b' }); text(String(g.year), 0, 0.475, 0.055, { italic: false, color: '#1d459b' });
+        if (!g.pass) { c.strokeStyle = 'rgba(0,0,0,.42)'; g.line([[-0.76, 0.585], [0.76, 0.585]], 0.008); }
+      },
+    },
+    parts(K) { const hide = mat('#f1efe6', { roughness: 0.6 }), blue = mat('#1f3f88', { roughness: 0.5 });
+      K.bumper(2.36, 0.46, 0.84, { h: 0.04, d: 0.04, wrap: 0.26 }); K.bumper(-2.35, 0.47, 0.82, { h: 0.042, d: 0.04, wrap: 0.24, guards: [0.3] });
+      K.screen(0.46, { h: 0.39, rake: 0.25, bow: 0.1, r: 0.017, vent: 0.24 });
+      for (const z of [-0.37, 0.37]) K.seat(hide, -0.05, 0.46, z, 0.5, { back: 0.46 });
+      K.seat(hide, -0.8, 0.46, 0, 1.2, { back: 0.44 });
+      K.box(blue, 0.5, 0.1, 0.16, 0.05, 0.42, 0, { shadow: false });   // console
+      K.wheel(0.26, 0.8, -0.37, 0.185, mat('#5a2d1c', { roughness: 0.4 }));
+      { const q = K.cabin(0.36); K.add(new THREE.CylinderGeometry(0.008, 0.008, 0.08, 6), K.chrome, 0.36, q.ys + 0.06, -(q.zS + 0.02), { shadow: false }); K.add(new THREE.CylinderGeometry(0.052, 0.052, 0.02, 16), K.chrome, 0.36, q.ys + 0.12, -(q.zS + 0.02), { r: [0, 0, Math.PI / 2], shadow: false }); }
+      K.folk({ skin: '#e0ac85', hair: '#2a1d14', shirt: '#f4f2ea', pants: '#2d2f36', drive: true, size: [1, 0.98, 1] }, -0.08, 0.52, -0.37);
+      K.folk({ skin: '#f6d6bd', hair: '#c9a35e', woman: true, do: 'bob', shirt: '#f4f2ea', long: true, pants: '#7a1620', size: [0.94, 0.95, 0.92], turn: -0.5 }, -0.92, 0.9, 0.28, 1);   // the grand marshal, up on the boot
+    },
+  },
+  // 1970s: the big white muscle convertible that paced Indianapolis in 1970 and is said to have gone on to
+  // Bloomington: twin hood scoops, black stripes edged in red, hips over the rear wheels, flags on the tail.
+  1970: {
+    X0: -2.56, X1: 2.58, AXLE: [1.5, -1.34], WR: 0.338, AR: [0.41, 0.4], TRK: 0.755, tuck: [0.05, 0.05], waist: 0.5, edge: 0.035, soft: 1.4, dome: 0.03,
+    belt: [[-2.56, 0.85], [-2.3, 0.905], [-1.75, 0.95], [-1.2, 0.945], [-0.5, 0.9], [0.5, 0.895], [1.5, 0.89], [2.2, 0.875], [2.5, 0.86], [2.58, 0.85]],
+    wide: [[-2.56, 0.86], [-2.42, 0.925], [-1.5, 0.965], [-0.5, 0.93], [0.5, 0.93], [1.5, 0.955], [2.3, 0.94], [2.52, 0.9], [2.58, 0.86]],
+    sill: [[-2.56, 0.45], [-2.35, 0.31], [-2.0, 0.25], [2.0, 0.25], [2.4, 0.31], [2.58, 0.41]],
+    crown: [[-2.56, 0.0], [-1.8, 0.02], [-1.05, 0.03], [0.4, 0.035], [1.5, 0.045], [2.58, 0.025]],
+    tub: [-1.02, 0.36, 0.5],
+    wheel: { rim: 0.2, w: 0.22, style: 'steel', n: 5, tone: 0.93, capTone: 0.9, cal: null },
+    paint: { base: '#f4f3ee',
+      flank(g, left) { const { c, ink, poly, text, RM, cabin } = g, INK = '#141416', RED = '#c5301d', SANS = '"Helvetica Neue", Arial, sans-serif';
+        text('OFFICIAL PACE CAR', -0.06, 0.775, 0.07, { flip: left, italic: false, font: SANS, weight: 900, spacing: 4, color: INK });
+        text('LITTLE 500', -0.06, 0.645, 0.17, { flip: left, font: SANS, color: INK, shadow: RED, wide: 1.0 });
+        text(`INDIANA UNIVERSITY  ·  APRIL ${g.year}`, -0.06, 0.525, 0.048, { flip: left, italic: false, font: SANS, weight: 800, spacing: 5, color: INK });
+        // black sill stripe edged in red, front arch to rear
+        ink(INK); c.fillRect(-0.94, 0.33, 2.03, 0.06); ink(RED); c.fillRect(-0.94, 0.395, 2.03, 0.012);
+        if (!g.pass) { c.strokeStyle = 'rgba(0,0,0,.42)'; c.lineWidth = 0.009;
+          c.beginPath(); c.moveTo(0.52, 0.29); c.lineTo(0.52, cabin(0.52).ys - 0.01); c.moveTo(-0.6, 0.29); c.lineTo(-0.6, cabin(-0.6).ys - 0.01); c.stroke();
+          for (const [col, dy] of [['rgba(0,0,0,.22)', 0], ['rgba(255,255,255,.7)', -0.01]]) { c.strokeStyle = col; g.line([[2.3, 0.78 + dy], [0.4, 0.8 + dy], [-0.9, 0.8 + dy], [-1.5, 0.87 + dy], [-2.4, 0.83 + dy]], 0.009); } }   // the crease that lifts over the rear wheel
+        g.bright(-0.48, 0.815, 0.15, 0.026);
+        for (const x of [1.05, 0.97]) { g.bright(x, 0.5, 0.028, 0.12, 0.006); }   // fender louvres
+        ink('#0d0f12', RM.trim); c.fillRect(-2.6, 0, 5.2, 0.255); g.arches(0.022, 0.007);
+        g.bright(-1.0, 0.262, 2.1, 0.03, 0.008);
+        g.bright(2.36, 0.6, 0.3, 0.2, 0.02); ink('#f0d9a0', RM.lamp, '#6b4a10'); g.rect(2.42, 0.62, 0.3, 0.07, 0.01);   // bezel and marker round the corner
+        ink('#b3100f', RM.lamp, '#5a0503'); g.rect(-2.52, 0.66, 0.12, 0.04, 0.01);
+      },
+      top(g) { const { c, ink, poly, RM, cabin, tub } = g, INK = '#141416', RED = '#c5301d';
+        // two broad black stripes edged in red, over the scoops and down the deck
+        for (const s of [-1, 1]) { ink(RED); c.fillRect(0.5, s * 0.34 - 0.215, 2.2, 0.43); c.fillRect(-2.6, s * 0.34 - 0.215, 1.2, 0.43); ink(INK, RM.matte); c.fillRect(0.5, s * 0.34 - 0.195, 2.2, 0.39); c.fillRect(-2.6, s * 0.34 - 0.195, 1.2, 0.39); }
+        const rim = (inset) => { const a = [], b = []; for (let x = tub[0]; x <= tub[1] + 1e-6; x += (tub[1] - tub[0]) / 20) { const z = cabin(x).zb - inset; a.push([x, z]); b.unshift([x, -z]); } return [...a, ...b]; };
+        ink('#17181b', RM.matte); poly(rim(-0.012)); c.fill(); ink('#0e0f11', RM.matte); poly(rim(0.055)); c.fill();
+        ink('#f1efe8', RM.matte); poly([[-1.01, -0.85], [-1.01, 0.85], [-1.36, 0.83], [-1.42, 0.72], [-1.42, -0.72], [-1.36, -0.83]]); c.fill();   // the boot over the folded top
+        if (!g.pass) { c.strokeStyle = 'rgba(0,0,0,.42)'; c.lineWidth = 0.009;
+          c.beginPath(); c.moveTo(0.55, -0.78); c.lineTo(2.42, -0.76); c.lineTo(2.42, 0.76); c.lineTo(0.55, 0.78); c.stroke();
+          c.beginPath(); c.rect(-2.4, -0.74, 0.86, 1.48); c.stroke(); }
+        ink('#20242c', RM.trim); g.rect(0.44, -0.6, 0.06, 1.2, 0.02);
+        g.bright(0.39, -0.82, 0.028, 1.64, 0.01);
+      },
+      front(g) { const { c, ink, RM } = g;
+        // a split grille of fine upright bars, and two lamps a side in bright bezels
+        for (const s of [-1, 1]) { g.bright(s * 0.3 - 0.235, 0.615, 0.47, 0.165, 0.012); ink('#0b0d10', RM.trim); g.rect(s * 0.3 - 0.22, 0.628, 0.44, 0.139, 0.008);
+          ink('#aeb2b7', RM.chrome); for (let x = -0.2; x <= 0.2; x += 0.033) c.fillRect(s * 0.3 + x - 0.005, 0.632, 0.01, 0.131);
+          g.bright(s * 0.725 - 0.175, 0.61, 0.35, 0.175, 0.03);
+          for (const d of [-0.085, 0.085]) { ink('#f3f1e4', RM.lamp, '#fff6d8'); g.disc(s * 0.725 + d, 0.698, 0.068); if (!g.pass) { c.strokeStyle = 'rgba(120,130,140,.5)'; for (let i = -1; i <= 1; i++) g.line([[s * 0.725 + d + i * 0.03, 0.645], [s * 0.725 + d + i * 0.03, 0.75]], 0.004); } } }
+      },
+      rear(g) { const { c, ink, text, RM } = g;
+        g.bright(-0.9, 0.5, 1.8, 0.2, 0.03);   // the tail lamps stand in the bumper, two a side
+        for (const s of [-1, 1]) for (const d of [0.5, 0.68]) { ink('#b3100f', RM.lamp, '#6a0604'); g.rect(s * d - 0.055, 0.52, 0.11, 0.16, 0.012); }
+        ink('#f2ead0'); g.rect(-0.16, 0.535, 0.32, 0.13, 0.012); text('LITTLE 500', 0, 0.625, 0.045, { italic: false, color: '#141416' }); text(String(g.year), 0, 0.57, 0.055, { italic: false, color: '#141416' });
+      },
+    },
+    parts(K) { const hide = mat('#141518', { roughness: 0.55 }), white = K.gloss('#f4f3ee');
+      K.bumper(2.62, 0.5, 0.92, { h: 0.055, d: 0.05, wrap: 0.3 }); K.bumper(-2.6, 0.44, 0.9, { h: 0.05, d: 0.045, wrap: 0.3 });
+      K.screen(0.4, { h: 0.4, rake: 0.27, bow: 0.1, r: 0.017, vent: 0.24 });
+      for (const z of [-0.4, 0.4]) { K.seat(hide, -0.12, 0.46, z, 0.54, { back: 0.5 }); K.box(mat('#141416', { roughness: 0.8 }), 0.66, 0.06, 0.3, 1.5, K.cabin(1.5).yc - 0.012, z * 0.85, { r: [0, 0, 0.05] }); K.box(mat('#050505', { roughness: 0.9 }), 0.02, 0.035, 0.26, 1.835, K.cabin(1.83).yc + 0.005, z * 0.85, { shadow: false }); }   // buckets, and the twin scoops on the hood
+      K.seat(hide, -0.85, 0.46, 0, 1.3, { back: 0.44 });
+      K.wheel(0.2, 0.8, -0.4, 0.185);
+      for (const s of [-1, 1]) { const q = K.cabin(0.3); K.ball(white, 0.085, 0.04, 0.06, 0.3, q.ys + 0.075, s * (q.zS + 0.045)); }   // sport mirrors
+      K.flag(-2.5, 0.72, -0.7, 'check', { h: 0.95 }); K.flag(-2.5, 0.72, 0.7, ['#8f0a0a', '#f3efe4', 'IU'], { h: 0.95 });
+      K.folk({ skin: '#f1c7a5', hair: '#8a6a3c', shirt: '#8f0a0a', pants: '#3c3f46', drive: true, size: [1.02, 0.99, 1.02] }, -0.14, 0.52, -0.4);
+      K.folk({ skin: '#c68a62', hair: '#16120f', shirt: '#e9e6dc', long: true, pants: '#22262e', size: [1, 0.98, 1], turn: -0.5 }, -0.98, 0.95, 0.3, 1);   // the grand marshal, up on the boot
+    },
+  },
+  // 1980s: the silver-over-blue wedge that paced Indianapolis in 1982: a pointed nose with sunken square
+  // lamps, a glass hatch, lift-out roof panels, a lip on the tail and red and orange pinstripes at the waist.
+  1980: {
+    X0: -2.36, X1: 2.41, AXLE: [1.38, -1.185], WR: 0.325, AR: 0.385, TRK: 0.775, tuck: [0.07, 0.04], waist: 0.42, edge: 0.03, tumble: 0.62, dome: 0.04,
+    belt: [[-2.36, 0.9], [-2.0, 0.925], [-1.2, 0.915], [-0.3, 0.89], [0.75, 0.86], [1.5, 0.8], [2.1, 0.705], [2.41, 0.63]],
+    wide: [[-2.36, 0.84], [-2.1, 0.9], [-1.2, 0.925], [0, 0.915], [1.38, 0.925], [2.0, 0.89], [2.3, 0.83], [2.41, 0.78]],
+    sill: [[-2.36, 0.4], [-2.1, 0.27], [-1.8, 0.2], [1.9, 0.19], [2.25, 0.2], [2.41, 0.25]],
+    cab: [[-2.02, 0], [-1.0, 0.3], [-0.55, 0.36], [0.0, 0.36], [0.85, 0]],
+    crown: [[-2.36, 0], [0.8, 0.0], [1.4, 0.03], [2.0, 0.03], [2.41, 0.0]],
+    wheel: { rim: 0.2, w: 0.25, style: 'spoke', n: 5, twin: false, sw: 0.06, tone: 0.78, dish: true, cal: null },
+    paint: { base: '#c3c7cc', baseRM: [0.34, 0.55],
+      flank(g, left) { const { c, ink, poly, text, rm, RM, cabin } = g, BLUE = '#1b2f63', RED = '#c9281c', ORANGE = '#ef8a1c', TRIM = '#0b0b0c', MET = rm(0.36, 0.5);
+        // dark blue below the waist, with a red and an orange stripe riding on it nose to tail
+        ink(BLUE, MET); poly([[2.6, 0.44], [1.2, 0.5], [-2.6, 0.56], [-2.6, 0], [2.6, 0]]); c.fill();
+        ink(RED); poly([[2.6, 0.44], [1.2, 0.5], [-2.6, 0.56], [-2.6, 0.585], [1.2, 0.525], [2.6, 0.465]]); c.fill();
+        ink(ORANGE); poly([[2.6, 0.475], [1.2, 0.535], [-2.6, 0.595], [-2.6, 0.612], [1.2, 0.552], [2.6, 0.492]]); c.fill();
+        text('LITTLE 500', -0.1, 0.72, 0.15, { flip: left, color: BLUE, shadow: RED, wide: 1.1 });
+        text(`OFFICIAL PACE CAR  ·  ${g.year}`, -0.1, 0.625, 0.045, { flip: left, italic: false, weight: 800, spacing: 6, color: TRIM });
+        text('INDIANA UNIVERSITY', -0.1, 0.4, 0.05, { flip: left, weight: 800, spacing: 8, color: '#d9dde2' });
+        ink(TRIM, RM.trim); c.fillRect(-2.6, 0, 5.2, 0.215); g.arches(0.03, 0.01);
+        g.glaze(g.sideGlass(-1.62, 0.76));
+        ink(TRIM, RM.trim); c.fillRect(-0.62, 0.9, 0.085, 0.42);   // the B-pillar
+        ink(TRIM, RM.trim); poly([[2.6, 0.6], [2.2, 0.66], [2.2, 0.6], [2.6, 0.54]]); c.fill(); ink('#f0d9a0', RM.lamp, '#6b4a10'); c.fillRect(2.26, 0.615, 0.2, 0.03);   // lamp pocket and marker
+        ink('#b3100f', RM.lamp, '#5a0503'); poly([[-2.6, 0.84], [-2.2, 0.85], [-2.2, 0.74], [-2.6, 0.73]]); c.fill();
+        for (let i = 0; i < 2; i++) { ink(TRIM, RM.trim); g.rect(0.95 + i * 0.07, 0.56, 0.04, 0.16, 0.01); }   // fender louvres
+        if (!g.pass) { c.strokeStyle = 'rgba(0,0,0,.5)'; c.lineWidth = 0.009;
+          c.beginPath(); c.moveTo(0.7, 0.23); c.lineTo(0.72, cabin(0.72).yb); c.moveTo(-0.6, 0.23); c.lineTo(-0.58, cabin(-0.58).yb); c.stroke();
+          c.fillStyle = TRIM; c.beginPath(); c.roundRect(-0.52, 0.83, 0.15, 0.032, 0.01); c.fill(); }
+      },
+      top(g) { const { c, ink, poly, text, RM, pane } = g, BLUE = '#1b2f63', RED = '#c9281c', TRIM = '#0b0b0c';
+        g.glaze(pane(0.06, 0.83, 0.045), TRIM, 0.05); g.glaze(pane(-1.9, -0.62, 0.05), TRIM, 0.06);   // screen, and the big glass hatch
+        for (const s of [-1, 1]) { ink('#10161c', RM.glass); g.rect(-0.5, s * 0.3 - 0.21, 0.48, 0.42, 0.04); }   // lift-out roof panels
+        ink(TRIM, RM.trim); c.fillRect(0.81, -0.84, 0.07, 1.68);
+        for (const s of [-1, 1]) { ink(TRIM, RM.trim); for (let i = 0; i < 4; i++) g.rect(1.28 + i * 0.07, s * 0.36 - 0.13, 0.035, 0.26, 0.01); }   // hood louvres
+        ink(BLUE); poly([[2.6, -0.3], [1.0, -0.16], [1.0, 0.16], [2.6, 0.3]]); c.fill(); ink(RED); poly([[2.6, -0.33], [1.0, -0.19], [1.0, -0.16], [2.6, -0.3]]); c.fill(); poly([[2.6, 0.33], [1.0, 0.19], [1.0, 0.16], [2.6, 0.3]]); c.fill();   // the hood blade
+        if (!g.pass) { c.strokeStyle = 'rgba(0,0,0,.45)'; c.lineWidth = 0.009; c.beginPath(); c.moveTo(0.9, -0.8); c.lineTo(2.2, -0.74); c.lineTo(2.2, 0.74); c.lineTo(0.9, 0.8); c.stroke(); }
+        ink(TRIM, RM.trim); c.fillRect(-2.6, -1, 0.42, 2);   // the lip on the tail is dark on top
+      },
+      front(g) { const { c, ink, poly, RM } = g, TRIM = '#0b0b0c';
+        ink('#1b2f63', g.rm(0.36, 0.5)); c.fillRect(-1, 0, 2, 0.42);
+        for (const s of [-1, 1]) { ink(TRIM, RM.trim); g.rect(s * 0.56 - 0.25, 0.47, 0.5, 0.11, 0.012);   // two square lamps a side, sunk in a pocket
+          for (const d of [-0.115, 0.115]) { ink('#c9ccd0', RM.chrome); g.rect(s * 0.56 + d - 0.1, 0.482, 0.2, 0.086, 0.008); ink('#f3f1e4', RM.lamp, '#fff6d8'); g.rect(s * 0.56 + d - 0.09, 0.49, 0.18, 0.07, 0.006); } }
+        ink(TRIM, RM.trim); for (const x of [-0.42, 0, 0.42]) g.rect(x - 0.17, 0.29, 0.34, 0.07, 0.015);   // air dam slots
+        ink('#f0d9a0', RM.lamp, '#6b4a10'); for (const s of [-1, 1]) g.rect(s * 0.8 - 0.07, 0.3, 0.14, 0.05, 0.01);
+        ink(TRIM, RM.trim); c.fillRect(-1, 0, 2, 0.26);
+      },
+      rear(g) { const { c, ink, text, RM } = g, TRIM = '#0b0b0c';
+        ink(TRIM, RM.trim); g.rect(-0.82, 0.66, 1.64, 0.17, 0.015);
+        for (const s of [-1, 1]) { ink('#b3100f', RM.lamp, '#6a0604'); c.fillRect(s * 0.8, 0.675, -s * 0.3, 0.14); ink('#e88a1a', RM.lamp, '#5a3406'); c.fillRect(s * 0.5, 0.675, -s * 0.12, 0.14); ink('#e9e9e4', RM.lamp, '#333'); c.fillRect(s * 0.38, 0.675, -s * 0.1, 0.14);
+          if (!g.pass) { c.strokeStyle = 'rgba(0,0,0,.5)'; for (let y = 0.7; y < 0.81; y += 0.035) g.line([[s * 0.8, y], [s * 0.28, y]], 0.005); } }
+        ink('#1b2f63', g.rm(0.36, 0.5)); c.fillRect(-1, 0, 2, 0.5);
+        ink('#f2ead0'); g.rect(-0.16, 0.5, 0.32, 0.13, 0.012); text('LITTLE 500', 0, 0.59, 0.045, { italic: false, color: '#1b2f63' }); text(String(g.year), 0, 0.535, 0.055, { italic: false, color: '#1b2f63' });
+        ink(TRIM, RM.trim); c.fillRect(-1, 0, 2, 0.3);
+      },
+    },
+    parts(K) { const body = K.gloss('#c3c7cc');
+      for (const s of [-1, 1]) { const q = K.cabin(0.6); K.box(K.trim, 0.11, 0.075, 0.13, 0.6, q.ys + 0.06, s * (q.zS + 0.05)); }   // square door mirrors
+      { const y = K.beltF(-2.24); K.box(body, 0.3, 0.035, 1.6, -2.22, y + 0.075, 0, { r: [0, 0, -0.2] }); for (const s of [-1, 1]) K.box(body, 0.3, 0.09, 0.05, -2.22, y + 0.04, s * 0.8, { r: [0, 0, -0.2], shadow: false }); }   // three-piece lip on the tail
+      K.strobe(-0.78, K.cabin(-0.78).yc + 0.014, { w: 0.4, n: 2 });
+    },
+  },
+  // 1990s: the red two-seat roadster that paced Indianapolis in 1991: fat haunches, a low screen in a black
+  // frame, a hoop behind the seats, a gill behind each front wheel, side pipes and three-spoke wheels.
+  1990: {
+    X0: -2.2, X1: 2.25, AXLE: [1.32, -1.12], WR: 0.335, AR: 0.395, TRK: 0.785, tuck: [0.08, 0.09], waist: 0.45, edge: 0.075, dome: 0.08, soft: 0.8,
+    belt: [[-2.2, 0.75], [-1.9, 0.835], [-1.12, 0.875], [-0.5, 0.805], [0.2, 0.765], [0.8, 0.775], [1.32, 0.795], [1.9, 0.71], [2.15, 0.61], [2.25, 0.52]],
+    wide: [[-2.2, 0.76], [-2.0, 0.89], [-1.12, 0.965], [-0.3, 0.905], [0.5, 0.905], [1.32, 0.96], [1.9, 0.905], [2.15, 0.79], [2.25, 0.64]],
+    sill: [[-2.2, 0.37], [-1.9, 0.25], [-1.6, 0.19], [1.8, 0.18], [2.1, 0.2], [2.25, 0.27]],
+    crown: [[-2.2, -0.02], [-1.2, -0.03], [-0.75, 0.0], [0.3, 0.02], [1.3, 0.0], [2.25, 0.0]],
+    tub: [-0.74, 0.2, 0.4],
+    wheel: { rim: 0.235, w: 0.3, style: 'spoke', n: 3, twin: false, sw: 0.13, tone: 0.84, dish: false, cal: '#1b1b1d' },
+    paint: { base: '#b50f17',
+      flank(g, left) { const { c, ink, poly, text, RM, cabin } = g, TRIM = '#0b0b0c', WHITE = '#f6f4ee', GOLD = '#f2c318';
+        text('LITTLE 500', -0.18, 0.6, 0.15, { flip: left, color: WHITE, shadow: '#3c0508', wide: 1.05 });
+        text(`OFFICIAL PACE CAR  ·  ${g.year}`, -0.18, 0.485, 0.05, { flip: left, weight: 800, spacing: 5, color: GOLD });
+        // the gill behind the front wheel: a dark scoop that fades back along the door
+        ink(TRIM, RM.matte); poly([[0.9, 0.66], [0.86, 0.36], [0.62, 0.38], [0.46, 0.5], [0.62, 0.62]]); c.fill();
+        if (!g.pass) { const gr = c.createLinearGradient(0.62, 0, 0.2, 0); gr.addColorStop(0, 'rgba(0,0,0,.35)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = gr; poly([[0.62, 0.62], [0.46, 0.5], [0.62, 0.38], [0.2, 0.44], [0.2, 0.56]]); c.fill(); }
+        ink(TRIM, RM.trim); c.fillRect(-2.6, 0, 5.2, 0.2); g.arches(0.03, 0.01);
+        ink(TRIM, RM.matte); g.rect(-0.7, 0.2, 1.3, 0.085, 0.03);   // the side pipe under its heat shield
+        if (!g.pass) { c.fillStyle = '#2b2d31'; for (let x = -0.5; x < 0.55; x += 0.09) c.fillRect(x, 0.225, 0.045, 0.035); }
+        ink('#15181c', RM.lamp); poly([[2.0, 0.66], [2.6, 0.56], [2.6, 0.47], [2.05, 0.6]]); c.fill(); ink('#f4f8ff', RM.lamp, '#bfc4c8'); poly([[2.06, 0.645], [2.6, 0.55], [2.6, 0.5], [2.1, 0.61]]); c.fill();
+        ink('#b3100f', RM.lamp, '#5a0503'); g.rect(-2.6, 0.62, 0.42, 0.11, 0.03);
+        if (!g.pass) { c.strokeStyle = 'rgba(0,0,0,.5)'; c.lineWidth = 0.009; c.beginPath(); c.moveTo(0.42, 0.29); c.lineTo(0.34, cabin(0.34).ys); c.moveTo(-0.62, 0.29); c.quadraticCurveTo(-0.72, 0.6, -0.66, cabin(-0.66).ys); c.stroke(); }
+      },
+      top(g) { const { c, ink, poly, RM, cabin, tub } = g;
+        const rim = (inset) => { const a = [], b = []; for (let x = tub[0]; x <= tub[1] + 1e-6; x += (tub[1] - tub[0]) / 20) { const z = cabin(x).zb - inset; a.push([x, z]); b.unshift([x, -z]); } return [...a, ...b]; };
+        ink('#1b1c1f', RM.matte); poly(rim(-0.012)); c.fill(); ink('#101113', RM.matte); poly(rim(0.05)); c.fill();
+        if (!g.pass) { c.strokeStyle = 'rgba(0,0,0,.5)'; c.lineWidth = 0.009;   // the clamshell hood and the short deck
+          c.beginPath(); c.moveTo(0.32, -0.8); c.quadraticCurveTo(1.4, -0.86, 2.02, -0.6); c.lineTo(2.02, 0.6); c.quadraticCurveTo(1.4, 0.86, 0.32, 0.8); c.stroke();
+          c.beginPath(); c.roundRect(-2.0, -0.6, 1.1, 1.2, 0.1); c.stroke(); }
+        ink('#0b0b0c', RM.matte); for (const s of [-1, 1]) g.rect(0.75, s * 0.34 - 0.07, 0.5, 0.14, 0.05);   // hood vents
+        ink('#0b0b0c', RM.trim); g.rect(0.22, -0.82, 0.06, 1.64, 0.02);
+      },
+      front(g) { const { c, ink, RM } = g;
+        ink('#0b0b0c', RM.matte); c.beginPath(); c.ellipse(0, 0.37, 0.4, 0.085, 0, 0, 7); c.fill();   // the mouth
+        for (const s of [-1, 1]) { ink('#15181c', RM.lamp); c.beginPath(); c.ellipse(s * 0.66, 0.46, 0.2, 0.05, -s * 0.12, 0, 7); c.fill(); ink('#f4f8ff', RM.lamp, '#e8ecef'); c.beginPath(); c.ellipse(s * 0.63, 0.46, 0.1, 0.036, -s * 0.12, 0, 7); c.fill();
+          ink('#f0d9a0', RM.lamp, '#6b4a10'); g.disc(s * 0.56, 0.33, 0.04, 0.028); }
+      },
+      rear(g) { const { c, ink, text, RM } = g;
+        for (const s of [-1, 1]) { ink('#2a0406', RM.lamp); g.rect(s * 0.6 - 0.26, 0.6, 0.52, 0.12, 0.04); ink('#c40f0f', RM.lamp, '#8a0704'); g.rect(s * 0.66 - 0.17, 0.615, 0.34, 0.09, 0.03); ink('#e9e9e4', RM.lamp, '#333'); g.rect(s * 0.42 - 0.06, 0.615, 0.12, 0.09, 0.03); }
+        ink('#f2ead0'); g.rect(-0.16, 0.44, 0.32, 0.13, 0.012); text('LITTLE 500', 0, 0.53, 0.045, { italic: false, color: '#8f0a0a' }); text(String(g.year), 0, 0.475, 0.055, { italic: false, color: '#8f0a0a' });
+        ink('#0b0b0c', RM.trim); c.fillRect(-1, 0, 2, 0.34);
+      },
+    },
+    parts(K) { const hide = mat('#3a3c40', { roughness: 0.6 }), red = K.gloss('#b50f17'), q = K.cabin(-0.86), y = q.yb;
+      K.screen(0.26, { h: 0.33, rake: 0.36, bow: 0.14, r: 0.024, frame: K.trim, taper: 0.9 });
+      for (const z of [-0.36, 0.36]) K.seat(hide, -0.5, 0.36, z, 0.5, { back: 0.5, d: 0.44 });
+      K.box(hide, 0.9, 0.2, 0.2, -0.2, 0.4, 0, { shadow: false });   // the tunnel
+      K.wheel(-0.02, 0.72, -0.36, 0.17);
+      // the hoop behind the seats, with a lamp bank on top
+      for (const s of [-1, 1]) K.box(K.trim, 0.13, 0.36, 0.09, -0.86, y + 0.15, s * (q.zb - 0.04), { r: [s * 0.1, 0, 0.12] });
+      K.box(K.trim, 0.14, 0.07, (q.zb - 0.06) * 2, -0.88, y + 0.33, 0); K.strobe(-0.88, y + 0.375, { w: 0.34, n: 2 });
+      for (const s of [-1, 1]) { const m = K.cabin(0.2); K.ball(red, 0.08, 0.045, 0.06, 0.2, m.ys + 0.08, s * (m.zS + 0.03)); }
+      K.folk({ skin: '#f1c7a5', hair: '#4a3524', shirt: '#1b1c20', pants: '#3c3f46', drive: true }, -0.54, 0.44, -0.36);
+      K.folk({ skin: '#8d5a3b', hair: '#16120f', shirt: '#f4f2ea', pants: '#22262e', turn: -0.5 }, -0.54, 0.44, 0.36, 1);   // the grand marshal rides alongside
+    },
+  },
+  // 2000s: the black-over-silver sports coupe that paced Indianapolis in 2008: a pointed nose with lamps
+  // under clear covers, a long hood, a glass fastback and four round lamps across a squared-off tail.
+  2000: {
+    X0: -2.18, X1: 2.26, AXLE: [1.37, -1.315], WR: 0.335, AR: 0.39, TRK: 0.785, tuck: [0.07, 0.06], waist: 0.48, edge: 0.04, tumble: 0.7, dome: 0.05, soft: 0.7,
+    belt: [[-2.18, 0.9], [-1.9, 0.93], [-1.3, 0.915], [-0.5, 0.855], [0.3, 0.825], [1.37, 0.805], [1.9, 0.705], [2.15, 0.6], [2.26, 0.5]],
+    wide: [[-2.18, 0.83], [-2.0, 0.9], [-1.3, 0.93], [-0.4, 0.89], [0.5, 0.89], [1.37, 0.925], [1.9, 0.875], [2.15, 0.76], [2.26, 0.6]],
+    sill: [[-2.18, 0.38], [-1.9, 0.24], [-1.6, 0.17], [1.8, 0.16], [2.1, 0.18], [2.26, 0.25]],
+    cab: [[-2.0, 0], [-1.05, 0.27], [-0.6, 0.37], [-0.2, 0.38], [0.72, 0]],
+    crown: [[-2.18, 0], [0.7, 0.0], [1.3, 0.03], [1.9, 0.02], [2.26, 0.0]],
+    wheel: { rim: 0.245, w: 0.3, style: 'spoke', n: 5, twin: false, sw: 0.045, tone: 0.88, lip: 0.92, cal: '#b01212' },
+    paint: { base: '#0b0b0d', baseRM: [0.42, 0],
+      flank(g, left) { const { c, ink, poly, text, rm, RM, cabin } = g, SILVER = '#b9bdc3', RED = '#c9201c', TRIM = '#060607', MET = rm(0.32, 0.6);
+        // silver below a line that climbs to the tail, parted from the black by a red stripe
+        ink(SILVER, MET); poly([[2.6, 0.4], [1.0, 0.47], [-0.8, 0.55], [-2.6, 0.7], [-2.6, 0], [2.6, 0]]); c.fill();
+        ink(RED); poly([[2.6, 0.4], [1.0, 0.47], [-0.8, 0.55], [-2.6, 0.7], [-2.6, 0.725], [-0.8, 0.575], [1.0, 0.495], [2.6, 0.425]]); c.fill();
+        text('LITTLE 500', -0.02, 0.69, 0.14, { flip: left, color: '#e9ebee', wide: 1.08 });
+        text(`OFFICIAL PACE CAR  ·  ${g.year}`, -0.02, 0.41, 0.048, { flip: left, weight: 800, spacing: 5, color: '#101114' });
+        ink(TRIM, RM.trim); c.fillRect(-2.6, 0, 5.2, 0.19); g.arches(0.028, 0.009);
+        g.glaze(g.sideGlass(-1.25, 0.64), '#7d8187', 0.03, RM.chrome);
+        ink(TRIM, RM.matte); poly([[0.95, 0.66], [0.9, 0.5], [0.55, 0.53], [0.6, 0.64]]); c.fill();   // the cove vent behind the front wheel
+        ink('#474c54', RM.lamp); poly([[1.62, 0.76], [2.2, 0.56], [2.2, 0.5], [1.75, 0.64]]); c.fill(); ink('#f4f8ff', RM.lamp, '#dfe4e8'); g.disc(1.95, 0.62, 0.05, 0.035);
+        ink('#b3100f', RM.lamp, '#5a0503'); g.rect(-2.6, 0.74, 0.5, 0.07, 0.03);
+        if (!g.pass) { c.strokeStyle = 'rgba(255,255,255,.16)'; c.lineWidth = 0.008; c.beginPath(); c.moveTo(0.52, 0.2); c.lineTo(0.58, cabin(0.58).yb); c.moveTo(-0.62, 0.2); c.quadraticCurveTo(-0.7, 0.6, -0.6, cabin(-0.6).yb); c.stroke(); c.fillStyle = '#2b2d31'; c.beginPath(); c.roundRect(-0.52, 0.8, 0.13, 0.03, 0.01); c.fill(); }
+      },
+      top(g) { const { c, ink, poly, RM, pane } = g, TRIM = '#060607';
+        g.glaze(pane(0.0, 0.7, 0.045), '#7d8187', 0.03, RM.chrome); g.glaze(pane(-1.86, -0.66, 0.06), '#7d8187', 0.03, RM.chrome);
+        for (const s of [-1, 1]) { ink('#474c54', RM.lamp); poly([[1.55, s * 0.74], [2.12, s * 0.6], [2.16, s * 0.42], [1.7, s * 0.56]]); c.fill(); ink('#f4f8ff', RM.lamp, '#dfe4e8'); g.disc(1.98, s * 0.54, 0.055); g.disc(1.82, s * 0.6, 0.04); }   // lamps under clear covers
+        for (const s of [-1, 1]) { ink('#b9bdc3', g.rm(0.32, 0.6)); c.fillRect(-2.6, s * 0.13 - 0.07, 5.2, 0.14); ink('#c9201c'); c.fillRect(-2.6, s * 0.21 - 0.008, 5.2, 0.016); }   // twin silver stripes edged in red
+        g.glaze(pane(0.0, 0.7, 0.045), '#7d8187', 0.03, RM.chrome); g.glaze(pane(-1.86, -0.66, 0.06), '#7d8187', 0.03, RM.chrome);
+        if (!g.pass) { c.strokeStyle = 'rgba(255,255,255,.14)'; c.lineWidth = 0.008; c.beginPath(); c.moveTo(0.78, -0.78); c.quadraticCurveTo(1.6, -0.82, 2.05, -0.5); c.lineTo(2.05, 0.5); c.quadraticCurveTo(1.6, 0.82, 0.78, 0.78); c.stroke(); }
+      },
+      front(g) { const { c, ink, poly, RM } = g;
+        ink('#b9bdc3', g.rm(0.32, 0.6)); c.fillRect(-1, 0, 2, 0.4);
+        ink('#060607', RM.matte); poly([[-0.5, 0.36], [0.5, 0.36], [0.42, 0.27], [-0.42, 0.27]]); c.fill();   // the low mouth
+        if (!g.pass) { c.strokeStyle = '#26282b'; for (let y = 0.285; y < 0.36; y += 0.02) g.line([[-0.46, y], [0.46, y]], 0.005); }
+        for (const s of [-1, 1]) { ink('#060607', RM.matte); g.rect(s * 0.72 - 0.1, 0.29, 0.2, 0.06, 0.02); ink('#f4f8ff', RM.lamp, '#e8ecef'); g.disc(s * 0.72, 0.32, 0.03); }
+        ink('#060607', RM.trim); c.fillRect(-1, 0, 2, 0.26);
+      },
+      rear(g) { const { c, ink, text, rm, RM } = g;
+        ink('#b9bdc3', rm(0.32, 0.6)); c.fillRect(-1, 0, 2, 0.6);
+        for (const s of [-1, 1]) for (const d of [0.4, 0.64]) { ink('#2a0406', RM.lamp); g.disc(s * d, 0.76, 0.095); ink('#c40f0f', RM.lamp, '#8a0704'); g.disc(s * d, 0.76, 0.078); ink('#e23a2a', RM.lamp, '#b00d08'); g.disc(s * d, 0.76, 0.04); }   // four round lamps
+        ink('#f2ead0'); g.rect(-0.16, 0.56, 0.32, 0.13, 0.012); text('LITTLE 500', 0, 0.65, 0.045, { italic: false, color: '#0e0f11' }); text(String(g.year), 0, 0.595, 0.055, { italic: false, color: '#0e0f11' });
+        ink('#060607', RM.trim); c.fillRect(-1, 0, 2, 0.42);
+        for (const d of [-0.165, -0.055, 0.055, 0.165]) { ink('#c9ccd0', rm(0.2, 1)); g.disc(d, 0.36, 0.046); ink('#050505', RM.trim); g.disc(d, 0.36, 0.032); }   // four pipes in a row
+      },
+    },
+    parts(K) { const black = K.gloss('#0e0f11');
+      for (const s of [-1, 1]) { const q = K.cabin(0.48); K.ball(black, 0.1, 0.05, 0.075, 0.47, q.ys + 0.075, s * (q.zS + 0.05)); K.box(K.trim, 0.06, 0.03, 0.1, 0.49, q.ys + 0.035, s * (q.zS - 0.01), { shadow: false }); }
+      K.box(black, 0.1, 0.02, 1.3, -2.12, K.beltF(-2.12) + 0.03, 0, { r: [0, 0, -0.25] });   // a low lip on the tail
+      K.strobe(-0.42, K.cabin(-0.42).yc + 0.012, { w: 0.42, n: 2 });
+    },
+  },
+  // 2010s: the orange muscle coupe with white stripes that paced Indianapolis in 2010 and led the Little 500
+  // that April: a high waist, a chopped glasshouse, round lamps in a full-width grille and gills on the hips.
+  2010: {
+    X0: -2.4, X1: 2.44, AXLE: [1.52, -1.33], WR: 0.36, AR: 0.42, TRK: 0.81, tuck: [0.06, 0.04], waist: 0.46, edge: 0.035, tumble: 0.6, dome: 0.035, soft: 0.8,
+    belt: [[-2.4, 0.98], [-2.0, 1.02], [-1.33, 1.04], [-0.6, 0.99], [0.2, 0.96], [1.0, 0.95], [1.9, 0.92], [2.3, 0.865], [2.44, 0.81]],
+    wide: [[-2.4, 0.86], [-2.2, 0.93], [-1.33, 0.965], [-0.4, 0.92], [0.6, 0.92], [1.52, 0.955], [2.1, 0.93], [2.35, 0.88], [2.44, 0.82]],
+    sill: [[-2.4, 0.42], [-2.1, 0.27], [-1.8, 0.2], [1.95, 0.2], [2.3, 0.22], [2.44, 0.3]],
+    cab: [[-1.75, 0], [-1.05, 0.25], [-0.5, 0.335], [0.0, 0.335], [0.75, 0]],
+    crown: [[-2.4, 0], [0.75, 0.0], [1.2, 0.045], [1.9, 0.045], [2.44, 0.01]],
+    wheel: { rim: 0.275, w: 0.28, style: 'spoke', n: 5, twin: false, sw: 0.07, tone: 0.8, lip: 0.9, cal: '#1b1b1d' },
+    paint: { base: '#d84c0c', baseRM: [0.42, 0.12],
+      flank(g, left) { const { c, ink, poly, text, RM, cabin } = g, WHITE = '#f6f4ee', TRIM = '#0b0b0c';
+        text('LITTLE 500', 0.02, 0.72, 0.17, { flip: left, color: WHITE, shadow: '#5a1c04', wide: 1.05 });
+        text(`OFFICIAL PACE CAR  ·  ${g.year}`, 0.02, 0.575, 0.055, { flip: left, italic: false, weight: 800, spacing: 8, color: WHITE });
+        text('INDIANA UNIVERSITY STUDENT FOUNDATION', 0.02, 0.495, 0.034, { flip: left, italic: false, weight: 700, spacing: 6, color: '#2a0f03' });
+        ink(TRIM, RM.trim); c.fillRect(-2.6, 0, 5.2, 0.225); g.arches(0.03, 0.01);
+        g.glaze(g.sideGlass(-1.2, 0.68));
+        for (let i = 0; i < 3; i++) { ink(TRIM, RM.matte); poly([[-0.72 - i * 0.07, 0.74], [-0.68 - i * 0.07, 0.74], [-0.72 - i * 0.07, 0.52], [-0.76 - i * 0.07, 0.52]]); c.fill(); }   // the gills ahead of the rear wheel
+        ink('#15181c', RM.lamp); poly([[2.2, 0.8], [2.6, 0.78], [2.6, 0.66], [2.24, 0.69]]); c.fill(); ink('#f0d9a0', RM.lamp, '#6b4a10'); c.fillRect(2.26, 0.6, 0.12, 0.03);
+        ink('#b3100f', RM.lamp, '#5a0503'); g.rect(-2.6, 0.8, 0.26, 0.1, 0.03);
+        if (!g.pass) { c.strokeStyle = 'rgba(0,0,0,.5)'; c.lineWidth = 0.009; c.beginPath(); c.moveTo(0.72, 0.24); c.lineTo(0.72, cabin(0.72).yb); c.moveTo(-0.5, 0.24); c.quadraticCurveTo(-0.56, 0.6, -0.46, cabin(-0.46).yb); c.stroke();
+          c.strokeStyle = 'rgba(0,0,0,.25)'; g.line([[2.2, 0.86], [0.2, 0.9], [-0.7, 0.92], [-1.4, 0.99], [-2.3, 0.95]], 0.009);   // the shoulder that kicks up over the rear wheel
+          c.fillStyle = '#e9e6dc'; c.strokeStyle = 'rgba(0,0,0,.45)'; c.beginPath(); c.roundRect(-0.44, 0.9, 0.17, 0.03, 0.012); c.fill(); c.stroke(); }
+      },
+      top(g) { const { c, ink, poly, RM, pane } = g, WHITE = '#f6f4ee', TRIM = '#0b0b0c';
+        for (const s of [-1, 1]) { ink(WHITE); c.fillRect(-2.6, s * 0.22 - 0.17, 5.2, 0.34); ink(TRIM); c.fillRect(-2.6, s * 0.41 - 0.006, 5.2, 0.012); }   // two broad white stripes, nose to tail
+        g.glaze(pane(0.04, 0.73, 0.045), TRIM, 0.05); g.glaze(pane(-1.62, -0.7, 0.06), TRIM, 0.06);
+        ink(TRIM, RM.trim); c.fillRect(0.72, -0.84, 0.07, 1.68);
+        if (!g.pass) { c.strokeStyle = 'rgba(0,0,0,.45)'; c.lineWidth = 0.009; c.beginPath(); c.moveTo(0.82, -0.8); c.lineTo(2.3, -0.76); c.lineTo(2.3, 0.76); c.lineTo(0.82, 0.8); c.stroke(); c.beginPath(); c.rect(-2.3, -0.72, 0.6, 1.44); c.stroke();
+          c.strokeStyle = 'rgba(0,0,0,.22)'; c.beginPath(); c.roundRect(1.15, -0.46, 0.95, 0.92, 0.12); c.stroke(); }   // the dome in the hood
+      },
+      front(g) { const { c, ink, poly, RM } = g, TRIM = '#0b0b0c';
+        ink(TRIM, RM.matte); poly([[-0.9, 0.76], [0.9, 0.76], [0.86, 0.63], [-0.86, 0.63]]); c.fill();   // a slot of a grille, a round lamp at each end
+        if (!g.pass) { c.strokeStyle = '#2c2e31'; for (let y = 0.65; y < 0.75; y += 0.022) g.line([[-0.6, y], [0.6, y]], 0.006); }
+        for (const s of [-1, 1]) { ink('#f4f8ff', RM.lamp, '#ffffff'); g.disc(s * 0.74, 0.695, 0.058); ink('#15181c', RM.lamp); g.disc(s * 0.74, 0.695, 0.045); ink('#f4f8ff', RM.lamp, '#e8ecef'); g.disc(s * 0.74, 0.695, 0.026); }
+        ink(TRIM, RM.matte); poly([[-0.56, 0.54], [0.56, 0.54], [0.48, 0.36], [-0.48, 0.36]]); c.fill();
+        if (!g.pass) { c.strokeStyle = '#2c2e31'; for (let y = 0.38; y < 0.54; y += 0.026) g.line([[-0.5, y], [0.5, y]], 0.006); }
+        for (const s of [-1, 1]) { ink(TRIM, RM.matte); g.disc(s * 0.74, 0.44, 0.06); ink('#f4f8ff', RM.lamp, '#bfc4c8'); g.disc(s * 0.74, 0.44, 0.034); }
+        g.bright(-0.07, 0.675, 0.14, 0.04, 0.01);
+        ink(TRIM, RM.trim); c.fillRect(-1, 0, 2, 0.3);
+      },
+      rear(g) { const { c, ink, text, rm, RM } = g, TRIM = '#0b0b0c';
+        for (const s of [-1, 1]) for (const d of [0.44, 0.7]) { ink(TRIM, RM.trim); g.rect(s * d - 0.115, 0.76, 0.23, 0.13, 0.03); ink('#c40f0f', RM.lamp, '#8a0704'); g.rect(s * d - 0.095, 0.775, 0.19, 0.1, 0.024); ink('#5a0806', RM.lamp, '#300'); g.rect(s * d - 0.05, 0.798, 0.1, 0.054, 0.014); }   // two lamps a side
+        ink('#f7f4ec'); g.rect(-0.2, 0.56, 0.4, 0.13, 0.015); text('PACE CAR', 0, 0.622, 0.062, { italic: false, spacing: 4, color: '#b8400f' });
+        ink(TRIM, RM.trim); c.fillRect(-1, 0, 2, 0.5);
+        for (const s of [-1, 1]) { ink('#b9bcc2', rm(0.25, 1)); g.disc(s * 0.52, 0.4, 0.06); ink('#050505', RM.trim); g.disc(s * 0.52, 0.4, 0.044); }
+      },
+    },
+    parts(K) { const body = K.gloss('#d84c0c');
+      for (const s of [-1, 1]) { const q = K.cabin(0.55); K.ball(body, 0.1, 0.055, 0.08, 0.54, q.ys + 0.08, s * (q.zS + 0.055)); K.box(K.trim, 0.06, 0.03, 0.1, 0.56, q.ys + 0.04, s * (q.zS - 0.01), { shadow: false }); }
+      K.box(body, 0.2, 0.028, 1.5, -2.3, K.beltF(-2.3) + 0.065, 0, { r: [0, 0, -0.14] }); for (const s of [-1, 1]) K.box(body, 0.14, 0.06, 0.04, -2.29, K.beltF(-2.3) + 0.035, s * 0.6, { shadow: false });   // lip on the tail
+      K.add(new THREE.ConeGeometry(0.03, 0.16, 8), K.trim, -0.9, K.cabin(-0.9).yc + 0.02, 0, { r: [0, 0, Math.PI / 2 - 0.5], s: [1, 1, 0.5], shadow: false });
+      K.strobe(-0.3, K.cabin(-0.3).yc + 0.012, { w: 0.46, n: 3 });
+    },
+  },
+  // 2020s: a cream fastback coupe in crimson livery, strobe bar on the roof.
+  2020: {
+    X0: -2.3, X1: 2.32, AXLE: [1.38, -1.37], WR: 0.345, AR: 0.405, TRK: 0.795,
+    belt: [[-2.3, 0.955], [-2.0, 0.965], [-1.37, 0.975], [-0.7, 0.935], [0, 0.905], [0.9, 0.885], [1.4, 0.865], [1.9, 0.8], [2.15, 0.715], [2.32, 0.6]],
+    wide: [[-2.3, 0.7], [-2.2, 0.8], [-1.9, 0.9], [-1.37, 0.955], [-0.5, 0.915], [0.5, 0.91], [1.38, 0.945], [1.85, 0.9], [2.1, 0.8], [2.25, 0.68], [2.32, 0.56]],
+    sill: [[-2.3, 0.36], [-2.0, 0.3], [-1.8, 0.22], [1.9, 0.2], [2.2, 0.21], [2.32, 0.26]],
+    cab: [[-1.95, 0], [-0.85, 0.3], [-0.4, 0.345], [0, 0.335], [0.82, 0]],
+    paint: { base: '#f3efe4',
+      flank(g, left) { const { c, ink, poly, text, RM, cabin, AXLE, WR } = g, CRIMSON = '#8f0a0a', TRIM = '#0b0b0c';
+        // crimson sweep that rises to the tail, with a pinstripe and a chequered fade
+        ink(CRIMSON); poly([[1.02, 0.26], [0.2, 0.42], [-0.9, 0.56], [-2.6, 0.9], [-2.6, 0.26]]); c.fill();
+        if (!g.pass) {
+          c.save(); poly([[0.2, 0.42], [-0.9, 0.56], [-2.6, 0.9], [-2.6, 0.26], [0.2, 0.26]]); c.clip();
+          for (let i = 0; i < 26; i++) for (let j = 0; j < 9; j++) if ((i + j) & 1) { c.fillStyle = `rgba(243,239,228,${0.85 * sstep(4, 20, i)})`; c.fillRect(-0.3 - i * 0.085 + j * 0.02, 0.26 + j * 0.085, -0.085, 0.085); }
+          c.restore();
+          c.strokeStyle = CRIMSON; g.line([[1.3, 0.3], [0.2, 0.475], [-0.9, 0.615], [-2.6, 0.96]], 0.02);
+        }
+        text('LITTLE 500', 0.12, 0.69, 0.215, { flip: left });
+        text('OFFICIAL PACE CAR', 0.12, 0.535, 0.062, { flip: left, italic: false, weight: 800, spacing: 18, color: '#1a1a1c' });
+        // rocker, chin and the arch lips
+        ink(TRIM, RM.trim); c.fillRect(-2.6, 0, 5.2, 0.265); c.fillRect(1.95, 0, 0.7, 0.3); g.arches();
+        poly([[2.04, 0.32], [2.6, 0.32], [2.6, 0.45], [2.1, 0.45]]); c.fill();            // corner intake
+        poly([[0.98, 0.6], [1.0, 0.7], [0.93, 0.7], [0.9, 0.6]]); c.fill();                 // fender vent
+        g.glaze(g.sideGlass(-1.3, 0.74));   // side glass: follows the roof rail down the A-pillar and the fastback
+        ink(TRIM, RM.trim); c.fillRect(-0.4, 0.9, 0.07, 0.45);
+        // lamps wrap the corners: slim LED headlamps, a red bar at the tail
+        ink('#15181c', RM.lamp); poly([[1.93, 0.72], [2.2, 0.655], [2.6, 0.585], [2.6, 0.535], [2.15, 0.595], [1.97, 0.665]]); c.fill();
+        ink('#f4f8ff', RM.lamp, '#ffffff'); g.line([[1.97, 0.7], [2.2, 0.64], [2.6, 0.57]], 0.014);
+        ink('#2a0406', RM.lamp); poly([[-1.98, 0.9], [-2.6, 0.89], [-2.6, 0.79], [-2.05, 0.8]]); c.fill();
+        ink('#c40f0f', RM.lamp, '#8a0704'); poly([[-2.02, 0.875], [-2.6, 0.87], [-2.6, 0.815], [-2.07, 0.825]]); c.fill();
+        if (!g.pass) {   // shut lines, handle, fuel door
+          c.strokeStyle = 'rgba(0,0,0,.5)'; c.lineWidth = 0.009;
+          c.beginPath(); c.moveTo(0.66, 0.27); c.lineTo(0.7, cabin(0.7).yb); c.moveTo(-0.44, 0.27); c.quadraticCurveTo(-0.5, 0.6, -0.4, cabin(-0.4).yb); c.stroke();
+          c.beginPath(); c.arc(-1.62, 0.88, 0.055, 0, 7); c.stroke();
+          c.fillStyle = '#d9d5ca'; c.strokeStyle = 'rgba(0,0,0,.45)'; c.beginPath(); c.roundRect(-0.33, 0.815, 0.17, 0.03, 0.012); c.fill(); c.stroke();
+        }
+      },
+      top(g) { const { c, ink, poly, text, RM, pane } = g, CRIMSON = '#8f0a0a', TRIM = '#0b0b0c';
+        for (const s of [-1, 1]) { ink(CRIMSON); c.fillRect(-2.6, s * 0.17 - 0.1, 5.2, 0.2); c.fillRect(-2.6, s * 0.325 - 0.011, 5.2, 0.022); }   // twin stripes nose to tail
+        if (!g.pass) {
+          c.strokeStyle = 'rgba(0,0,0,.45)'; c.lineWidth = 0.009;   // hood and deck shut lines
+          c.beginPath(); c.moveTo(0.86, -0.76); c.quadraticCurveTo(1.6, -0.8, 2.12, -0.58); c.lineTo(2.12, 0.58); c.quadraticCurveTo(1.6, 0.8, 0.86, 0.76); c.stroke();
+          c.beginPath(); c.moveTo(-1.8, -0.72); c.lineTo(-2.22, -0.66); c.lineTo(-2.22, 0.66); c.lineTo(-1.8, 0.72); c.stroke();
+        }
+        ink(TRIM, RM.trim); for (const s of [-1, 1]) g.rect(1.3, s * 0.5 - 0.035, 0.3, 0.07, 0.03);   // hood vents
+        for (const p of [pane(0.1, 0.8, 0.045), pane(-1.74, -0.86, 0.06)]) g.glaze(p, TRIM, 0.05);
+        ink(TRIM, RM.trim); c.fillRect(0.8, -0.8, 0.07, 1.6);   // cowl
+        ink(CRIMSON, RM.glass); poly(pane(0.1, 0.24, 0.045)); c.fill();   // windshield banner, read from the front
+        text('LITTLE 500', 0.172, 0, 0.085, { yDown: true, rot: -Math.PI / 2, color: '#f3efe4', italic: false, spacing: 10 });
+      },
+      front(g) { const { c, ink, poly, RM } = g;
+        ink('#0b0b0c', RM.trim); c.fillRect(-1, 0, 2, 0.275); g.rect(-0.36, 0.47, 0.72, 0.085, 0.03);
+        poly([[-0.47, 0.42], [0.47, 0.42], [0.4, 0.3], [-0.4, 0.3]]); c.fill();
+        if (!g.pass) { c.strokeStyle = '#2c2e31'; for (let y = 0.315; y < 0.42; y += 0.022) g.line([[-0.45, y], [0.45, y]], 0.006); }
+        ink('#15181c', RM.lamp); for (const s of [-1, 1]) { poly([[s * 0.4, 0.585], [s * 1, 0.585], [s * 1, 0.535], [s * 0.47, 0.545]]); c.fill(); }
+        ink('#f4f8ff', RM.lamp, '#ffffff'); for (const s of [-1, 1]) c.fillRect(s * 0.44, 0.563, s * 0.6, 0.014);
+      },
+      rear(g) { const { c, ink, text, rm, RM } = g;
+        ink('#0b0b0c', RM.trim); c.fillRect(-1, 0, 2, 0.47);
+        ink('#2a0406', RM.lamp); c.fillRect(-1, 0.79, 2, 0.1);
+        ink('#c40f0f', RM.lamp, '#8a0704'); c.fillRect(-1, 0.815, 2, 0.055);
+        ink('#f7f4ec'); g.rect(-0.27, 0.52, 0.54, 0.13, 0.015);
+        text('PACE CAR', 0, 0.583, 0.085, { italic: false, spacing: 6 });
+        text('LITTLE 500', 0, 0.725, 0.06, { spacing: 10 });
+        for (const s of [-1, 1]) for (const d of [0, 0.115]) { ink('#b9bcc2', rm(0.25, 1)); g.disc(s * (0.36 + d), 0.42, 0.048); ink('#050505', RM.trim); g.disc(s * (0.36 + d), 0.42, 0.034); }
+      },
+    },
+    parts(K) { const red = K.gloss('#8f0a0a');
+      for (const s of [-1, 1]) { const q = K.cabin(0.56); K.ball(red, 0.1, 0.052, 0.075, 0.55, q.ys + 0.07, s * (q.zS + 0.05)); K.box(K.trim, 0.06, 0.03, 0.1, 0.57, q.ys + 0.035, s * (q.zS - 0.01), { shadow: false }); }   // door mirrors
+      K.box(K.trim, 0.16, 0.022, 1.36, -2.2, K.beltF(-2.2) + 0.085, 0, { r: [0, 0, -0.16] });   // deck spoiler
+      for (const s of [-1, 1]) K.box(K.trim, 0.1, 0.07, 0.03, -2.19, K.beltF(-2.2) + 0.045, s * 0.5, { shadow: false });
+      K.add(new THREE.ConeGeometry(0.03, 0.16, 8), K.trim, -0.78, K.cabin(-0.78).yc + 0.02, 0, { r: [0, 0, Math.PI / 2 - 0.5], s: [1, 1, 0.5], shadow: false });   // roof fin
+      K.strobe(-0.3, K.cabin(-0.3).yc + 0.012);
+    },
+  },
+};
+// The car for a race: the decade's car, lettered with the year. Built once per year and kept.
+function setPaceCar(year) {
+  if (paceCar.userData.year === year) return paceCar.userData.kit.park(false);
+  paceCar.userData.kit?.dispose(); paceCar.clear();
+  const kit = buildPaceCar(PACE_CARS[clamp(Math.floor(year / 10) * 10, 1950, 2020)], year);
+  paceCar.add(kit.root); Object.assign(paceCar.userData, { kit, year, update: kit.update });
+}
+// Parked: on the infield grass inside Turn 3, nose the way the race runs, lamps off and nobody in it.
+const _pq = {}, _pn = {}, _pf = {};
+function parkPaceCar() {
+  const f = tp(PACE_PARK.d, PACE_PARK.u);
+  setPaceCar(game.year); pace.parked = true; paceCar.visible = true;
+  paceCar.position.set(f.x, 0, f.z); paceCar.rotation.y = Math.atan2(-f.hz, f.hx);
+  paceCar.userData.kit.park(true);
+}
+paceCar.visible = false; scene.add(paceCar);
 
 // ---------- Bumps & wrecks ----------
 // Every touch with another rider adds wobble, which bleeds off over time. A light rub costs a little.
@@ -3748,7 +4341,8 @@ function updateCamera(dt, target) {
     // Low on the infield grass of the back straight, tracking the pace car and the field.
     const pf = tp(pace.d - 2, -8);
     _cp.set(pf.x, 1.3, pf.z);
-    cam.pos.lerp(_cp, 1 - Math.exp(-dt * 3)); cam.look.lerp(_t.set(paceCar.position.x - 6, 0.9, paceCar.position.z), 1 - Math.exp(-dt * 4));
+    cam.pos.lerp(_cp, 1 - Math.exp(-dt * 3)); const k = pacePose(pace.d, _pq).t * 2.5, lf = tp(pace.d - 12, 3, _pf);   // on the car, then on the front row as the car peels off
+    cam.look.lerp(_t.set(paceCar.position.x - 6, 0.9, paceCar.position.z).lerp(_a.set(lf.x, 0.9, lf.z), sstep(0, 1, k)), 1 - Math.exp(-dt * 4));
   } else if (cam.mode === 'crane') {
     // Up in the south grandstand, following the pace car and the formation.
     _cp.set(clamp(_cl.x * 0.5, -40, 40), 21, ZS + 14);
@@ -3854,7 +4448,7 @@ async function setTilt(on, quiet = false) {
   }
   tiltOn = on;
   try { localStorage.setItem('l5.tilt', on ? '1' : '0'); } catch {}
-  $('tiltBtn').textContent = on ? 'TILT: ON' : 'TILT: OFF'; $('tiltBtn').classList.toggle('on', on);
+  $('tiltBtn').textContent = on ? 'TILT STEER: ON' : 'TILT STEER: OFF'; $('tiltBtn').classList.toggle('on', on);
 }
 function tiltSteer() {
   if (!tiltOn || tiltRaw === null || tiltNeutral === null) return 0;
@@ -3930,16 +4524,23 @@ addEventListener('keyup', (e) => {
   if (['ArrowDown', 'KeyS', 'ShiftLeft', 'ShiftRight'].includes(e.code)) input.braking = false;
 });
 addEventListener('contextmenu', (e) => e.preventDefault());
-// Pause, mute, fullscreen (buttons on every device, keys on a computer)
-let muted = false;
-function setPaused(v) { if (game.state !== 'pace' && game.state !== 'race') v = false; game.paused = v; $('pause').classList.toggle('hidden', !v); if (v) { touches.clear(); input.braking = false; } if (actx) v ? actx.suspend() : actx.resume(); }
-function toggleMute() { muted = !muted; $('bMute').classList.toggle('off', muted); if (sfx.master) sfx.master.gain.value = muted ? 0 : 0.7; }
+// Pause, mute, fullscreen. The pause button is the only one on the HUD: the rest are in the pause menu (keys on a computer).
+let muted = false, openTap = false;
+function setPaused(v) { if (game.state !== 'pace' && game.state !== 'race') v = false; game.paused = v; $('pause').classList.toggle('hidden', !v); if (v) { touches.clear(); input.braking = false; drawPauseMenu(); if (document.documentElement.classList.contains('desk')) $('pResume').focus({ preventScroll: true }); } if (actx) v ? actx.suspend() : actx.resume(); }
+function toggleMute() { muted = !muted; $('bMute').classList.toggle('on', !muted); $('bMute').textContent = muted ? 'SOUND: OFF' : 'SOUND: ON'; if (sfx.master) sfx.master.gain.value = muted ? 0 : 0.7; }
 function toggleFull() { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.().catch(() => {}); }
-for (const [id, fn] of [['bMenu', toMenu], ['bLine', restartAtLine], ['bPause', () => setPaused(!game.paused)], ['bMute', toggleMute], ['bFull', toggleFull]]) $(id).addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); fn(); });
-$('pause').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); setPaused(false); });
+$('bPause').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); setPaused(!game.paused); openTap = game.paused; });
+// The menu's buttons act on click, not pointerdown, so a finger that lands on one to scroll the menu doesn't press it.
+for (const [id, fn] of [['pResume', () => setPaused(false)], ['bLine', restartAtLine], ['pRestart', () => { setPaused(false); startRace(); }], ['pMenu', toMenu], ['bMute', toggleMute], ['bFull', toggleFull]]) $(id).addEventListener('click', (e) => { e.stopPropagation(); fn(); });
+// The tap that opens the menu ends as a click on whatever the menu put under the finger (RESUME, on a phone): swallow
+// that one click, however late a slow phone delivers it. Any new press is a new tap, so it clears the flag.
+addEventListener('pointerdown', () => { openTap = false; }, true);
+$('pause').addEventListener('click', (e) => { if (openTap) { openTap = false; e.stopPropagation(); e.preventDefault(); } }, true);
+$('pause').addEventListener('pointerdown', (e) => { e.stopPropagation(); if (e.target === e.currentTarget) { e.preventDefault(); setPaused(false); } });   // a tap outside the menu rides on
 document.addEventListener('visibilitychange', () => { if (document.hidden) setPaused(true); });
 addEventListener('keydown', (e) => {
   if (e.repeat || e.metaKey || e.ctrlKey) return;
+  if (game.paused && !['KeyP', 'Escape', 'KeyM', 'KeyF', 'KeyR', 'KeyL'].includes(e.code)) return;   // the menu is up: Enter and Space press its buttons, not the race's
   if (e.code === 'KeyP' || e.code === 'Escape') setPaused(!game.paused);
   else if (e.code === 'KeyM') toggleMute();
   else if (e.code === 'KeyF') toggleFull();
@@ -3975,7 +4576,7 @@ function initAudio() {
 // into the pits, every exchange starts a new track, and the last two laps get a track of their own.
 const music = { on: true, pos: 0, next: 0, level: 0, sprint: 0, breakdown: false, timer: null, track: 0, pending: null, final: false };
 try { music.on = localStorage.getItem('l5.music') !== '0'; } catch {}
-let mBus, mFilt, mDuck, mSend, mDelay, whiteBuf, trackT = 0;
+let mBus, mFilt, mDuck, mSend, mDelay, whiteBuf;
 const FORM_BARS = 64, FINAL_TRACK = 5;
 // chords are MIDI triads, one per bar (or per `bpc` bars). Lead notes are [step, note, length in
 // 16ths]: a MIDI note, or with `rel` an index into the chord's tones so the tune follows the chords.
@@ -4084,7 +4685,7 @@ function setTrack(k, bar, t, crash) {
   if (crash) vCrash(t);
   if (changed) showTrack();
 }
-function showTrack() { const el = $('trackName'); el.textContent = `♫ ${TRACKS[music.track].name}`; el.classList.add('show'); clearTimeout(trackT); trackT = setTimeout(() => el.classList.remove('show'), 4500); }
+function showTrack() { $('trackName').textContent = `♫ ${music.pending && music.pending.track !== music.track ? `Next up: ${TRACKS[music.pending.track].name}` : TRACKS[music.track].name}`; }   // read in the pause menu
 // Top of a bar: take a queued track change, or move on when the form has run its course.
 function musicBar(t) {
   const P = music.pending, T = TRACKS[music.track];
@@ -4158,16 +4759,17 @@ function musicUpdate(dt) {
   if (party) f = 6500;
   mFilt.frequency.setTargetAtTime(f, actx.currentTime, st === 'race' ? 0.15 : 0.5);
 }
-function updateMusicBtn() { const b = $('musicBtn'); b.textContent = music.on ? '♫ ON' : '♫ OFF'; b.classList.toggle('on', music.on); }
-$('musicBtn').addEventListener('pointerdown', (e) => {
-  e.preventDefault(); e.stopPropagation(); initAudio();
+function updateMusicBtn() { const b = $('musicBtn'); b.textContent = music.on ? 'MUSIC: ON' : 'MUSIC: OFF'; b.classList.toggle('on', music.on); }
+$('musicBtn').addEventListener('click', (e) => {
+  e.stopPropagation(); initAudio();
   music.on = !music.on; try { localStorage.setItem('l5.music', music.on ? '1' : '0'); } catch {}
   if (mBus) mBus.gain.setTargetAtTime(music.on ? 0.34 : 0, actx.currentTime, 0.1);
   updateMusicBtn();
 });
-$('nextBtn').addEventListener('pointerdown', (e) => {   // skip to the next track
-  e.preventDefault(); e.stopPropagation(); initAudio();
+$('nextBtn').addEventListener('click', (e) => {   // skip to the next track (it comes in at the top of the next bar, once you ride on)
+  e.stopPropagation(); initAudio();
   music.pending = { track: ((music.pending ? music.pending.track : music.track) + 1) % TRACKS.length, bar: music.level >= 2 ? 8 : 0 };
+  showTrack();
 });
 const sfx = {
   tone(f, d, type = 'sine', v = 0.2, f2 = null) { if (!actx) return; const o = actx.createOscillator(), g = actx.createGain(); o.type = type; o.frequency.setValueAtTime(f, actx.currentTime); if (f2) o.frequency.exponentialRampToValueAtTime(f2, actx.currentTime + d); g.gain.setValueAtTime(v, actx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + d); o.connect(g).connect(sfx.master); o.start(); o.stop(actx.currentTime + d); },
@@ -4196,9 +4798,7 @@ const fmt = (t) => { const m = Math.floor(t / 60), s = t - m * 60; return `${m}:
 const fmtClock = (t) => (t < 600 ? fmt(t) : `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`);   // long races drop the tenths
 function positionOf(r) { return order.indexOf(r) + 1; }
 const miniCtx = $('mini').getContext('2d'), laneCtx = laneEl.getContext('2d');
-let lastDraftIn = false, windRot = 0, windSec = -1, windLight = false;
-// Where the wind blows to, clockwise from straight up the track (0 = on your back, 180 = on your nose).
-const WIND_KINDS = ['TAILWIND', 'TAIL-CROSS →', 'CROSS → OUT', 'HEAD-CROSS →', 'HEADWIND', '← HEAD-CROSS', 'CROSS ← IN', '← TAIL-CROSS'];
+let lastDraftIn = false, windRot = 0;
 function updateHUD(dt) {
   if (!player) return;
   msgT -= dt; if (msgT <= 0) $('msg').classList.remove('show');
@@ -4206,26 +4806,18 @@ function updateHUD(dt) {
   $('hPos').innerHTML = `${pos}<small>/${riders.length}</small>`;
   const lap = clamp(raceLaps(p.d) + 1, 1, game.totalLaps), short = game.reqEx - p.exCount;
   $('hLap').innerHTML = game.state === 'pace' ? 'PACE' : p.armed ? `<small>PIT</small> ${Math.max(0, exDist(p)).toFixed(0)}<small>m</small>` : game.open ? `${Math.max(1, lap - game.lapBase)}` : `${lap}<small>/${game.totalLaps}</small>`;
-  const ec = $('exCount'), ecTxt = game.open ? `EXCH ${p.exCount}` : `EXCH ${p.exCount}/${game.reqEx}`;
+  // The exchange count lives in the pause menu. It only comes up here as a warning, when the laps left are running out for the ones you still owe.
+  const ec = $('exCount'), ecTxt = `${short} EXCHANGE${short === 1 ? '' : 'S'} STILL TO MAKE`;
   if (ec.textContent !== ecTxt) ec.textContent = ecTxt;
-  ec.classList.toggle('hidden', !game.reqEx && !game.open);
-  ec.classList.toggle('short', short > 0 && game.totalLaps - lap < short * 6 + 4);
+  ec.classList.toggle('hidden', !exUrgent(p, lap));
   $('signal').classList.toggle('hidden', !(canSignal(p) && atPit(p)) || !!cine);
-  $('hTime').textContent = game.greenT ? fmtClock((p.finished ? p.finishT : game.t) - game.greenT) : '0:00.0';
   // Wind relative to the rider: arrow points where the wind blows TO (up = your direction of travel)
   const along = wind.x * p.f.hx + wind.z * p.f.hz, lat = wind.x * p.f.rx + wind.z * p.f.rz;
   // Turn the short way to the new angle. atan2 wraps at ±180°, which is dead ahead in a headwind, and the
   // arrow's CSS transition would otherwise swing the long way round through "tailwind" each time it crossed.
   windRot += ((((Math.atan2(lat, along) * 180) / Math.PI - windRot) % 360 + 540) % 360) - 180;
   $('windArrow').style.transform = `rotate(${windRot.toFixed(1)}deg)`;
-  // Eight directions, so a quartering wind is named for both things it does to you. The label holds
-  // until the wind is 5° past the edge of its sector (and a light wind until it is back over 3.5 mph),
-  // so it doesn't flicker on a boundary. Under 3 mph the wind is too weak to matter: it just says so.
-  const wDeg = (windRot % 360 + 360) % 360, wMph = wind.speed * MPS_TO_MPH;
-  if (windSec < 0 || Math.abs(((wDeg - windSec * 45 + 540) % 360) - 180) > 27.5) windSec = Math.round(wDeg / 45) % 8;
-  windLight = wMph < (windLight ? 3.5 : 3);
-  const kind = windLight ? 'LIGHT WIND' : WIND_KINDS[windSec];
-  $('windKind').textContent = kind; $('windSpd').innerHTML = `${(wind.speed * MPS_TO_MPH).toFixed(0)}<small> mph</small>`;
+  $('windSpd').innerHTML = `${(wind.speed * MPS_TO_MPH).toFixed(0)}<small> mph</small>`;
   $('gust').textContent = wind.gust > 0.4 ? 'GUST!' : '';
   // Draft meter
   const pct = Math.round(p.draft * 100);
@@ -4273,6 +4865,30 @@ function drawGaps() {
   };
   const top = order.slice(0, 4), me = top.includes(player) ? '' : `<div class="sep"></div>${row(player)}`;
   el.innerHTML = `<div class="h${game.yellow ? ' y' : ''}">${game.yellow ? 'YELLOW · HOLD POSITION' : 'GAP TO LEADER'}</div>${top.map(row).join('')}${me}`;
+}
+// Short of the required exchanges with too few laps left to space them out.
+const exUrgent = (p, lap) => game.state === 'race' && game.reqEx - p.exCount > 0 && game.totalLaps - lap < (game.reqEx - p.exCount) * 6 + 4;
+// The pause menu's race panel: where you stand, the exchanges, and the whole running order with gaps to the
+// leader in seconds or laps down. The clock is stopped while it's up, so it is drawn once as the menu opens.
+function drawPauseMenu() {
+  const p = player; if (!p) return;
+  const onPace = game.state === 'pace', rawLap = clamp(raceLaps(p.d) + 1, 1, game.totalLaps), lap = game.open ? Math.max(1, rawLap - game.lapBase) : rawLap, toGo = game.totalLaps - (onPace ? 0 : lap);
+  const tile = (l, v, sub = '', cls = '') => `<div><div class="l">${l}</div><div class="v ${cls}">${v}${sub ? ` <small>${sub}</small>` : ''}</div></div>`;
+  $('pRace').textContent = `${game.women ? 'WOMEN\'S' : 'MEN\'S'} ${game.open ? 'OPEN TRACK' : 'LITTLE 500'} · ${game.year}`;
+  $('pRestart').firstChild.textContent = game.open ? 'Start the warm up again ' : 'Restart from the pace lap ';
+  $('pStats').innerHTML = tile('RACE TIME', game.greenT ? fmtClock((p.finished ? p.finishT : game.t) - game.greenT) : '0:00.0') + tile('POSITION', positionOf(p), `of ${riders.length}`)
+    + tile('LAP', onPace ? 'PACE' : lap, onPace || game.open ? '' : `of ${game.totalLaps}`) + tile('LAPS TO GO', game.open ? 'OPEN' : toGo || 'LAST', game.open ? 'ride as long as you like' : toGo ? '' : 'lap')
+    + tile('EXCHANGES', p.exCount, game.open ? '' : `of ${game.reqEx} required`, exUrgent(p, rawLap) ? 'warn' : '') + tile('ON THE BIKE', `Rider ${(p.exCount % 4) + 1}`, 'of 4');
+  const lead = order[0];
+  const row = (r, i) => {
+    const gap = lead.d - r.d, laps = Math.floor(gap / S);
+    const g = r === lead ? 'LEADER' : r.crashed ? 'DOWN' : laps >= 1 ? `+${laps} LAP${laps > 1 ? 'S' : ''}` : `+${(gap / Math.max(lead.v, 8)).toFixed(1)}s`;
+    return `<div class="g${r.isPlayer ? ' me' : ''}"><b>${i + 1}</b><i style="background:${r.jerseyColor}"></i><span class="n">${r.team.name}</span><em>${r.exCount} exch</em><span class="t">${g}</span></div>`;
+  };
+  $('pBoardH').textContent = game.yellow ? 'RUNNING ORDER · YELLOW, HOLD POSITION' : 'RUNNING ORDER · GAP TO LEADER';
+  const board = $('pBoard'); board.innerHTML = order.map(row).join('');
+  const me = board.querySelector('.me'); if (me) board.scrollTop = Math.max(0, me.offsetTop - board.offsetTop - board.clientHeight / 2);   // keep your own row in view in a big field
+  showTrack();
 }
 function drawLane() {
   const x = laneCtx, w = laneEl.width, h = laneEl.height, p = player;
@@ -4472,7 +5088,7 @@ function startRace() {
   setField(len === 100 || (len < 100 && game.fieldPick === 'women'));
   game.sprintLaps = len < 100 ? len : 0;
   // Open track: the warm up before the race. The lap count never runs out, so nothing that waits for the closing laps or the finish ever happens.
-  game.open = len === 0; game.lapBase = 0; $('bMenu').classList.toggle('hidden', !game.open);
+  game.open = len === 0; game.lapBase = 0;
   game.totalLaps = game.open ? Infinity : game.women ? 100 : 200; game.reqEx = game.open ? 0 : game.totalLaps / 20;   // one exchange per 20 laps
   Object.assign(CFG, game.women ? WOMEN_PHYS : MEN_PHYS); CP = CFG.vo2maxW * CFG.cpFrac;
   endSprintIn();
@@ -4510,7 +5126,7 @@ function startRace() {
   });
   buildPits();
   order = [...riders];
-  pace.d = frontD + 10; pace.u = 4.1; pace.v = CFG.paceV; pace.exited = false; pace.exitT = 0; paceCar.visible = true;
+  pace.d = frontD + 10; pace.u = 4.1; pace.v = CFG.paceV; pace.parked = false; setPaceCar(game.year); paceCar.visible = true;
   game.state = 'pace'; game.t = 0; game.control = false; game.greenT = 0; game.endT = 0; game.cutDone = false; game.cutT = 0; game.lineMsg = false;
   game.winner = null; game.white = false; game.checkered = false; game.leadLap = 0; game.exClip = null; game.exHold = false; game.yellow = null; game.yellows = 0;
   music.final = false; if (music.track === FINAL_TRACK) music.pending = { track: 0, bar: 0 };
@@ -4623,7 +5239,7 @@ function startSprint() {
     r.set = newSet(r, r.startPos); r.set.i0 = 0; r.set.d0 = r.d - rand(2, 5) * S; r.set.t0 = game.t - ((r.d - r.set.d0) / S) * 36;
     r.f = tp(r.d, r.u, r.f); r.pd = undefined;
   }
-  pace.exitT = 99; paceCar.visible = false;
+  parkPaceCar();
   game.control = false; input.steer = 0; input.braking = false; touches.clear(); acc = 0;
   game.sprintIn = { rt: 0, shot: 0, pit: apronCam(pD + 10, 1.5) };
   // Shot 1: the race, from low by the outside wall looking up the track. Your rider comes at the camera and
@@ -4710,16 +5326,16 @@ function restartAtLine() {
   else flash('BACK AT THE LINE', 'Green flag · same field, same wind', 3);
 }
 
-// Open track has no finish, so its ☰ button is the way out: drop the riders and go back to the menu.
+// Out of the race and back to the setup screen, from the pause menu. Open track has no finish, so this is its way out.
 function toMenu() {
   if (game.state !== 'race' && game.state !== 'pace') return;
   setPaused(false); endSprintIn(); clearFinish(); hideExCard();
   game.exClip = null; game.exHold = false; game.timeScale = 0; game.yellow = null; cine = null; wreckZone = null;
   clearRiders(); player = null; order = [];
-  game.state = 'menu'; game.control = false; acc = 0; input.steer = 0; input.braking = false; touches.clear();
+  game.state = 'menu'; game.control = false; game.lineSnap = null; $('bLine').classList.add('hidden'); acc = 0; input.steer = 0; input.braking = false; touches.clear();
   setStandFlag('#ffcc33');
   $('hud').classList.remove('cine', 'sprintIn'); $('cineBars').classList.remove('on'); $('wreckBanner').classList.add('hidden');
-  $('hud').classList.add('hidden'); $('bMenu').classList.add('hidden'); $('menu').classList.remove('hidden');
+  $('hud').classList.add('hidden'); $('msg').classList.remove('show'); $('menu').classList.remove('hidden');
 }
 function hideExCard() { $('exCard').classList.add('hidden'); }
 
@@ -5080,8 +5696,6 @@ function simStep(dt) {
   }
   order = [...riders].sort((a, b) => b.d - a.d);
   lastLapFlags();
-  // Pace car leaves the track into the infield through Turn 4
-  if (!pace.exited) pace.exited = true;
 }
 // The flagger is early: the white flag is out as the leader comes through Turn 4 with two laps left
 // to finish (lap 199 of 200), and the checkered is out as the leader comes through Turn 4 on the last lap.
@@ -5118,16 +5732,16 @@ function blendOut(n) { for (let i = 0; i < n; i++) { const o = _bl[i]; o.d = o.c
 
 const _rw = new THREE.Vector3();
 function render(dt) {
-  // Pace car
-  if (game.state === 'pace' || pace.exitT < 6) {
-    const leadD = pace.d - 10;
-    let u = pace.u;
-    if (leadD > T3 - 12) { pace.exitT += dt; u = lerp(pace.u, -16, clamp((leadD - (T3 - 12)) / 50, 0, 1)); }
-    if (game.state !== 'pace') { pace.exitT += dt; pace.d += 6 * dt; u = -16; }
-    const f = tp(pace.d, u); paceCar.position.set(f.x, 0, f.z); paceCar.rotation.y = Math.atan2(-f.hz, f.hx) + (u < pace.u - 0.1 && leadD > T3 - 12 ? 0.25 : 0);
-    paceCar.visible = pace.exitT < 6;
-    if (paceCar.visible) paceCar.userData.update(dt, game.t);
-  }
+  // Pace car: out in front on the pace lap, then parked in the Turn 3 infield
+  if (game.state === 'pace' && !pace.parked) {
+    const q = pacePose(pace.d, _pq), f = tp(q.d, q.u);
+    if (q.t >= 1) parkPaceCar();
+    else {
+      const n = pacePose(pace.d + 0.4, _pn), g = tp(n.d, n.u, _pf);
+      paceCar.position.set(f.x, 0, f.z); paceCar.rotation.y = Math.atan2(-(g.z - f.z), g.x - f.x);
+      paceCar.userData.update(dt, game.t);
+    }
+  } else if (!pace.parked) parkPaceCar();
   // Riders
   for (const r of riders) {
     if (r.crashed) { renderCrash(r, dt); continue; }
@@ -5365,7 +5979,7 @@ loop();
 requestAnimationFrame(() => requestAnimationFrame(() => { const b = $('boot'); if (!b) return; b.classList.add('done'); setTimeout(() => b.remove(), 500); }));
 
 // Test hook (used by the headless check script; harmless in play)
-window.__l5 = { THREE, scene, setYear, yearField, fieldYears, rollGrid, buildMenu, L500, get TEAMS() { return TEAMS; }, tp, get mascot() { return mascot; }, buildRider, buildPerson, simStep, STEP, aiCrash, pitCrew, runnerGap, pull, get podium() { return podium; }, skipFinish, rideOn, music, TRACKS, ahead, finishRider, signalExchange, atPit, pitRel, Q, renderer, get pixelRatio() { return pixelRatio; }, cam, camera, exDist, EX, game, input, get order() { return order; }, get riders() { return riders; }, get player() { return player; }, wind, CFG, startRace, skipSprintIn, skipToLap, lapPos, raceLaps, pitLapPos, S, LINE,
+window.__l5 = { THREE, scene, paceCar, setPaceCar, PACE_CARS, setYear, yearField, fieldYears, rollGrid, buildMenu, L500, get TEAMS() { return TEAMS; }, tp, get mascot() { return mascot; }, buildRider, buildPerson, simStep, STEP, aiCrash, pitCrew, runnerGap, pull, get podium() { return podium; }, skipFinish, rideOn, music, TRACKS, ahead, finishRider, signalExchange, atPit, pitRel, Q, renderer, get pixelRatio() { return pixelRatio; }, cam, camera, exDist, EX, game, input, get order() { return order; }, get riders() { return riders; }, get player() { return player; }, wind, CFG, startRace, skipSprintIn, skipToLap, lapPos, raceLaps, pitLapPos, S, LINE,
   get player() { return player; }, game, CFG, input,
   get cine() { return cine; }, get wreckZone() { return wreckZone; }, bump, startWreck, slipChance, slipCheck,
   run(sec, fps = 60) { for (let i = 0; i < sec * fps; i++) stepFrame(1 / fps); },   // step frames by hand (headless checks)
