@@ -44,7 +44,7 @@ Get into a rider's draft and you're pulled onto their wheel and held there: the 
 Bots hold wheels the same way: they sit about half a metre off the wheel ahead and a full metre off yours, and they leave a clear lane beside you. Swing off **either way** with bots lined up on your wheel and the line comes through on the other side. The bot on your wheel moves first and takes the front, with a jump if it has the legs. Each bot behind takes the wheel in front of it, so the whole line goes by and you have to slot in.
 Music is six synthesized tracks generated live in the browser (nothing licensed or downloaded): rave, house, trance, drum and bass, synthwave and a flat-out one for the last two laps. Each runs through an intro, a main section, a breakdown and a drop, then the next comes in. Every exchange starts a new track. The ♫ button mutes the music and ⏭ skips to the next track.
 
-You pedal automatically at tempo (335 W), and you steer. A sprint pushes 860 W, and about 900 W on the burn. Your **energy bar** drains slowly in the wind, grows back slowly in a draft and drops fast in a sprint. Run it dry and you're **gassed**: no sprint and 15% less power until you recover (see Energy below).
+You pedal automatically at tempo (335 W), and you steer. A sprint pushes 860 W, and about 900 W on the burn. Your **energy bar** drains slowly in the wind, grows back quickly in a draft and drops fast in a sprint. Run it dry and you're **gassed**: no sprint and 15% less power until you recover (see Energy below).
 
 ## How the race works (and what it's based on)
 
@@ -102,12 +102,12 @@ The women's fields are `L500.F` and the men's are `L500.M`. The men's / women's 
 ## Energy (the VO2 max model)
 
 - VO2 max is the most oxygen a rider can use, so it sets the top of what they can do aerobically. Here that ceiling is 360 W. About 87% of it, 313 W, is **critical power**: the most a rider can hold on oxygen alone.
-- Every watt above critical power comes out of a fixed anaerobic reserve of 12 kJ. That reserve is the **energy bar**. Riding below critical power pays it back at half the rate, because the body refills slower than it spends.
+- Every watt above critical power comes out of a fixed anaerobic reserve of 12 kJ. That reserve is the **energy bar**. Riding below critical power pays it back at half the rate, because the body refills slower than it spends. In a draft of more than 12% it pays back at the full rate.
 - Effort is the power you're pushing, less what the draft takes off. About 70% of tempo power goes into the air, so a 40% draft makes 335 W feel like about 240 W. The readout by your speed shows effort as a share of VO2 max.
 - **In the wind** at tempo you push 335 W, about 93% of VO2 max and just over critical power. The bar drains about 7% a lap.
-- **On a wheel** tempo costs about 240 W behind one rider and less deep in the pack, so the bar grows about 11% a lap or more. It takes roughly a 10% draft just to break even, so the edge of the pocket won't refill you.
+- **On a wheel** tempo costs about 240 W behind one rider and less deep in the pack, so the bar grows about 15% a lap or more. It takes roughly a 10% draft just to break even, so the edge of the pocket won't refill you.
 - **A sprint** is 860 W, about 2.4 times VO2 max. It burns about 4.5% of the bar a second, so a full bar lasts about 22 s.
-- **Gassed:** with the bar empty you can't sprint and your power drops 15%, to 285 W at tempo, so you lose the wheel unless you're already on one. It clears once the bar is back to 12%: about 25 s on a good wheel, well over a minute alone in the wind.
+- **Gassed:** with the bar empty you can't sprint and your power drops 15%, to 285 W at tempo, so you lose the wheel unless you're already on one. It clears once the bar is back to 12%: about 20 s on a good wheel, well over a minute alone in the wind.
 - The AI riders use the same model. Your teammate starts the next set with a full bar.
 
 ## Seeing the wind and the draft
