@@ -810,7 +810,7 @@ const pace = { d: 0, u: 4.5, v: CFG.paceV, parked: false };
 // The pace car leads the field down the back straight, peels off into the infield as it reaches Turn 3
 // and brakes to a stop on the grass there, where it sits for the rest of the race. Where the car is
 // follows from pace.d alone (the spot the field is paced from, which keeps rolling), so a skip lands right.
-const PACE_PARK = { d0: T3 - 8, d: T3 + 30, u: -14 };
+const PACE_PARK = { d0: T3 - 8, d: T3 + 30, u: -11 };
 function pacePose(d, o) {
   const P = PACE_PARK, t = clamp((d - P.d0) / (2 * (P.d - P.d0)), 0, 1);   // twice the distance at a steady brake
   o.d = d <= P.d0 ? d : P.d0 + (P.d - P.d0) * (2 * t - t * t); o.u = lerp(pace.u, P.u, sstep(0, 0.8, t)); o.t = t;
@@ -3193,9 +3193,10 @@ function buildPaceCar(S, year) {
     const g = { c, pass, ink, poly, text, rm, RM, cabin, beltF, wideF, sillF, sideGlass, pane, glaze, year, AXLE, WR, ARS, X0, X1, tub,
       line: (pts, lw, close) => { c.lineWidth = lw; c.beginPath(); pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); if (close) c.closePath(); c.stroke(); },
       rect: (x, y, ww, hh, r = 0) => { c.beginPath(); r ? c.roundRect(x, y, ww, hh, r) : c.rect(x, y, ww, hh); c.fill(); },
+      bright: (x, y, ww, hh, r = Math.min(ww, hh) / 2) => { if (!pass) { c.fillStyle = 'rgba(0,0,0,.4)'; c.beginPath(); c.roundRect(x - 0.004, y - 0.007, ww + 0.008, hh + 0.011, r); c.fill(); } ink('#e4e7ea', RM.chrome); c.beginPath(); c.roundRect(x, y, ww, hh, r); c.fill(); },
       disc: (x, y, r, ry = r) => { c.beginPath(); c.ellipse(x, y, r, ry, 0, 0, 7); c.fill(); },
       arches: (lw = 0.035, pad = 0.012) => { c.lineWidth = lw; AXLE.forEach((a, i) => { if (!ARS[i]) return; c.beginPath(); c.arc(a, WR, ARS[i] + pad, 0, Math.PI * 2); c.stroke(); }); } };
-    ink(S.paint.base); c.fillRect(0, 0, w, h);
+    ink(S.paint.base, S.paint.baseRM ? rm(...S.paint.baseRM) : RM.paint); c.fillRect(0, 0, w, h);
     for (const left of [false, true]) { const r = left ? ROWS.left : ROWS.right; region(r, () => { const sy = ((r[1] - r[0]) * h) / YS; c.setTransform(w / XS, 0, 0, -sy, w / 2, r[0] * h + YT * sy); }, () => S.paint.flank(g, left)); }
     region(ROWS.top, () => { const sz = (ROWS.top[1] * h) / 2; c.setTransform(w / XS, 0, 0, sz, w / 2, sz); }, () => S.paint.top(g));
     for (const front of [true, false]) region(ROWS.cap, () => { const sy = (ROWS.cap[1] - ROWS.cap[0]) * h; c.setTransform((front ? -1 : 1) * 0.23 * w, 0, 0, -sy, (front ? 0.25 : 0.75) * w, ROWS.cap[0] * h + 1.1 * sy); }, () => (front ? S.paint.front : S.paint.rear)(g));
@@ -3212,12 +3213,12 @@ function buildPaceCar(S, year) {
   // Everything sprung rides in `shell`, which rolls and pitches a touch; the wheels stay on the cinders.
   const shell = new THREE.Group(); root.add(shell);
   const body = new THREE.Mesh(bodyG, paintM); body.castShadow = true; shell.add(body);
-  { const fl = (AXLE[0] - AXLE[1]) + 1.5, floor = new THREE.Mesh(own(new THREE.BoxGeometry(fl, 0.05, 1.66)), voidM); floor.position.set((AXLE[0] + AXLE[1]) / 2, sillF(0) + 0.03, 0); floor.castShadow = true; shell.add(floor); }
+  { const fl = (AXLE[0] - AXLE[1]) + 1.0, floor = new THREE.Mesh(own(new THREE.BoxGeometry(fl, 0.05, (TRK - (S.wheel?.w ?? 0.27) / 2 - 0.04) * 2)), voidM); floor.position.set((AXLE[0] + AXLE[1]) / 2, sillF(0) + 0.03, 0); floor.castShadow = true; shell.add(floor); }
   { // wheel-well liners
     const p = [], ix = [], N = 18, a0 = -0.38, a1 = Math.PI + 0.38;
-    AXLE.forEach((xc, a) => { const R = ARS[a] + 0.012; if (ARS[a]) for (const s of [-1, 1]) {
+    AXLE.forEach((xc, a) => { const R = ARS[a] + 0.012, zo = wideF(xc) - tuckLo * 0.5 - 0.012; if (ARS[a]) for (const s of [-1, 1]) {
       const b = p.length / 3;
-      for (let i = 0; i <= N; i++) { const an = lerp(a0, a1, i / N), x = xc + R * Math.cos(an), y = WR + R * Math.sin(an); p.push(x, y, s * 0.94, x, y, s * 0.5); }
+      for (let i = 0; i <= N; i++) { const an = lerp(a0, a1, i / N), x = xc + R * Math.cos(an), y = WR + R * Math.sin(an); p.push(x, y, s * zo, x, y, s * 0.5); }
       p.push(xc, WR, s * 0.5);
       for (let i = 0; i < N; i++) { const q = b + i * 2; ix.push(q, q + 1, q + 2, q + 1, q + 3, q + 2, b + N * 2 + 2, q + 1, q + 3); }
     } });
@@ -3259,6 +3260,13 @@ function buildPaceCar(S, year) {
       p.anim('sit', 0, o.drive ? 1 : 0, o.turn || 0, 0);
       if (wave) anims.push((t) => p.anim('sit', t * 2.6 + z * 3, 0, (o.turn || 0) + Math.sin(t * 0.7 + z) * 0.25, 1));
       return p;
+    },
+    // A seat: cushion and a raked back with a rolled top, w wide, centred on z. Its cushion top is at y.
+    seat(m, x, y, z, w, o = {}) {
+      const bh = o.back ?? 0.5, d = o.d ?? 0.5;
+      K.box(m, d, 0.14, w, x + d / 2 - 0.06, y - 0.07, z, { shadow: false });
+      K.box(m, 0.13, bh, w, x - 0.1 - bh * 0.09, y + bh / 2 - 0.04, z, { r: [0, 0, 0.18], shadow: false });
+      K.add(new THREE.CapsuleGeometry(0.075, w - 0.15, 4, 10), m, x - 0.1 - bh * 0.18, y + bh - 0.06, z, { r: [Math.PI / 2, 0, 0], shadow: false });
     },
     wheel(x, y, z, r = 0.19, m = trimM) { const g = new THREE.TorusGeometry(r, 0.013, 6, 24); g.rotateY(Math.PI / 2); const k = K.add(g, m, x, y, z, { shadow: false, r: [0, 0, -0.45] }); K.add(new THREE.CylinderGeometry(0.02, 0.02, 0.3, 6), m, x + 0.13, y - 0.065, z, { shadow: false, r: [0, 0, Math.PI / 2 - 0.45] }); return k; },
     // Amber lamps. strobe: two banks of lenses on a bar that wig-wag. beacon: one dome that sweeps round.
@@ -3350,6 +3358,436 @@ function buildPaceCar(S, year) {
 // The cars. Shapes are knots along the car, in metres: belt (the shoulder line), wide (half the width),
 // sill, cab (the greenhouse over the belt) and crown (hood and deck over the belt, at the centre).
 const PACE_CARS = {
+  // 1950s: the light blue convertible that paced Indianapolis in 1952 and came down to lead the Little 500
+  // first: a tall, round-shouldered body on whitewalls, chrome at both ends, the top folded under its boot.
+  1950: {
+    X0: -2.5, X1: 2.5, AXLE: [1.56, -1.49], WR: 0.352, AR: [0.43, 0.395], TRK: 0.73, tuck: [0.055, 0.085], waist: 0.46, edge: 0.07, soft: 1.6, dome: 0.11,
+    belt: [[-2.5, 0.8], [-2.3, 0.885], [-1.9, 0.955], [-1.2, 1.0], [-0.4, 1.02], [0.4, 1.025], [1.2, 1.01], [1.9, 0.975], [2.3, 0.925], [2.5, 0.85]],
+    wide: [[-2.5, 0.69], [-2.38, 0.79], [-2.1, 0.87], [-1.5, 0.91], [-0.75, 0.88], [0.3, 0.875], [1.3, 0.89], [1.9, 0.885], [2.25, 0.85], [2.42, 0.79], [2.5, 0.71]],
+    sill: [[-2.5, 0.5], [-2.3, 0.38], [-1.95, 0.29], [1.95, 0.29], [2.3, 0.36], [2.5, 0.46]],
+    crown: [[-2.5, 0], [-2.0, 0.04], [-1.45, 0.08], [-1.12, 0.07], [0.6, 0.085], [1.4, 0.08], [2.1, 0.05], [2.5, 0.0]],
+    tub: [-1.08, 0.56, 0.6],
+    wheel: { rim: 0.215, w: 0.18, style: 'cover', hub: [0.3, 0.42, 0.55], wall: [0.06, 0.66], cal: null },
+    paint: { base: '#8db4d1',
+      flank(g, left) { const { c, ink, poly, text, RM, cabin } = g, NAVY = '#17284a', CREAM = '#f6f1e2', SERIF = 'Georgia, "Times New Roman", serif';
+        // signwriter's lettering on the door: an arc of small capitals over the name, the year under a rule
+        text('LITTLE 500', 0.05, 0.695, 0.2, { flip: left, italic: false, font: SERIF, color: NAVY, outline: CREAM, ow: 9, wide: 0.92 });
+        text('OFFICIAL PACE CAR', 0.05, 0.855, 0.06, { flip: left, italic: false, font: SERIF, weight: 700, spacing: 14, color: NAVY });
+        ink(NAVY); c.fillRect(-0.42, 0.572, 0.94, 0.008);
+        text(`INDIANA UNIVERSITY  ·  ${g.year}`, 0.05, 0.522, 0.052, { flip: left, italic: false, font: SERIF, weight: 700, spacing: 8, color: NAVY });
+        // chrome: rocker moulding, the stone guard on the rear fender, a spear down the front fender
+        g.bright(-1.0, 0.31, 2.05, 0.04, 0.01); g.bright(0.95, 0.72, 1.3, 0.024);
+        ink('#e4e7ea', RM.chrome); poly([[-1.0, 0.31], [-0.92, 0.31], [-0.97, 0.52], [-1.09, 0.68], [-1.14, 0.66], [-1.05, 0.5]]); c.fill();
+        g.bright(-0.4, 0.84, 0.17, 0.028);   // door handle
+        ink('#0d0f12', RM.trim); c.fillRect(-2.6, 0, 5.2, 0.295); g.arches(0.03, 0.01);
+        // headlamp rim and the tall tail lamp, where they wrap the corners
+        ink('#e4e7ea', RM.chrome); poly([[2.4, 0.86], [2.6, 0.86], [2.6, 0.64], [2.44, 0.66]]); c.fill();
+        g.bright(-2.6, 0.64, 0.21, 0.24, 0.03); ink('#b3100f', RM.lamp, '#5a0503'); g.rect(-2.6, 0.66, 0.18, 0.2, 0.02);
+        if (!g.pass) {   // door and rear fender seams, fuel door
+          c.strokeStyle = 'rgba(0,0,0,.42)'; c.lineWidth = 0.009;
+          c.beginPath(); c.moveTo(0.62, 0.34); c.lineTo(0.62, cabin(0.62).ys - 0.01); c.moveTo(-0.52, 0.34); c.lineTo(-0.52, cabin(-0.52).ys - 0.01); c.stroke();
+          c.beginPath(); c.moveTo(-0.96, 0.34); c.quadraticCurveTo(-1.12, 0.7, -0.86, 0.96); c.stroke();
+          c.beginPath(); c.roundRect(-2.0, 0.74, 0.11, 0.11, 0.02); c.stroke();
+        }
+      },
+      top(g) { const { c, ink, poly, RM, cabin, tub } = g, HIDE = '#f1ece0', DEEP = '#1c3350';
+        const rim = (inset) => { const a = [], b = []; for (let x = tub[0]; x <= tub[1] + 1e-6; x += (tub[1] - tub[0]) / 20) { const z = cabin(x).zb - inset; a.push([x, z]); b.unshift([x, -z]); } return [...a, ...b]; };
+        ink(HIDE, RM.matte); poly(rim(-0.012)); c.fill(); ink(DEEP, RM.matte); poly(rim(0.06)); c.fill();   // door cappings and trim, then the carpet
+        ink('#2a3038', RM.matte); c.fillRect(tub[1] - 0.2, -0.8, 0.2, 1.6);   // dashboard top, in the shade of the screen
+        ink('#f4efe4', RM.matte); poly([[-1.07, -0.8], [-1.07, 0.8], [-1.36, 0.74], [-1.46, 0.6], [-1.46, -0.6], [-1.36, -0.74]]); c.fill();   // the boot over the folded top
+        if (!g.pass) { c.strokeStyle = 'rgba(0,0,0,.25)'; for (const s of [-1, 1]) for (const z of [0.2, 0.5]) g.line([[-1.09, s * z], [-1.44, s * z * 0.92]], 0.006);
+          c.strokeStyle = 'rgba(0,0,0,.42)'; c.lineWidth = 0.009;   // hood and trunk shut lines
+          c.beginPath(); c.moveTo(0.72, -0.6); c.quadraticCurveTo(1.7, -0.66, 2.36, -0.4); c.quadraticCurveTo(2.46, 0, 2.36, 0.4); c.quadraticCurveTo(1.7, 0.66, 0.72, 0.6); c.stroke();
+          c.beginPath(); c.moveTo(-1.52, -0.62); c.quadraticCurveTo(-2.1, -0.62, -2.38, -0.44); c.lineTo(-2.38, 0.44); c.quadraticCurveTo(-2.1, 0.62, -1.52, 0.62); c.closePath(); c.stroke(); }
+        ink('#dfe2e5', RM.chrome); g.rect(0.8, -0.012, 1.62, 0.024, 0.012); g.rect(0.63, -0.72, 0.03, 1.44, 0.01);   // hood centre strip, screen base
+        ink('#2a3038', RM.trim); g.rect(0.7, -0.22, 0.05, 0.44, 0.02);   // cowl vent
+        ink('#dfe2e5', RM.chrome); g.rect(-2.3, -0.1, 0.04, 0.2, 0.015);
+      },
+      front(g) { const { c, ink, poly, RM } = g;
+        // twin low grilles either side of the prow, each a row of upright chrome teeth
+        for (const s of [-1, 1]) { ink('#e4e7ea', RM.chrome); c.beginPath(); c.ellipse(s * 0.3, 0.585, 0.27, 0.075, 0, 0, 7); c.fill(); ink('#0b0d10', RM.trim); c.beginPath(); c.ellipse(s * 0.3, 0.585, 0.245, 0.055, 0, 0, 7); c.fill();
+          ink('#e4e7ea', RM.chrome); for (let i = -4; i <= 4; i++) { const k = Math.sqrt(1 - (i / 5) ** 2); c.fillRect(s * 0.3 + i * 0.05 - 0.009, 0.585 - 0.052 * k, 0.018, 0.104 * k); } }
+        ink('#e4e7ea', RM.chrome); poly([[-0.03, 0.5], [0.03, 0.5], [0.018, 0.9], [-0.018, 0.9]]); c.fill();
+        for (const s of [-1, 1]) { ink('#e4e7ea', RM.chrome); g.disc(s * 0.56, 0.76, 0.105); ink('#f3f1e4', RM.lamp, '#fff6d8'); g.disc(s * 0.56, 0.76, 0.084);
+          if (!g.pass) { c.strokeStyle = 'rgba(120,130,140,.5)'; for (let i = -2; i <= 2; i++) g.line([[s * 0.56 + i * 0.028, 0.76 - 0.075], [s * 0.56 + i * 0.028, 0.76 + 0.075]], 0.004); }
+          ink('#e4e7ea', RM.chrome); g.disc(s * 0.6, 0.6, 0.036, 0.028); ink('#f0d9a0', RM.lamp, '#6b4a10'); g.disc(s * 0.6, 0.6, 0.025, 0.018); }
+      },
+      rear(g) { const { c, ink, text, RM } = g;
+        for (const s of [-1, 1]) { ink('#dfe2e5', RM.chrome); g.rect(s * 0.74 - 0.06, 0.66, 0.12, 0.24, 0.035); ink('#b3100f', RM.lamp, '#6a0604'); g.rect(s * 0.74 - 0.043, 0.68, 0.086, 0.2, 0.025); }
+        ink('#dfe2e5', RM.chrome); g.rect(-0.2, 0.585, 0.4, 0.2, 0.02); ink('#f2ead0'); g.rect(-0.17, 0.6, 0.34, 0.15, 0.012);
+        text('LITTLE 500', 0, 0.7, 0.05, { italic: false, color: '#17284a', font: 'Georgia, serif' }); text(String(g.year), 0, 0.64, 0.06, { italic: false, color: '#17284a', font: 'Georgia, serif' });
+        if (!g.pass) { c.strokeStyle = 'rgba(0,0,0,.42)'; g.line([[-0.5, 0.56], [0.5, 0.56]], 0.008); }
+      },
+    },
+    parts(K) { const hide = mat('#efe9da', { roughness: 0.6 }), ivory = mat('#e9e2cf', { roughness: 0.4 });
+      K.bumper(2.56, 0.44, 0.9, { h: 0.065, d: 0.06, wrap: 0.36, guards: [0.3] }); K.bumper(-2.56, 0.46, 0.88, { h: 0.06, d: 0.055, wrap: 0.32, guards: [0.36] });
+      K.screen(0.62, { h: 0.43, rake: 0.2, bow: 0.13, r: 0.019, vent: 0.26 });
+      K.seat(hide, 0.02, 0.5, 0, 1.36, { back: 0.5 }); K.seat(hide, -0.84, 0.5, 0, 1.3, { back: 0.5 });
+      K.wheel(0.36, 0.86, -0.4, 0.2, ivory);
+      K.ball(K.chrome, 0.11, 0.022, 0.03, 2.22, K.cabin(2.22).yc + 0.012, 0);   // hood ornament
+      { const q = K.cabin(0.5); K.add(new THREE.CylinderGeometry(0.008, 0.008, 0.1, 6), K.chrome, 0.5, q.ys + 0.07, -(q.zS + 0.02), { shadow: false }); K.add(new THREE.CylinderGeometry(0.055, 0.055, 0.02, 16), K.chrome, 0.5, q.ys + 0.14, -(q.zS + 0.02), { r: [0, 0, Math.PI / 2], shadow: false }); }   // door mirror
+      K.folk({ skin: '#f1c7a5', hair: '#3a2a1c', shirt: '#f4f2ea', pants: '#3c3f46', drive: true, size: [1, 0.98, 1] }, -0.02, 0.56, -0.4);
+      K.folk({ skin: '#f1c7a5', hair: '#6b4a2a', shirt: '#7a1620', long: true, pants: '#2d2f36', size: [1, 0.97, 1], turn: -0.5 }, -0.98, 0.99, 0.3, 1);   // the grand marshal, up on the boot
+    },
+  },
+  // 1960s: the white pony car convertible that paced Indianapolis in 1964: long hood, short deck, a scallop
+  // down each flank, blue stripes over the top and blue block lettering on the doors.
+  1960: {
+    X0: -2.3, X1: 2.31, AXLE: [1.43, -1.31], WR: 0.318, AR: [0.385, 0.375], TRK: 0.715, tuck: [0.04, 0.045], waist: 0.5, edge: 0.03, soft: 1.3, dome: 0.025,
+    belt: [[-2.3, 0.835], [-2.1, 0.87], [-1.4, 0.885], [-0.6, 0.89], [0.4, 0.9], [1.3, 0.89], [2.0, 0.875], [2.25, 0.86], [2.31, 0.85]],
+    wide: [[-2.3, 0.77], [-2.18, 0.835], [-1.4, 0.865], [0, 0.86], [1.4, 0.865], [2.1, 0.855], [2.26, 0.83], [2.31, 0.79]],
+    sill: [[-2.3, 0.43], [-2.15, 0.31], [-1.85, 0.25], [1.9, 0.25], [2.2, 0.3], [2.31, 0.4]],
+    crown: [[-2.3, 0.0], [-1.6, 0.02], [-1.0, 0.03], [0.45, 0.03], [1.4, 0.04], [2.31, 0.02]],
+    tub: [-0.98, 0.42, 0.5],
+    wheel: { rim: 0.19, w: 0.17, style: 'steel', n: 5, tone: 0.75, wall: [0.3, 0.46], cal: null },
+    paint: { base: '#f2f0e8',
+      flank(g, left) { const { c, ink, poly, text, RM, cabin } = g, BLUE = '#1d459b', SANS = '"Helvetica Neue", Arial, sans-serif';
+        text('OFFICIAL PACE CAR', -0.02, 0.775, 0.066, { flip: left, italic: false, font: SANS, weight: 800, spacing: 6, color: BLUE });
+        text('LITTLE 500', -0.02, 0.655, 0.15, { flip: left, italic: false, font: SANS, color: BLUE, wide: 1.05 });
+        text(`BLOOMINGTON, INDIANA  ·  ${g.year}`, -0.02, 0.545, 0.05, { flip: left, italic: false, font: SANS, weight: 800, spacing: 6, color: BLUE });
+        if (!g.pass) {   // the scallop: a crease back from the front arch that hooks down ahead of the rear wheel
+          for (const [col, dy] of [['rgba(0,0,0,.3)', 0], ['rgba(255,255,255,.7)', -0.011]]) { c.strokeStyle = col; c.lineWidth = 0.01;
+            c.lineWidth = 0.012; c.beginPath(); c.moveTo(0.98, 0.735 + dy); c.lineTo(-0.72, 0.735 + dy); c.quadraticCurveTo(-0.92, 0.72 + dy, -0.9, 0.5 + dy); c.quadraticCurveTo(-0.88, 0.43 + dy, -0.7, 0.43 + dy); c.lineTo(0.98, 0.43 + dy); c.stroke(); }
+          c.strokeStyle = 'rgba(0,0,0,.42)'; c.lineWidth = 0.009;   // door seams, fuel flap is in the tail
+          c.beginPath(); c.moveTo(0.56, 0.3); c.lineTo(0.56, cabin(0.56).ys - 0.01); c.moveTo(-0.48, 0.3); c.lineTo(-0.48, cabin(-0.48).ys - 0.01); c.stroke();
+        }
+        for (let i = 0; i < 3; i++) g.bright(-0.86 + i * 0.012, 0.47 + i * 0.07, 0.11, 0.03, 0.006);   // the chrome fingers in the scallop
+        g.bright(-1.0, 0.262, 2.05, 0.036, 0.008); g.bright(-0.36, 0.8, 0.13, 0.026);   // rocker moulding, door handle
+        g.bright(1.62, 0.6, 0.2, 0.03, 0.004); g.bright(1.62, 0.56, 0.12, 0.018, 0.004);   // fender badge
+        ink('#0d0f12', RM.trim); c.fillRect(-2.6, 0, 5.2, 0.255); g.arches(0.026, 0.008);
+        g.bright(2.2, 0.66, 0.4, 0.16, 0.03); ink('#f3f1e4', RM.lamp, '#fff6d8'); g.rect(2.27, 0.675, 0.4, 0.13, 0.03);   // headlamp bucket, wrapping the corner
+        g.bright(-2.6, 0.6, 0.12, 0.2, 0.02);
+      },
+      top(g) { const { c, ink, poly, RM, cabin, tub } = g, BLUE = '#1d459b';
+        for (const s of [-1, 1]) { ink(BLUE); c.fillRect(-2.6, s * 0.14 - 0.085, 5.2, 0.17); }   // twin stripes, nose to tail
+        const rim = (inset) => { const a = [], b = []; for (let x = tub[0]; x <= tub[1] + 1e-6; x += (tub[1] - tub[0]) / 20) { const z = cabin(x).zb - inset; a.push([x, z]); b.unshift([x, -z]); } return [...a, ...b]; };
+        ink('#f3f1ea', RM.matte); poly(rim(-0.012)); c.fill(); ink('#1a2f5e', RM.matte); poly(rim(0.055)); c.fill();
+        ink('#20242c', RM.matte); c.fillRect(tub[1] - 0.18, -0.8, 0.18, 1.6);
+        ink('#f5f3ec', RM.matte); poly([[-0.97, -0.79], [-0.97, 0.79], [-1.3, 0.76], [-1.36, 0.66], [-1.36, -0.66], [-1.3, -0.76]]); c.fill();   // the boot over the folded top
+        if (!g.pass) { c.strokeStyle = 'rgba(0,0,0,.42)'; c.lineWidth = 0.009;
+          c.beginPath(); c.moveTo(0.6, -0.7); c.lineTo(2.2, -0.68); c.lineTo(2.2, 0.68); c.lineTo(0.6, 0.7); c.stroke();
+          c.beginPath(); c.rect(-2.12, -0.66, 0.68, 1.32); c.stroke(); }
+        ink('#20242c', RM.trim); g.rect(0.5, -0.5, 0.05, 1.0, 0.02);   // cowl grille
+        g.bright(0.455, -0.74, 0.028, 1.48, 0.01);
+      },
+      front(g) { const { c, ink, poly, RM } = g;
+        // the forward-leaning mouth: a chrome frame round a dark honeycomb, a bright bar and a badge across it
+        ink('#e4e7ea', RM.chrome); poly([[-0.52, 0.76], [0.52, 0.76], [0.46, 0.5], [-0.46, 0.5]]); c.fill();
+        ink('#0b0d10', RM.trim); poly([[-0.49, 0.74], [0.49, 0.74], [0.44, 0.52], [-0.44, 0.52]]); c.fill();
+        if (!g.pass) { c.strokeStyle = '#2b2f35'; for (let y = 0.535; y < 0.74; y += 0.03) g.line([[-0.47, y], [0.47, y]], 0.005); for (let x = -0.45; x < 0.46; x += 0.045) g.line([[x, 0.525], [x, 0.735]], 0.005); }
+        g.bright(-0.46, 0.622, 0.92, 0.016, 0.004); g.bright(-0.11, 0.565, 0.22, 0.13, 0.02); ink('#0b0d10', RM.trim); g.rect(-0.09, 0.582, 0.18, 0.096, 0.012); g.bright(-0.05, 0.61, 0.1, 0.04, 0.012);
+        for (const s of [-1, 1]) { ink('#c9ccd0', RM.chrome); g.disc(s * 0.665, 0.67, 0.115); ink('#e4e7ea', RM.chrome); g.disc(s * 0.665, 0.67, 0.095); ink('#f3f1e4', RM.lamp, '#fff6d8'); g.disc(s * 0.665, 0.67, 0.08);
+          if (!g.pass) { c.strokeStyle = 'rgba(120,130,140,.5)'; for (let i = -2; i <= 2; i++) g.line([[s * 0.665 + i * 0.026, 0.6], [s * 0.665 + i * 0.026, 0.74]], 0.004); }
+          ink('#e4e7ea', RM.chrome); g.rect(s * 0.42 - 0.07, 0.435, 0.14, 0.04, 0.015); ink('#f0d9a0', RM.lamp, '#6b4a10'); g.rect(s * 0.42 - 0.055, 0.443, 0.11, 0.024, 0.01); }
+      },
+      rear(g) { const { c, ink, text, RM } = g;
+        for (const s of [-1, 1]) { g.bright(s * 0.56 - 0.15, 0.6, 0.3, 0.18, 0.02); for (let i = -1; i <= 1; i++) { ink('#b3100f', RM.lamp, '#6a0604'); g.rect(s * 0.56 + i * 0.09 - 0.032, 0.615, 0.064, 0.15, 0.012); } }   // three upright lenses a side
+        ink('#e4e7ea', RM.chrome); g.disc(0, 0.7, 0.07); ink('#b9bcc0', RM.chrome); g.disc(0, 0.7, 0.045);   // the filler cap
+        ink('#f2ead0'); g.rect(-0.16, 0.44, 0.32, 0.13, 0.012); text('LITTLE 500', 0, 0.53, 0.045, { italic: false, color: '#1d459b' }); text(String(g.year), 0, 0.475, 0.055, { italic: false, color: '#1d459b' });
+        if (!g.pass) { c.strokeStyle = 'rgba(0,0,0,.42)'; g.line([[-0.76, 0.585], [0.76, 0.585]], 0.008); }
+      },
+    },
+    parts(K) { const hide = mat('#f1efe6', { roughness: 0.6 }), blue = mat('#1f3f88', { roughness: 0.5 });
+      K.bumper(2.36, 0.46, 0.84, { h: 0.04, d: 0.04, wrap: 0.26 }); K.bumper(-2.35, 0.47, 0.82, { h: 0.042, d: 0.04, wrap: 0.24, guards: [0.3] });
+      K.screen(0.46, { h: 0.39, rake: 0.25, bow: 0.1, r: 0.017, vent: 0.24 });
+      for (const z of [-0.37, 0.37]) K.seat(hide, -0.05, 0.46, z, 0.5, { back: 0.46 });
+      K.seat(hide, -0.8, 0.46, 0, 1.2, { back: 0.44 });
+      K.box(blue, 0.5, 0.1, 0.16, 0.05, 0.42, 0, { shadow: false });   // console
+      K.wheel(0.26, 0.8, -0.37, 0.185, mat('#5a2d1c', { roughness: 0.4 }));
+      { const q = K.cabin(0.36); K.add(new THREE.CylinderGeometry(0.008, 0.008, 0.08, 6), K.chrome, 0.36, q.ys + 0.06, -(q.zS + 0.02), { shadow: false }); K.add(new THREE.CylinderGeometry(0.052, 0.052, 0.02, 16), K.chrome, 0.36, q.ys + 0.12, -(q.zS + 0.02), { r: [0, 0, Math.PI / 2], shadow: false }); }
+      K.folk({ skin: '#e0ac85', hair: '#2a1d14', shirt: '#f4f2ea', pants: '#2d2f36', drive: true, size: [1, 0.98, 1] }, -0.08, 0.52, -0.37);
+      K.folk({ skin: '#f6d6bd', hair: '#c9a35e', woman: true, do: 'bob', shirt: '#f4f2ea', long: true, pants: '#7a1620', size: [0.94, 0.95, 0.92], turn: -0.5 }, -0.92, 0.9, 0.28, 1);   // the grand marshal, up on the boot
+    },
+  },
+  // 1970s: the big white muscle convertible that paced Indianapolis in 1970 and is said to have gone on to
+  // Bloomington: twin hood scoops, black stripes edged in red, hips over the rear wheels, flags on the tail.
+  1970: {
+    X0: -2.56, X1: 2.58, AXLE: [1.5, -1.34], WR: 0.338, AR: [0.41, 0.4], TRK: 0.755, tuck: [0.05, 0.05], waist: 0.5, edge: 0.035, soft: 1.4, dome: 0.03,
+    belt: [[-2.56, 0.85], [-2.3, 0.905], [-1.75, 0.95], [-1.2, 0.945], [-0.5, 0.9], [0.5, 0.895], [1.5, 0.89], [2.2, 0.875], [2.5, 0.86], [2.58, 0.85]],
+    wide: [[-2.56, 0.86], [-2.42, 0.925], [-1.5, 0.965], [-0.5, 0.93], [0.5, 0.93], [1.5, 0.955], [2.3, 0.94], [2.52, 0.9], [2.58, 0.86]],
+    sill: [[-2.56, 0.45], [-2.35, 0.31], [-2.0, 0.25], [2.0, 0.25], [2.4, 0.31], [2.58, 0.41]],
+    crown: [[-2.56, 0.0], [-1.8, 0.02], [-1.05, 0.03], [0.4, 0.035], [1.5, 0.045], [2.58, 0.025]],
+    tub: [-1.02, 0.36, 0.5],
+    wheel: { rim: 0.2, w: 0.22, style: 'steel', n: 5, tone: 0.93, capTone: 0.9, cal: null },
+    paint: { base: '#f4f3ee',
+      flank(g, left) { const { c, ink, poly, text, RM, cabin } = g, INK = '#141416', RED = '#c5301d', SANS = '"Helvetica Neue", Arial, sans-serif';
+        text('OFFICIAL PACE CAR', -0.06, 0.775, 0.07, { flip: left, italic: false, font: SANS, weight: 900, spacing: 4, color: INK });
+        text('LITTLE 500', -0.06, 0.645, 0.17, { flip: left, font: SANS, color: INK, shadow: RED, wide: 1.0 });
+        text(`INDIANA UNIVERSITY  ·  APRIL ${g.year}`, -0.06, 0.525, 0.048, { flip: left, italic: false, font: SANS, weight: 800, spacing: 5, color: INK });
+        // black sill stripe edged in red, front arch to rear
+        ink(INK); c.fillRect(-0.94, 0.33, 2.03, 0.06); ink(RED); c.fillRect(-0.94, 0.395, 2.03, 0.012);
+        if (!g.pass) { c.strokeStyle = 'rgba(0,0,0,.42)'; c.lineWidth = 0.009;
+          c.beginPath(); c.moveTo(0.52, 0.29); c.lineTo(0.52, cabin(0.52).ys - 0.01); c.moveTo(-0.6, 0.29); c.lineTo(-0.6, cabin(-0.6).ys - 0.01); c.stroke();
+          for (const [col, dy] of [['rgba(0,0,0,.22)', 0], ['rgba(255,255,255,.7)', -0.01]]) { c.strokeStyle = col; g.line([[2.3, 0.78 + dy], [0.4, 0.8 + dy], [-0.9, 0.8 + dy], [-1.5, 0.87 + dy], [-2.4, 0.83 + dy]], 0.009); } }   // the crease that lifts over the rear wheel
+        g.bright(-0.48, 0.815, 0.15, 0.026);
+        for (const x of [1.05, 0.97]) { g.bright(x, 0.5, 0.028, 0.12, 0.006); }   // fender louvres
+        ink('#0d0f12', RM.trim); c.fillRect(-2.6, 0, 5.2, 0.255); g.arches(0.022, 0.007);
+        g.bright(-1.0, 0.262, 2.1, 0.03, 0.008);
+        g.bright(2.36, 0.6, 0.3, 0.2, 0.02); ink('#f0d9a0', RM.lamp, '#6b4a10'); g.rect(2.42, 0.62, 0.3, 0.07, 0.01);   // bezel and marker round the corner
+        ink('#b3100f', RM.lamp, '#5a0503'); g.rect(-2.52, 0.66, 0.12, 0.04, 0.01);
+      },
+      top(g) { const { c, ink, poly, RM, cabin, tub } = g, INK = '#141416', RED = '#c5301d';
+        // two broad black stripes edged in red, over the scoops and down the deck
+        for (const s of [-1, 1]) { ink(RED); c.fillRect(0.5, s * 0.34 - 0.215, 2.2, 0.43); c.fillRect(-2.6, s * 0.34 - 0.215, 1.2, 0.43); ink(INK, RM.matte); c.fillRect(0.5, s * 0.34 - 0.195, 2.2, 0.39); c.fillRect(-2.6, s * 0.34 - 0.195, 1.2, 0.39); }
+        const rim = (inset) => { const a = [], b = []; for (let x = tub[0]; x <= tub[1] + 1e-6; x += (tub[1] - tub[0]) / 20) { const z = cabin(x).zb - inset; a.push([x, z]); b.unshift([x, -z]); } return [...a, ...b]; };
+        ink('#17181b', RM.matte); poly(rim(-0.012)); c.fill(); ink('#0e0f11', RM.matte); poly(rim(0.055)); c.fill();
+        ink('#f1efe8', RM.matte); poly([[-1.01, -0.85], [-1.01, 0.85], [-1.36, 0.83], [-1.42, 0.72], [-1.42, -0.72], [-1.36, -0.83]]); c.fill();   // the boot over the folded top
+        if (!g.pass) { c.strokeStyle = 'rgba(0,0,0,.42)'; c.lineWidth = 0.009;
+          c.beginPath(); c.moveTo(0.55, -0.78); c.lineTo(2.42, -0.76); c.lineTo(2.42, 0.76); c.lineTo(0.55, 0.78); c.stroke();
+          c.beginPath(); c.rect(-2.4, -0.74, 0.86, 1.48); c.stroke(); }
+        ink('#20242c', RM.trim); g.rect(0.44, -0.6, 0.06, 1.2, 0.02);
+        g.bright(0.39, -0.82, 0.028, 1.64, 0.01);
+      },
+      front(g) { const { c, ink, RM } = g;
+        // a split grille of fine upright bars, and two lamps a side in bright bezels
+        for (const s of [-1, 1]) { g.bright(s * 0.3 - 0.235, 0.615, 0.47, 0.165, 0.012); ink('#0b0d10', RM.trim); g.rect(s * 0.3 - 0.22, 0.628, 0.44, 0.139, 0.008);
+          ink('#aeb2b7', RM.chrome); for (let x = -0.2; x <= 0.2; x += 0.033) c.fillRect(s * 0.3 + x - 0.005, 0.632, 0.01, 0.131);
+          g.bright(s * 0.725 - 0.175, 0.61, 0.35, 0.175, 0.03);
+          for (const d of [-0.085, 0.085]) { ink('#f3f1e4', RM.lamp, '#fff6d8'); g.disc(s * 0.725 + d, 0.698, 0.068); if (!g.pass) { c.strokeStyle = 'rgba(120,130,140,.5)'; for (let i = -1; i <= 1; i++) g.line([[s * 0.725 + d + i * 0.03, 0.645], [s * 0.725 + d + i * 0.03, 0.75]], 0.004); } } }
+      },
+      rear(g) { const { c, ink, text, RM } = g;
+        g.bright(-0.9, 0.5, 1.8, 0.2, 0.03);   // the tail lamps stand in the bumper, two a side
+        for (const s of [-1, 1]) for (const d of [0.5, 0.68]) { ink('#b3100f', RM.lamp, '#6a0604'); g.rect(s * d - 0.055, 0.52, 0.11, 0.16, 0.012); }
+        ink('#f2ead0'); g.rect(-0.16, 0.535, 0.32, 0.13, 0.012); text('LITTLE 500', 0, 0.625, 0.045, { italic: false, color: '#141416' }); text(String(g.year), 0, 0.57, 0.055, { italic: false, color: '#141416' });
+      },
+    },
+    parts(K) { const hide = mat('#141518', { roughness: 0.55 }), white = K.gloss('#f4f3ee');
+      K.bumper(2.62, 0.5, 0.92, { h: 0.055, d: 0.05, wrap: 0.3 }); K.bumper(-2.6, 0.44, 0.9, { h: 0.05, d: 0.045, wrap: 0.3 });
+      K.screen(0.4, { h: 0.4, rake: 0.27, bow: 0.1, r: 0.017, vent: 0.24 });
+      for (const z of [-0.4, 0.4]) { K.seat(hide, -0.12, 0.46, z, 0.54, { back: 0.5 }); K.box(mat('#141416', { roughness: 0.8 }), 0.66, 0.06, 0.3, 1.5, K.cabin(1.5).yc - 0.012, z * 0.85, { r: [0, 0, 0.05] }); K.box(mat('#050505', { roughness: 0.9 }), 0.02, 0.035, 0.26, 1.835, K.cabin(1.83).yc + 0.005, z * 0.85, { shadow: false }); }   // buckets, and the twin scoops on the hood
+      K.seat(hide, -0.85, 0.46, 0, 1.3, { back: 0.44 });
+      K.wheel(0.2, 0.8, -0.4, 0.185);
+      for (const s of [-1, 1]) { const q = K.cabin(0.3); K.ball(white, 0.085, 0.04, 0.06, 0.3, q.ys + 0.075, s * (q.zS + 0.045)); }   // sport mirrors
+      K.flag(-2.5, 0.72, -0.7, 'check', { h: 0.95 }); K.flag(-2.5, 0.72, 0.7, ['#8f0a0a', '#f3efe4', 'IU'], { h: 0.95 });
+      K.folk({ skin: '#f1c7a5', hair: '#8a6a3c', shirt: '#8f0a0a', pants: '#3c3f46', drive: true, size: [1.02, 0.99, 1.02] }, -0.14, 0.52, -0.4);
+      K.folk({ skin: '#c68a62', hair: '#16120f', shirt: '#e9e6dc', long: true, pants: '#22262e', size: [1, 0.98, 1], turn: -0.5 }, -0.98, 0.95, 0.3, 1);   // the grand marshal, up on the boot
+    },
+  },
+  // 1980s: the silver-over-blue wedge that paced Indianapolis in 1982: a pointed nose with sunken square
+  // lamps, a glass hatch, lift-out roof panels, a lip on the tail and red and orange pinstripes at the waist.
+  1980: {
+    X0: -2.36, X1: 2.41, AXLE: [1.38, -1.185], WR: 0.325, AR: 0.385, TRK: 0.775, tuck: [0.07, 0.04], waist: 0.42, edge: 0.03, tumble: 0.62, dome: 0.04,
+    belt: [[-2.36, 0.9], [-2.0, 0.925], [-1.2, 0.915], [-0.3, 0.89], [0.75, 0.86], [1.5, 0.8], [2.1, 0.705], [2.41, 0.63]],
+    wide: [[-2.36, 0.84], [-2.1, 0.9], [-1.2, 0.925], [0, 0.915], [1.38, 0.925], [2.0, 0.89], [2.3, 0.83], [2.41, 0.78]],
+    sill: [[-2.36, 0.4], [-2.1, 0.27], [-1.8, 0.2], [1.9, 0.19], [2.25, 0.2], [2.41, 0.25]],
+    cab: [[-2.02, 0], [-1.0, 0.3], [-0.55, 0.36], [0.0, 0.36], [0.85, 0]],
+    crown: [[-2.36, 0], [0.8, 0.0], [1.4, 0.03], [2.0, 0.03], [2.41, 0.0]],
+    wheel: { rim: 0.2, w: 0.25, style: 'spoke', n: 5, twin: false, sw: 0.06, tone: 0.78, dish: true, cal: null },
+    paint: { base: '#c3c7cc', baseRM: [0.34, 0.55],
+      flank(g, left) { const { c, ink, poly, text, rm, RM, cabin } = g, BLUE = '#1b2f63', RED = '#c9281c', ORANGE = '#ef8a1c', TRIM = '#0b0b0c', MET = rm(0.36, 0.5);
+        // dark blue below the waist, with a red and an orange stripe riding on it nose to tail
+        ink(BLUE, MET); poly([[2.6, 0.44], [1.2, 0.5], [-2.6, 0.56], [-2.6, 0], [2.6, 0]]); c.fill();
+        ink(RED); poly([[2.6, 0.44], [1.2, 0.5], [-2.6, 0.56], [-2.6, 0.585], [1.2, 0.525], [2.6, 0.465]]); c.fill();
+        ink(ORANGE); poly([[2.6, 0.475], [1.2, 0.535], [-2.6, 0.595], [-2.6, 0.612], [1.2, 0.552], [2.6, 0.492]]); c.fill();
+        text('LITTLE 500', -0.1, 0.72, 0.15, { flip: left, color: BLUE, shadow: RED, wide: 1.1 });
+        text(`OFFICIAL PACE CAR  ·  ${g.year}`, -0.1, 0.625, 0.045, { flip: left, italic: false, weight: 800, spacing: 6, color: TRIM });
+        text('INDIANA UNIVERSITY', -0.1, 0.4, 0.05, { flip: left, weight: 800, spacing: 8, color: '#d9dde2' });
+        ink(TRIM, RM.trim); c.fillRect(-2.6, 0, 5.2, 0.215); g.arches(0.03, 0.01);
+        g.glaze(g.sideGlass(-1.62, 0.76));
+        ink(TRIM, RM.trim); c.fillRect(-0.62, 0.9, 0.085, 0.42);   // the B-pillar
+        ink(TRIM, RM.trim); poly([[2.6, 0.6], [2.2, 0.66], [2.2, 0.6], [2.6, 0.54]]); c.fill(); ink('#f0d9a0', RM.lamp, '#6b4a10'); c.fillRect(2.26, 0.615, 0.2, 0.03);   // lamp pocket and marker
+        ink('#b3100f', RM.lamp, '#5a0503'); poly([[-2.6, 0.84], [-2.2, 0.85], [-2.2, 0.74], [-2.6, 0.73]]); c.fill();
+        for (let i = 0; i < 2; i++) { ink(TRIM, RM.trim); g.rect(0.95 + i * 0.07, 0.56, 0.04, 0.16, 0.01); }   // fender louvres
+        if (!g.pass) { c.strokeStyle = 'rgba(0,0,0,.5)'; c.lineWidth = 0.009;
+          c.beginPath(); c.moveTo(0.7, 0.23); c.lineTo(0.72, cabin(0.72).yb); c.moveTo(-0.6, 0.23); c.lineTo(-0.58, cabin(-0.58).yb); c.stroke();
+          c.fillStyle = TRIM; c.beginPath(); c.roundRect(-0.52, 0.83, 0.15, 0.032, 0.01); c.fill(); }
+      },
+      top(g) { const { c, ink, poly, text, RM, pane } = g, BLUE = '#1b2f63', RED = '#c9281c', TRIM = '#0b0b0c';
+        g.glaze(pane(0.06, 0.83, 0.045), TRIM, 0.05); g.glaze(pane(-1.9, -0.62, 0.05), TRIM, 0.06);   // screen, and the big glass hatch
+        for (const s of [-1, 1]) { ink('#10161c', RM.glass); g.rect(-0.5, s * 0.3 - 0.21, 0.48, 0.42, 0.04); }   // lift-out roof panels
+        ink(TRIM, RM.trim); c.fillRect(0.81, -0.84, 0.07, 1.68);
+        for (const s of [-1, 1]) { ink(TRIM, RM.trim); for (let i = 0; i < 4; i++) g.rect(1.28 + i * 0.07, s * 0.36 - 0.13, 0.035, 0.26, 0.01); }   // hood louvres
+        ink(BLUE); poly([[2.6, -0.3], [1.0, -0.16], [1.0, 0.16], [2.6, 0.3]]); c.fill(); ink(RED); poly([[2.6, -0.33], [1.0, -0.19], [1.0, -0.16], [2.6, -0.3]]); c.fill(); poly([[2.6, 0.33], [1.0, 0.19], [1.0, 0.16], [2.6, 0.3]]); c.fill();   // the hood blade
+        if (!g.pass) { c.strokeStyle = 'rgba(0,0,0,.45)'; c.lineWidth = 0.009; c.beginPath(); c.moveTo(0.9, -0.8); c.lineTo(2.2, -0.74); c.lineTo(2.2, 0.74); c.lineTo(0.9, 0.8); c.stroke(); }
+        ink(TRIM, RM.trim); c.fillRect(-2.6, -1, 0.42, 2);   // the lip on the tail is dark on top
+      },
+      front(g) { const { c, ink, poly, RM } = g, TRIM = '#0b0b0c';
+        ink('#1b2f63', g.rm(0.36, 0.5)); c.fillRect(-1, 0, 2, 0.42);
+        for (const s of [-1, 1]) { ink(TRIM, RM.trim); g.rect(s * 0.56 - 0.25, 0.47, 0.5, 0.11, 0.012);   // two square lamps a side, sunk in a pocket
+          for (const d of [-0.115, 0.115]) { ink('#c9ccd0', RM.chrome); g.rect(s * 0.56 + d - 0.1, 0.482, 0.2, 0.086, 0.008); ink('#f3f1e4', RM.lamp, '#fff6d8'); g.rect(s * 0.56 + d - 0.09, 0.49, 0.18, 0.07, 0.006); } }
+        ink(TRIM, RM.trim); for (const x of [-0.42, 0, 0.42]) g.rect(x - 0.17, 0.29, 0.34, 0.07, 0.015);   // air dam slots
+        ink('#f0d9a0', RM.lamp, '#6b4a10'); for (const s of [-1, 1]) g.rect(s * 0.8 - 0.07, 0.3, 0.14, 0.05, 0.01);
+        ink(TRIM, RM.trim); c.fillRect(-1, 0, 2, 0.26);
+      },
+      rear(g) { const { c, ink, text, RM } = g, TRIM = '#0b0b0c';
+        ink(TRIM, RM.trim); g.rect(-0.82, 0.66, 1.64, 0.17, 0.015);
+        for (const s of [-1, 1]) { ink('#b3100f', RM.lamp, '#6a0604'); c.fillRect(s * 0.8, 0.675, -s * 0.3, 0.14); ink('#e88a1a', RM.lamp, '#5a3406'); c.fillRect(s * 0.5, 0.675, -s * 0.12, 0.14); ink('#e9e9e4', RM.lamp, '#333'); c.fillRect(s * 0.38, 0.675, -s * 0.1, 0.14);
+          if (!g.pass) { c.strokeStyle = 'rgba(0,0,0,.5)'; for (let y = 0.7; y < 0.81; y += 0.035) g.line([[s * 0.8, y], [s * 0.28, y]], 0.005); } }
+        ink('#1b2f63', g.rm(0.36, 0.5)); c.fillRect(-1, 0, 2, 0.5);
+        ink('#f2ead0'); g.rect(-0.16, 0.5, 0.32, 0.13, 0.012); text('LITTLE 500', 0, 0.59, 0.045, { italic: false, color: '#1b2f63' }); text(String(g.year), 0, 0.535, 0.055, { italic: false, color: '#1b2f63' });
+        ink(TRIM, RM.trim); c.fillRect(-1, 0, 2, 0.3);
+      },
+    },
+    parts(K) { const body = K.gloss('#c3c7cc');
+      for (const s of [-1, 1]) { const q = K.cabin(0.6); K.box(K.trim, 0.11, 0.075, 0.13, 0.6, q.ys + 0.06, s * (q.zS + 0.05)); }   // square door mirrors
+      { const y = K.beltF(-2.24); K.box(body, 0.3, 0.035, 1.6, -2.22, y + 0.075, 0, { r: [0, 0, -0.2] }); for (const s of [-1, 1]) K.box(body, 0.3, 0.09, 0.05, -2.22, y + 0.04, s * 0.8, { r: [0, 0, -0.2], shadow: false }); }   // three-piece lip on the tail
+      K.strobe(-0.78, K.cabin(-0.78).yc + 0.014, { w: 0.4, n: 2 });
+    },
+  },
+  // 1990s: the red two-seat roadster that paced Indianapolis in 1991: fat haunches, a low screen in a black
+  // frame, a hoop behind the seats, a gill behind each front wheel, side pipes and three-spoke wheels.
+  1990: {
+    X0: -2.2, X1: 2.25, AXLE: [1.32, -1.12], WR: 0.335, AR: 0.395, TRK: 0.785, tuck: [0.08, 0.09], waist: 0.45, edge: 0.075, dome: 0.08, soft: 0.8,
+    belt: [[-2.2, 0.75], [-1.9, 0.835], [-1.12, 0.875], [-0.5, 0.805], [0.2, 0.765], [0.8, 0.775], [1.32, 0.795], [1.9, 0.71], [2.15, 0.61], [2.25, 0.52]],
+    wide: [[-2.2, 0.76], [-2.0, 0.89], [-1.12, 0.965], [-0.3, 0.905], [0.5, 0.905], [1.32, 0.96], [1.9, 0.905], [2.15, 0.79], [2.25, 0.64]],
+    sill: [[-2.2, 0.37], [-1.9, 0.25], [-1.6, 0.19], [1.8, 0.18], [2.1, 0.2], [2.25, 0.27]],
+    crown: [[-2.2, -0.02], [-1.2, -0.03], [-0.75, 0.0], [0.3, 0.02], [1.3, 0.0], [2.25, 0.0]],
+    tub: [-0.74, 0.2, 0.4],
+    wheel: { rim: 0.235, w: 0.3, style: 'spoke', n: 3, twin: false, sw: 0.13, tone: 0.84, dish: false, cal: '#1b1b1d' },
+    paint: { base: '#b50f17',
+      flank(g, left) { const { c, ink, poly, text, RM, cabin } = g, TRIM = '#0b0b0c', WHITE = '#f6f4ee', GOLD = '#f2c318';
+        text('LITTLE 500', -0.18, 0.6, 0.15, { flip: left, color: WHITE, shadow: '#3c0508', wide: 1.05 });
+        text(`OFFICIAL PACE CAR  ·  ${g.year}`, -0.18, 0.485, 0.05, { flip: left, weight: 800, spacing: 5, color: GOLD });
+        // the gill behind the front wheel: a dark scoop that fades back along the door
+        ink(TRIM, RM.matte); poly([[0.9, 0.66], [0.86, 0.36], [0.62, 0.38], [0.46, 0.5], [0.62, 0.62]]); c.fill();
+        if (!g.pass) { const gr = c.createLinearGradient(0.62, 0, 0.2, 0); gr.addColorStop(0, 'rgba(0,0,0,.35)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = gr; poly([[0.62, 0.62], [0.46, 0.5], [0.62, 0.38], [0.2, 0.44], [0.2, 0.56]]); c.fill(); }
+        ink(TRIM, RM.trim); c.fillRect(-2.6, 0, 5.2, 0.2); g.arches(0.03, 0.01);
+        ink(TRIM, RM.matte); g.rect(-0.7, 0.2, 1.3, 0.085, 0.03);   // the side pipe under its heat shield
+        if (!g.pass) { c.fillStyle = '#2b2d31'; for (let x = -0.5; x < 0.55; x += 0.09) c.fillRect(x, 0.225, 0.045, 0.035); }
+        ink('#15181c', RM.lamp); poly([[2.0, 0.66], [2.6, 0.56], [2.6, 0.47], [2.05, 0.6]]); c.fill(); ink('#f4f8ff', RM.lamp, '#bfc4c8'); poly([[2.06, 0.645], [2.6, 0.55], [2.6, 0.5], [2.1, 0.61]]); c.fill();
+        ink('#b3100f', RM.lamp, '#5a0503'); g.rect(-2.6, 0.62, 0.42, 0.11, 0.03);
+        if (!g.pass) { c.strokeStyle = 'rgba(0,0,0,.5)'; c.lineWidth = 0.009; c.beginPath(); c.moveTo(0.42, 0.29); c.lineTo(0.34, cabin(0.34).ys); c.moveTo(-0.62, 0.29); c.quadraticCurveTo(-0.72, 0.6, -0.66, cabin(-0.66).ys); c.stroke(); }
+      },
+      top(g) { const { c, ink, poly, RM, cabin, tub } = g;
+        const rim = (inset) => { const a = [], b = []; for (let x = tub[0]; x <= tub[1] + 1e-6; x += (tub[1] - tub[0]) / 20) { const z = cabin(x).zb - inset; a.push([x, z]); b.unshift([x, -z]); } return [...a, ...b]; };
+        ink('#1b1c1f', RM.matte); poly(rim(-0.012)); c.fill(); ink('#101113', RM.matte); poly(rim(0.05)); c.fill();
+        if (!g.pass) { c.strokeStyle = 'rgba(0,0,0,.5)'; c.lineWidth = 0.009;   // the clamshell hood and the short deck
+          c.beginPath(); c.moveTo(0.32, -0.8); c.quadraticCurveTo(1.4, -0.86, 2.02, -0.6); c.lineTo(2.02, 0.6); c.quadraticCurveTo(1.4, 0.86, 0.32, 0.8); c.stroke();
+          c.beginPath(); c.roundRect(-2.0, -0.6, 1.1, 1.2, 0.1); c.stroke(); }
+        ink('#0b0b0c', RM.matte); for (const s of [-1, 1]) g.rect(0.75, s * 0.34 - 0.07, 0.5, 0.14, 0.05);   // hood vents
+        ink('#0b0b0c', RM.trim); g.rect(0.22, -0.82, 0.06, 1.64, 0.02);
+      },
+      front(g) { const { c, ink, RM } = g;
+        ink('#0b0b0c', RM.matte); c.beginPath(); c.ellipse(0, 0.37, 0.4, 0.085, 0, 0, 7); c.fill();   // the mouth
+        for (const s of [-1, 1]) { ink('#15181c', RM.lamp); c.beginPath(); c.ellipse(s * 0.66, 0.46, 0.2, 0.05, -s * 0.12, 0, 7); c.fill(); ink('#f4f8ff', RM.lamp, '#e8ecef'); c.beginPath(); c.ellipse(s * 0.63, 0.46, 0.1, 0.036, -s * 0.12, 0, 7); c.fill();
+          ink('#f0d9a0', RM.lamp, '#6b4a10'); g.disc(s * 0.56, 0.33, 0.04, 0.028); }
+      },
+      rear(g) { const { c, ink, text, RM } = g;
+        for (const s of [-1, 1]) { ink('#2a0406', RM.lamp); g.rect(s * 0.6 - 0.26, 0.6, 0.52, 0.12, 0.04); ink('#c40f0f', RM.lamp, '#8a0704'); g.rect(s * 0.66 - 0.17, 0.615, 0.34, 0.09, 0.03); ink('#e9e9e4', RM.lamp, '#333'); g.rect(s * 0.42 - 0.06, 0.615, 0.12, 0.09, 0.03); }
+        ink('#f2ead0'); g.rect(-0.16, 0.44, 0.32, 0.13, 0.012); text('LITTLE 500', 0, 0.53, 0.045, { italic: false, color: '#8f0a0a' }); text(String(g.year), 0, 0.475, 0.055, { italic: false, color: '#8f0a0a' });
+        ink('#0b0b0c', RM.trim); c.fillRect(-1, 0, 2, 0.34);
+      },
+    },
+    parts(K) { const hide = mat('#3a3c40', { roughness: 0.6 }), red = K.gloss('#b50f17'), q = K.cabin(-0.86), y = q.yb;
+      K.screen(0.26, { h: 0.33, rake: 0.36, bow: 0.14, r: 0.024, frame: K.trim, taper: 0.9 });
+      for (const z of [-0.36, 0.36]) K.seat(hide, -0.5, 0.36, z, 0.5, { back: 0.5, d: 0.44 });
+      K.box(hide, 0.9, 0.2, 0.2, -0.2, 0.4, 0, { shadow: false });   // the tunnel
+      K.wheel(-0.02, 0.72, -0.36, 0.17);
+      // the hoop behind the seats, with a lamp bank on top
+      for (const s of [-1, 1]) K.box(K.trim, 0.13, 0.36, 0.09, -0.86, y + 0.15, s * (q.zb - 0.04), { r: [s * 0.1, 0, 0.12] });
+      K.box(K.trim, 0.14, 0.07, (q.zb - 0.06) * 2, -0.88, y + 0.33, 0); K.strobe(-0.88, y + 0.375, { w: 0.34, n: 2 });
+      for (const s of [-1, 1]) { const m = K.cabin(0.2); K.ball(red, 0.08, 0.045, 0.06, 0.2, m.ys + 0.08, s * (m.zS + 0.03)); }
+      K.folk({ skin: '#f1c7a5', hair: '#4a3524', shirt: '#1b1c20', pants: '#3c3f46', drive: true }, -0.54, 0.44, -0.36);
+      K.folk({ skin: '#8d5a3b', hair: '#16120f', shirt: '#f4f2ea', pants: '#22262e', turn: -0.5 }, -0.54, 0.44, 0.36, 1);   // the grand marshal rides alongside
+    },
+  },
+  // 2000s: the black-over-silver sports coupe that paced Indianapolis in 2008: a pointed nose with lamps
+  // under clear covers, a long hood, a glass fastback and four round lamps across a squared-off tail.
+  2000: {
+    X0: -2.18, X1: 2.26, AXLE: [1.37, -1.315], WR: 0.335, AR: 0.39, TRK: 0.785, tuck: [0.07, 0.06], waist: 0.48, edge: 0.04, tumble: 0.7, dome: 0.05, soft: 0.7,
+    belt: [[-2.18, 0.9], [-1.9, 0.93], [-1.3, 0.915], [-0.5, 0.855], [0.3, 0.825], [1.37, 0.805], [1.9, 0.705], [2.15, 0.6], [2.26, 0.5]],
+    wide: [[-2.18, 0.83], [-2.0, 0.9], [-1.3, 0.93], [-0.4, 0.89], [0.5, 0.89], [1.37, 0.925], [1.9, 0.875], [2.15, 0.76], [2.26, 0.6]],
+    sill: [[-2.18, 0.38], [-1.9, 0.24], [-1.6, 0.17], [1.8, 0.16], [2.1, 0.18], [2.26, 0.25]],
+    cab: [[-2.0, 0], [-1.05, 0.27], [-0.6, 0.37], [-0.2, 0.38], [0.72, 0]],
+    crown: [[-2.18, 0], [0.7, 0.0], [1.3, 0.03], [1.9, 0.02], [2.26, 0.0]],
+    wheel: { rim: 0.245, w: 0.3, style: 'spoke', n: 5, twin: false, sw: 0.045, tone: 0.88, lip: 0.92, cal: '#b01212' },
+    paint: { base: '#0b0b0d', baseRM: [0.42, 0],
+      flank(g, left) { const { c, ink, poly, text, rm, RM, cabin } = g, SILVER = '#b9bdc3', RED = '#c9201c', TRIM = '#060607', MET = rm(0.32, 0.6);
+        // silver below a line that climbs to the tail, parted from the black by a red stripe
+        ink(SILVER, MET); poly([[2.6, 0.4], [1.0, 0.47], [-0.8, 0.55], [-2.6, 0.7], [-2.6, 0], [2.6, 0]]); c.fill();
+        ink(RED); poly([[2.6, 0.4], [1.0, 0.47], [-0.8, 0.55], [-2.6, 0.7], [-2.6, 0.725], [-0.8, 0.575], [1.0, 0.495], [2.6, 0.425]]); c.fill();
+        text('LITTLE 500', -0.02, 0.69, 0.14, { flip: left, color: '#e9ebee', wide: 1.08 });
+        text(`OFFICIAL PACE CAR  ·  ${g.year}`, -0.02, 0.41, 0.048, { flip: left, weight: 800, spacing: 5, color: '#101114' });
+        ink(TRIM, RM.trim); c.fillRect(-2.6, 0, 5.2, 0.19); g.arches(0.028, 0.009);
+        g.glaze(g.sideGlass(-1.25, 0.64), '#7d8187', 0.03, RM.chrome);
+        ink(TRIM, RM.matte); poly([[0.95, 0.66], [0.9, 0.5], [0.55, 0.53], [0.6, 0.64]]); c.fill();   // the cove vent behind the front wheel
+        ink('#474c54', RM.lamp); poly([[1.62, 0.76], [2.2, 0.56], [2.2, 0.5], [1.75, 0.64]]); c.fill(); ink('#f4f8ff', RM.lamp, '#dfe4e8'); g.disc(1.95, 0.62, 0.05, 0.035);
+        ink('#b3100f', RM.lamp, '#5a0503'); g.rect(-2.6, 0.74, 0.5, 0.07, 0.03);
+        if (!g.pass) { c.strokeStyle = 'rgba(255,255,255,.16)'; c.lineWidth = 0.008; c.beginPath(); c.moveTo(0.52, 0.2); c.lineTo(0.58, cabin(0.58).yb); c.moveTo(-0.62, 0.2); c.quadraticCurveTo(-0.7, 0.6, -0.6, cabin(-0.6).yb); c.stroke(); c.fillStyle = '#2b2d31'; c.beginPath(); c.roundRect(-0.52, 0.8, 0.13, 0.03, 0.01); c.fill(); }
+      },
+      top(g) { const { c, ink, poly, RM, pane } = g, TRIM = '#060607';
+        g.glaze(pane(0.0, 0.7, 0.045), '#7d8187', 0.03, RM.chrome); g.glaze(pane(-1.86, -0.66, 0.06), '#7d8187', 0.03, RM.chrome);
+        for (const s of [-1, 1]) { ink('#474c54', RM.lamp); poly([[1.55, s * 0.74], [2.12, s * 0.6], [2.16, s * 0.42], [1.7, s * 0.56]]); c.fill(); ink('#f4f8ff', RM.lamp, '#dfe4e8'); g.disc(1.98, s * 0.54, 0.055); g.disc(1.82, s * 0.6, 0.04); }   // lamps under clear covers
+        for (const s of [-1, 1]) { ink('#b9bdc3', g.rm(0.32, 0.6)); c.fillRect(-2.6, s * 0.13 - 0.07, 5.2, 0.14); ink('#c9201c'); c.fillRect(-2.6, s * 0.21 - 0.008, 5.2, 0.016); }   // twin silver stripes edged in red
+        g.glaze(pane(0.0, 0.7, 0.045), '#7d8187', 0.03, RM.chrome); g.glaze(pane(-1.86, -0.66, 0.06), '#7d8187', 0.03, RM.chrome);
+        if (!g.pass) { c.strokeStyle = 'rgba(255,255,255,.14)'; c.lineWidth = 0.008; c.beginPath(); c.moveTo(0.78, -0.78); c.quadraticCurveTo(1.6, -0.82, 2.05, -0.5); c.lineTo(2.05, 0.5); c.quadraticCurveTo(1.6, 0.82, 0.78, 0.78); c.stroke(); }
+      },
+      front(g) { const { c, ink, poly, RM } = g;
+        ink('#b9bdc3', g.rm(0.32, 0.6)); c.fillRect(-1, 0, 2, 0.4);
+        ink('#060607', RM.matte); poly([[-0.5, 0.36], [0.5, 0.36], [0.42, 0.27], [-0.42, 0.27]]); c.fill();   // the low mouth
+        if (!g.pass) { c.strokeStyle = '#26282b'; for (let y = 0.285; y < 0.36; y += 0.02) g.line([[-0.46, y], [0.46, y]], 0.005); }
+        for (const s of [-1, 1]) { ink('#060607', RM.matte); g.rect(s * 0.72 - 0.1, 0.29, 0.2, 0.06, 0.02); ink('#f4f8ff', RM.lamp, '#e8ecef'); g.disc(s * 0.72, 0.32, 0.03); }
+        ink('#060607', RM.trim); c.fillRect(-1, 0, 2, 0.26);
+      },
+      rear(g) { const { c, ink, text, rm, RM } = g;
+        ink('#b9bdc3', rm(0.32, 0.6)); c.fillRect(-1, 0, 2, 0.6);
+        for (const s of [-1, 1]) for (const d of [0.4, 0.64]) { ink('#2a0406', RM.lamp); g.disc(s * d, 0.76, 0.095); ink('#c40f0f', RM.lamp, '#8a0704'); g.disc(s * d, 0.76, 0.078); ink('#e23a2a', RM.lamp, '#b00d08'); g.disc(s * d, 0.76, 0.04); }   // four round lamps
+        ink('#f2ead0'); g.rect(-0.16, 0.56, 0.32, 0.13, 0.012); text('LITTLE 500', 0, 0.65, 0.045, { italic: false, color: '#0e0f11' }); text(String(g.year), 0, 0.595, 0.055, { italic: false, color: '#0e0f11' });
+        ink('#060607', RM.trim); c.fillRect(-1, 0, 2, 0.42);
+        for (const d of [-0.165, -0.055, 0.055, 0.165]) { ink('#c9ccd0', rm(0.2, 1)); g.disc(d, 0.36, 0.046); ink('#050505', RM.trim); g.disc(d, 0.36, 0.032); }   // four pipes in a row
+      },
+    },
+    parts(K) { const black = K.gloss('#0e0f11');
+      for (const s of [-1, 1]) { const q = K.cabin(0.48); K.ball(black, 0.1, 0.05, 0.075, 0.47, q.ys + 0.075, s * (q.zS + 0.05)); K.box(K.trim, 0.06, 0.03, 0.1, 0.49, q.ys + 0.035, s * (q.zS - 0.01), { shadow: false }); }
+      K.box(black, 0.1, 0.02, 1.3, -2.12, K.beltF(-2.12) + 0.03, 0, { r: [0, 0, -0.25] });   // a low lip on the tail
+      K.strobe(-0.42, K.cabin(-0.42).yc + 0.012, { w: 0.42, n: 2 });
+    },
+  },
+  // 2010s: the orange muscle coupe with white stripes that paced Indianapolis in 2010 and led the Little 500
+  // that April: a high waist, a chopped glasshouse, round lamps in a full-width grille and gills on the hips.
+  2010: {
+    X0: -2.4, X1: 2.44, AXLE: [1.52, -1.33], WR: 0.36, AR: 0.42, TRK: 0.81, tuck: [0.06, 0.04], waist: 0.46, edge: 0.035, tumble: 0.6, dome: 0.035, soft: 0.8,
+    belt: [[-2.4, 0.98], [-2.0, 1.02], [-1.33, 1.04], [-0.6, 0.99], [0.2, 0.96], [1.0, 0.95], [1.9, 0.92], [2.3, 0.865], [2.44, 0.81]],
+    wide: [[-2.4, 0.86], [-2.2, 0.93], [-1.33, 0.965], [-0.4, 0.92], [0.6, 0.92], [1.52, 0.955], [2.1, 0.93], [2.35, 0.88], [2.44, 0.82]],
+    sill: [[-2.4, 0.42], [-2.1, 0.27], [-1.8, 0.2], [1.95, 0.2], [2.3, 0.22], [2.44, 0.3]],
+    cab: [[-1.75, 0], [-1.05, 0.25], [-0.5, 0.335], [0.0, 0.335], [0.75, 0]],
+    crown: [[-2.4, 0], [0.75, 0.0], [1.2, 0.045], [1.9, 0.045], [2.44, 0.01]],
+    wheel: { rim: 0.275, w: 0.28, style: 'spoke', n: 5, twin: false, sw: 0.07, tone: 0.8, lip: 0.9, cal: '#1b1b1d' },
+    paint: { base: '#d84c0c', baseRM: [0.42, 0.12],
+      flank(g, left) { const { c, ink, poly, text, RM, cabin } = g, WHITE = '#f6f4ee', TRIM = '#0b0b0c';
+        text('LITTLE 500', 0.02, 0.72, 0.17, { flip: left, color: WHITE, shadow: '#5a1c04', wide: 1.05 });
+        text(`OFFICIAL PACE CAR  ·  ${g.year}`, 0.02, 0.575, 0.055, { flip: left, italic: false, weight: 800, spacing: 8, color: WHITE });
+        text('INDIANA UNIVERSITY STUDENT FOUNDATION', 0.02, 0.495, 0.034, { flip: left, italic: false, weight: 700, spacing: 6, color: '#2a0f03' });
+        ink(TRIM, RM.trim); c.fillRect(-2.6, 0, 5.2, 0.225); g.arches(0.03, 0.01);
+        g.glaze(g.sideGlass(-1.2, 0.68));
+        for (let i = 0; i < 3; i++) { ink(TRIM, RM.matte); poly([[-0.72 - i * 0.07, 0.74], [-0.68 - i * 0.07, 0.74], [-0.72 - i * 0.07, 0.52], [-0.76 - i * 0.07, 0.52]]); c.fill(); }   // the gills ahead of the rear wheel
+        ink('#15181c', RM.lamp); poly([[2.2, 0.8], [2.6, 0.78], [2.6, 0.66], [2.24, 0.69]]); c.fill(); ink('#f0d9a0', RM.lamp, '#6b4a10'); c.fillRect(2.26, 0.6, 0.12, 0.03);
+        ink('#b3100f', RM.lamp, '#5a0503'); g.rect(-2.6, 0.8, 0.26, 0.1, 0.03);
+        if (!g.pass) { c.strokeStyle = 'rgba(0,0,0,.5)'; c.lineWidth = 0.009; c.beginPath(); c.moveTo(0.72, 0.24); c.lineTo(0.72, cabin(0.72).yb); c.moveTo(-0.5, 0.24); c.quadraticCurveTo(-0.56, 0.6, -0.46, cabin(-0.46).yb); c.stroke();
+          c.strokeStyle = 'rgba(0,0,0,.25)'; g.line([[2.2, 0.86], [0.2, 0.9], [-0.7, 0.92], [-1.4, 0.99], [-2.3, 0.95]], 0.009);   // the shoulder that kicks up over the rear wheel
+          c.fillStyle = '#e9e6dc'; c.strokeStyle = 'rgba(0,0,0,.45)'; c.beginPath(); c.roundRect(-0.44, 0.9, 0.17, 0.03, 0.012); c.fill(); c.stroke(); }
+      },
+      top(g) { const { c, ink, poly, RM, pane } = g, WHITE = '#f6f4ee', TRIM = '#0b0b0c';
+        for (const s of [-1, 1]) { ink(WHITE); c.fillRect(-2.6, s * 0.22 - 0.17, 5.2, 0.34); ink(TRIM); c.fillRect(-2.6, s * 0.41 - 0.006, 5.2, 0.012); }   // two broad white stripes, nose to tail
+        g.glaze(pane(0.04, 0.73, 0.045), TRIM, 0.05); g.glaze(pane(-1.62, -0.7, 0.06), TRIM, 0.06);
+        ink(TRIM, RM.trim); c.fillRect(0.72, -0.84, 0.07, 1.68);
+        if (!g.pass) { c.strokeStyle = 'rgba(0,0,0,.45)'; c.lineWidth = 0.009; c.beginPath(); c.moveTo(0.82, -0.8); c.lineTo(2.3, -0.76); c.lineTo(2.3, 0.76); c.lineTo(0.82, 0.8); c.stroke(); c.beginPath(); c.rect(-2.3, -0.72, 0.6, 1.44); c.stroke();
+          c.strokeStyle = 'rgba(0,0,0,.22)'; c.beginPath(); c.roundRect(1.15, -0.46, 0.95, 0.92, 0.12); c.stroke(); }   // the dome in the hood
+      },
+      front(g) { const { c, ink, poly, RM } = g, TRIM = '#0b0b0c';
+        ink(TRIM, RM.matte); poly([[-0.9, 0.76], [0.9, 0.76], [0.86, 0.63], [-0.86, 0.63]]); c.fill();   // a slot of a grille, a round lamp at each end
+        if (!g.pass) { c.strokeStyle = '#2c2e31'; for (let y = 0.65; y < 0.75; y += 0.022) g.line([[-0.6, y], [0.6, y]], 0.006); }
+        for (const s of [-1, 1]) { ink('#f4f8ff', RM.lamp, '#ffffff'); g.disc(s * 0.74, 0.695, 0.058); ink('#15181c', RM.lamp); g.disc(s * 0.74, 0.695, 0.045); ink('#f4f8ff', RM.lamp, '#e8ecef'); g.disc(s * 0.74, 0.695, 0.026); }
+        ink(TRIM, RM.matte); poly([[-0.56, 0.54], [0.56, 0.54], [0.48, 0.36], [-0.48, 0.36]]); c.fill();
+        if (!g.pass) { c.strokeStyle = '#2c2e31'; for (let y = 0.38; y < 0.54; y += 0.026) g.line([[-0.5, y], [0.5, y]], 0.006); }
+        for (const s of [-1, 1]) { ink(TRIM, RM.matte); g.disc(s * 0.74, 0.44, 0.06); ink('#f4f8ff', RM.lamp, '#bfc4c8'); g.disc(s * 0.74, 0.44, 0.034); }
+        g.bright(-0.07, 0.675, 0.14, 0.04, 0.01);
+        ink(TRIM, RM.trim); c.fillRect(-1, 0, 2, 0.3);
+      },
+      rear(g) { const { c, ink, text, rm, RM } = g, TRIM = '#0b0b0c';
+        for (const s of [-1, 1]) for (const d of [0.44, 0.7]) { ink(TRIM, RM.trim); g.rect(s * d - 0.115, 0.76, 0.23, 0.13, 0.03); ink('#c40f0f', RM.lamp, '#8a0704'); g.rect(s * d - 0.095, 0.775, 0.19, 0.1, 0.024); ink('#5a0806', RM.lamp, '#300'); g.rect(s * d - 0.05, 0.798, 0.1, 0.054, 0.014); }   // two lamps a side
+        ink('#f7f4ec'); g.rect(-0.2, 0.56, 0.4, 0.13, 0.015); text('PACE CAR', 0, 0.622, 0.062, { italic: false, spacing: 4, color: '#b8400f' });
+        ink(TRIM, RM.trim); c.fillRect(-1, 0, 2, 0.5);
+        for (const s of [-1, 1]) { ink('#b9bcc2', rm(0.25, 1)); g.disc(s * 0.52, 0.4, 0.06); ink('#050505', RM.trim); g.disc(s * 0.52, 0.4, 0.044); }
+      },
+    },
+    parts(K) { const body = K.gloss('#d84c0c');
+      for (const s of [-1, 1]) { const q = K.cabin(0.55); K.ball(body, 0.1, 0.055, 0.08, 0.54, q.ys + 0.08, s * (q.zS + 0.055)); K.box(K.trim, 0.06, 0.03, 0.1, 0.56, q.ys + 0.04, s * (q.zS - 0.01), { shadow: false }); }
+      K.box(body, 0.2, 0.028, 1.5, -2.3, K.beltF(-2.3) + 0.065, 0, { r: [0, 0, -0.14] }); for (const s of [-1, 1]) K.box(body, 0.14, 0.06, 0.04, -2.29, K.beltF(-2.3) + 0.035, s * 0.6, { shadow: false });   // lip on the tail
+      K.add(new THREE.ConeGeometry(0.03, 0.16, 8), K.trim, -0.9, K.cabin(-0.9).yc + 0.02, 0, { r: [0, 0, Math.PI / 2 - 0.5], s: [1, 1, 0.5], shadow: false });
+      K.strobe(-0.3, K.cabin(-0.3).yc + 0.012, { w: 0.46, n: 3 });
+    },
+  },
   // 2020s: a cream fastback coupe in crimson livery, strobe bar on the roof.
   2020: {
     X0: -2.3, X1: 2.32, AXLE: [1.38, -1.37], WR: 0.345, AR: 0.405, TRK: 0.795,
