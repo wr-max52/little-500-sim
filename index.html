@@ -2845,7 +2845,7 @@ function updateYellow() {
   }
   if (y.endLap != null && game.leadLap >= y.endLap && lapPos(order[0].d) < 60) {
     game.yellow = null;
-    setStandFlag(game.white ? '#f4f4f4' : '#1fbf4a'); sfx.horn(); buzz([40, 30, 40]);
+    setStandFlag(game.checkered ? '#111111' : game.white ? '#f4f4f4' : '#1fbf4a'); sfx.horn(); buzz([40, 30, 40]);
     if (!cine) flash('GREEN FLAG', 'Back to racing', 3);
   }
 }
@@ -3781,7 +3781,7 @@ function startRace() {
   order = [...riders];
   pace.d = frontD + 10; pace.u = 4.1; pace.v = CFG.paceV; pace.exited = false; pace.exitT = 0; paceCar.visible = true;
   game.state = 'pace'; game.t = 0; game.control = false; game.greenT = 0; game.endT = 0; game.cutDone = false;
-  game.winner = null; game.white = false; game.leadLap = 0; game.exClip = null; game.exHold = false; game.yellow = null; game.yellows = 0;
+  game.winner = null; game.white = false; game.checkered = false; game.leadLap = 0; game.exClip = null; game.exHold = false; game.yellow = null; game.yellows = 0;
   music.final = false; if (music.track === FINAL_TRACK) music.pending = { track: 0, bar: 0 };
   game.lineSnap = null; $('bLine').classList.add('hidden'); hideExCard();
   cam.mode = 'track'; { const f = tp(frontD + 8, -9); cam.pos.set(f.x, 1.4, f.z); }
@@ -3946,7 +3946,7 @@ function restartAtLine() {
   Object.assign(pace, s.pace);
   endSprintIn();
   game.state = 'race'; game.t = s.t; game.greenT = s.greenT; game.control = true; game.endT = 0; game.cutDone = true;
-  game.winner = null; game.white = false; game.leadLap = s.leadLap; game.exClip = null; game.exHold = false; game.timeScale = 0; game.yellow = null; game.yellows = 0; wreckZone = null;
+  game.winner = null; game.white = false; game.checkered = false; game.leadLap = s.leadLap; game.exClip = null; game.exHold = false; game.timeScale = 0; game.yellow = null; game.yellows = 0; wreckZone = null;
   music.final = false; if (music.track === FINAL_TRACK) music.pending = { track: 0, bar: 8 };
   acc = 0; input.steer = 0; input.braking = false; touches.clear();
   cam.mode = 'cut'; cam.shake = 0;
@@ -4304,7 +4304,6 @@ function simStep(dt) {
     if (lp > r.lastLaps) {
       r.lastLaps = lp; r.lapCross.push(game.t);
       if (lp > game.leadLap) { game.leadLap = lp; r.lapsLed++; }   // first across the line this lap
-      if (lp === game.totalLaps - 1 && !game.white) { game.white = true; if (!game.yellow) setStandFlag('#f4f4f4'); }   // leader starts the last lap
       if (!r.finished && lp > 0 && (lp >= game.totalLaps || game.winner)) finishRider(r, lp);
       else if (r.isPlayer && lp > 0 && !r.finished) {
         const t = r.lapCross.at(-1) - r.lapCross.at(-2), left = game.totalLaps - lp;
@@ -4314,8 +4313,17 @@ function simStep(dt) {
     checkExchange(r, game.t);
   }
   order = [...riders].sort((a, b) => b.d - a.d);
+  lastLapFlags();
   // Pace car leaves the track into the infield through Turn 4
   if (!pace.exited) pace.exited = true;
+}
+// The flagger is early: the white flag is out as the leader comes through Turn 4 with two laps left
+// to finish (lap 199 of 200), and the checkered is out as the leader comes through Turn 4 on the last lap.
+function lastLapFlags() {
+  if (game.winner) return;
+  const lead = order[0], lp = raceLaps(lead.d), t4 = turnZone(lead.d) === 4, N = game.totalLaps;
+  if (!game.white && (lp >= N - 1 || (lp === N - 2 && t4))) { game.white = true; if (!game.yellow) setStandFlag('#f4f4f4'); }
+  if (!game.checkered && lp === N - 1 && t4) { game.checkered = true; setStandFlag('#111111'); }
 }
 
 // The sim steps at a fixed 60 Hz but frames land whenever the screen wants them (120 Hz, or unevenly),
