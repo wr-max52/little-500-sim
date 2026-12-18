@@ -1979,6 +1979,10 @@ const pitCrew = [];
 const CANOPY = new THREE.ConeGeometry(Math.SQRT1_2, 1, 4); CANOPY.rotateY(Math.PI / 4); CANOPY.translate(0, 0.5, 0);
 const chalk = new THREE.MeshStandardMaterial({ color: 0xeeeeea, roughness: 1, transparent: true, opacity: 0.85, depthWrite: false });
 let pitPaint = null;
+// The player's pit pulses (on the ground and on the minimap) while the coach is expecting an exchange.
+// 0..1, eased in and out, about once a second; 0 when no exchange is on.
+const PIT_PULSE_HZ = 1.1, PIT_GLOW = new THREE.Color('#ffffff');
+const pitPulse = () => player && player.armed ? 0.5 - 0.5 * Math.cos(performance.now() / 1000 * PIT_PULSE_HZ * 2 * Math.PI) : 0;
 // Lay a flat plane on the track at a track frame: its x runs along the track, its y across it.
 function onTrack(mesh, o, y) { const g = new THREE.Group(); g.position.set(o.x, y, o.z); g.rotation.y = Math.atan2(-o.hz, o.hx); mesh.rotation.x = -Math.PI / 2; g.add(mesh); return g; }
 function buildPits() {
@@ -2015,7 +2019,7 @@ function buildPits() {
     const waiting = buildPerson(jerseyMat(team, r.num), SKINS[(Math.random() * SKINS.length) | 0], { helmet: '#f5f5f5', sleeve: team.color });
     const o = tp(sc + 0.3, W + 0.6); waiting.root.position.set(o.x, 0.03, o.z); waiting.root.rotation.y = Math.atan2(-o.hz, o.hx); group.add(waiting.root);
     waiting.cur = { s: sc + 0.3, u: W + 0.6 }; waiting.ph = 0;
-    pitCrew.push({ group, crew, waiting, team, rider: r });
+    pitCrew.push({ group, crew, waiting, team, rider: r, fill: fill.material });
   }
 }
 
@@ -3453,10 +3457,21 @@ function drawMini() {
   const team = TEAMS[game.teamIdx];
   tp(pitS(player.pit) + CFG.pitLen / 2, W, o);
   const px = cx + o.x * 0.78, py = cz + o.z * 0.78, ty = py + Math.sign(o.z || 1) * 15;
+  // While the coach is expecting you in, the marker flashes and rings out in your team's color.
+  const pulse = pitPulse();
+  if (player.armed) {   // a ring rolling out from the pit, white-edged so it reads on any team color
+    const ring = (performance.now() / 1000 * PIT_PULSE_HZ) % 1, rr = 6 + ring * 18;
+    x.globalAlpha = 1 - ring;
+    x.strokeStyle = '#fff'; x.lineWidth = 5; x.beginPath(); x.arc(px, py, rr, 0, 7); x.stroke();
+    x.strokeStyle = team.color; x.lineWidth = 3; x.beginPath(); x.arc(px, py, rr, 0, 7); x.stroke();
+    x.globalAlpha = 1;
+  }
+  // The fill flashes; the white outline and the lettering stay solid so the marker never disappears.
+  const sz = 5 + pulse * 2.5, fa = player.armed ? 0.25 + 0.75 * pulse : 1;
   x.lineWidth = 2; x.strokeStyle = '#fff'; x.fillStyle = team.color;
-  x.fillRect(px - 5, py - 5, 10, 10); x.strokeRect(px - 5, py - 5, 10, 10);
-  x.beginPath(); x.roundRect(px - 17, ty - 8, 34, 16, 5); x.fill(); x.stroke();
-  x.fillStyle = team.accent; x.font = '900 12px system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.globalAlpha = fa; x.fillRect(px - sz, py - sz, sz * 2, sz * 2); x.globalAlpha = 1; x.strokeRect(px - sz, py - sz, sz * 2, sz * 2);
+  x.beginPath(); x.roundRect(px - 17, ty - 8, 34, 16, 5); x.globalAlpha = fa; x.fill(); x.globalAlpha = 1; x.stroke();
+  x.fillStyle = player.armed && fa < 0.6 ? '#fff' : team.accent; x.font = '900 12px system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
   x.fillText('PIT', px, ty + 0.5);
   for (const r of riders) {
     if (r.crashed) { tp(r.d, r.u, o); const px = cx + o.x * 0.78, py = cz + o.z * 0.78; x.strokeStyle = r.isPlayer ? '#fff' : '#ff4d4d'; x.lineWidth = 2.5; x.beginPath(); x.moveTo(px - 4, py - 4); x.lineTo(px + 4, py + 4); x.moveTo(px + 4, py - 4); x.lineTo(px - 4, py + 4); x.stroke(); continue; }
@@ -4199,6 +4214,11 @@ function render(dt) {
   }
   for (const c of pitCrew) {
     const r = c.rider, wt = c.waiting;
+    if (r === player && c.fill) {   // your pit's ground breathes in your team's color while you're due in
+      const k = pitPulse();   // brightened toward white at the peak so dark team colors still glow on the cinders
+      c.fill.color.set(TEAMS[game.teamIdx].color).lerp(PIT_GLOW, 0.4 * k);
+      c.fill.opacity = 0.2 + 0.6 * k;
+    }
     if (!wt) continue;
     if (!wt.root.visible) {   // the next rider steps up to the line once the team's exchange is on
       if (!(r.armed && exDist(r) < 260 && exDist(r) > 30)) continue;
