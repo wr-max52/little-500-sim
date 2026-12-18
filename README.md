@@ -12,7 +12,7 @@ A browser bike-race sim of the men's Little 500 at Bill Armstrong Stadium. It is
 | Sprint on / off | Tap **SPRINT**, or tap the screen | Space, or click |
 | Brake into the pit | Hold **BRAKE** (the sprint button turns blue on your exchange lap) | Hold Space |
 
-You pedal automatically at tempo (335 W). A sprint pushes 860 W. You get 60 s of sprint, and an empty tank refills in 30 s.
+You pedal automatically at tempo (335 W). A sprint pushes 860 W. Your energy bar drains slowly in the wind, grows back slowly in a draft and drops fast in a sprint (see Energy below).
 
 ## How the race works (and what it's based on)
 
@@ -31,6 +31,17 @@ You pedal automatically at tempo (335 W). A sprint pushes 860 W. You get 60 s of
 - **Crosswind:** the draft pocket slides downwind. You can see this in the wake on the track, and the green zone on the lane bar moves with it. If the pocket slides inside the curb, you're in the gutter.
 - **Corners:** grip on the cinders limits your speed in the turns. Riding the outside covers more ground.
 
+## Energy (the VO2 max model)
+
+- VO2 max is the most oxygen a rider can use, so it sets the top of what they can do aerobically. Here that ceiling is 360 W. About 87% of it, 313 W, is **critical power**: the most a rider can hold on oxygen alone.
+- Every watt above critical power comes out of a fixed anaerobic reserve of 12 kJ. That reserve is the **energy bar**. Riding below critical power pays it back at half the rate, because the body refills slower than it spends.
+- Effort is the power you're pushing, less what the draft takes off. About 70% of tempo power goes into the air, so a 40% draft makes 335 W feel like about 240 W. The readout above the controls shows effort as a share of VO2 max.
+- **In the wind** at tempo you push 335 W, about 93% of VO2 max and just over critical power. The bar drains about 7% a lap.
+- **On a wheel** tempo costs about 240 W behind one rider and less deep in the pack, so the bar grows about 11% a lap or more. The deeper the draft, the faster it grows. It takes roughly a 10% draft just to break even, so the edge of the pocket won't refill you.
+- **A sprint** is 860 W, about 2.4 times VO2 max. It burns about 4.5% of the bar a second, so a full bar lasts about 22 s.
+- **Gassed:** with the bar empty you can't sprint and can only hold 282 W, so you lose the wheel unless you're already on one. It clears once the bar is back to 15%.
+- The AI riders use the same model. Your teammate starts the next set with a full bar.
+
 ## Seeing the wind and the draft
 
 - Each rider leaves a wake on the track that trails along the apparent wind. The wake you're drafting turns green when it's working and yellow at the edge.
@@ -41,4 +52,4 @@ You pedal automatically at tempo (335 W). A sprint pushes 860 W. You get 60 s of
 
 ## Tuning
 
-All the numbers are in the `CFG` block at the top of the script: power, CdA, Crr, stamina, handoff speed and penalty.
+All the numbers are in the `CFG` block at the top of the script: power, CdA, Crr, the energy model (`vo2maxW`, `cpFrac`, `wPrime`), handoff speed and penalty.

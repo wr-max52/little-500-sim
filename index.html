@@ -33,6 +33,10 @@
   #draftTxt { font-size:13px; font-weight:800; margin-top:3px; text-shadow:0 1px 3px #000; letter-spacing:.04em; }
   #draftTxt.wind { color:#ffb08a; }
   #draftTxt.in { color:var(--good); }
+  #nrgBar { height:12px; margin-top:6px; border-radius:6px; background:rgba(0,0,0,.55); overflow:hidden; border:1px solid rgba(255,255,255,.18); }
+  #nrgFill { height:100%; width:100%; background:#3ee07a; transition:width .2s linear, background .3s; }
+  #nrgTxt { font-size:12px; font-weight:800; margin-top:3px; text-shadow:0 1px 3px #000; letter-spacing:.04em; white-space:nowrap; }
+  #nrgTxt.rec { color:var(--good); } #nrgTxt.drain { color:#ffb08a; } #nrgTxt.burn { color:var(--bad); }
   #msg { position:absolute; left:50%; top:34%; transform:translate(-50%,-50%); text-align:center; font-weight:900; font-size:clamp(22px,7vw,46px); text-shadow:0 3px 12px rgba(0,0,0,.8); letter-spacing:.03em; opacity:0; transition:opacity .25s; width:92vw; }
   #msg small { display:block; font-size:clamp(12px,3.6vw,17px); font-weight:700; opacity:.9; margin-top:4px; }
   #msg.show { opacity:1; }
@@ -99,14 +103,14 @@
     </div>
   </div>
   <canvas id="mini" width="224" height="144"></canvas>
-  <div id="draftWrap"><div id="draftBar"><div id="draftFill"></div></div><div id="draftTxt">IN THE WIND</div></div>
+  <div id="draftWrap"><div id="draftBar"><div id="draftFill"></div></div><div id="draftTxt">IN THE WIND</div><div id="nrgBar"><div id="nrgFill"></div></div><div id="nrgTxt">ENERGY 100%</div></div>
   <div id="flag"></div>
   <div id="msg"></div>
   <div id="speed">0.0 <span>mph</span> · 0 <span>W</span></div>
   <button id="skip">SKIP TO TURN 4 ▶</button>
   <div id="controls">
     <div id="laneZone"><div id="laneLbl"><span>◀ INSIDE</span><span>LANE</span><span>OUTSIDE ▶</span></div><canvas id="lane" width="640" height="132"></canvas></div>
-    <div id="sprint"><svg viewBox="0 0 130 130"><circle cx="65" cy="65" r="60" fill="none" stroke="rgba(0,0,0,.45)" stroke-width="8"/><circle id="stamRing" cx="65" cy="65" r="60" fill="none" stroke="#ffe066" stroke-width="8" stroke-linecap="round" stroke-dasharray="377" stroke-dashoffset="0"/></svg><span id="sprintLbl">SPRINT</span><small id="stamTxt">60s</small></div>
+    <div id="sprint"><svg viewBox="0 0 130 130"><circle cx="65" cy="65" r="60" fill="none" stroke="rgba(0,0,0,.45)" stroke-width="8"/><circle id="stamRing" cx="65" cy="65" r="60" fill="none" stroke="#ffe066" stroke-width="8" stroke-linecap="round" stroke-dasharray="377" stroke-dashoffset="0"/></svg><span id="sprintLbl">SPRINT</span><small id="stamTxt">100%</small></div>
   </div>
 </div>
 
@@ -125,7 +129,7 @@
     <button class="big" id="go">TO THE LINE</button>
     <ul class="how">
       <li><b>You auto-pedal.</b> Slide the <b>lane bar</b> (or ← →) to pick your line. Sit in the green zone behind a wheel to draft.</li>
-      <li><b>Tap SPRINT</b> (tap the screen, or Space) to toggle a sprint. You get 60 s of sprint, and it refills in 30 s.</li>
+      <li><b>Energy:</b> the bar drains slowly while you ride in the wind and grows back slowly on a wheel. <b>Tap SPRINT</b> (tap the screen, or Space) to toggle a sprint. It burns the bar fast, about 22 s from full to empty. If you empty it you're gassed and can't hold tempo.</li>
       <li>The wind hits whoever is at the front. In a crosswind the draft pocket slides sideways, so follow the green zone.</li>
       <li><b>Exchange:</b> on your exchange lap, move outside after Turn 3, then <b>hold BRAKE</b> into your pit box. Hand off under 12 mph. If you come in too hot, the outgoing rider can't stop by the end of the next pit and you get a 2 s penalty.</li>
     </ul>
@@ -155,12 +159,23 @@ const MPS_TO_MPH = 2.23694;
 const CFG = {
   rho: 1.2, CdA: 0.36, CdASprint: 0.385, Crr: 0.011, mass: 88, g: 9.81,
   tempoW: 335, sprintW: 860, maxForce: 420,
-  stamMax: 60, stamRecharge: 2,           // 60 s of sprint; empty to full in 30 s
+  // Energy (VO2 max model). vo2maxW is the power at the rider's aerobic ceiling. About 85% of it
+  // 87% of it (critical power, 313 W) can be held on oxygen alone. Any watt above that comes out of
+  // a fixed anaerobic reserve (wPrime, joules), and riding below it pays the reserve back at
+  // recoverK joules per joule (the body refills slower than it spends).
+  // In the wind at tempo you sit just over critical power and the bar drains slowly. On a wheel the
+  // same speed costs up to 100 W less, so the bar grows. A sprint is about 2.4x VO2 max and empties
+  // the bar in ~22 s.
+  vo2maxW: 360, cpFrac: 0.87, wPrime: 12000, recoverK: 0.5, effortTau: 1.2, airShare: 0.7,
+  gassedFrac: 0.9, gassedUntil: 0.15, sprintMin: 0.05,
   bikeLen: 1.8, width: 0.62, latSpeed: 2.4,
   turnMu: 0.55,
   handoffMax: 5.5, runDecel: 2.2, penaltySec: 2, pitLen: 4.88, // a pit is 16 ft
   paceV: 9.5,
 };
+
+const CP = CFG.vo2maxW * CFG.cpFrac;      // critical power: the most a rider can hold aerobically
+const nrg = (r) => r.energy / CFG.wPrime; // energy bar, 0..1
 
 // ---------- Teams ----------
 // Real 2025–26 men's field names. Black Key Bulls won in 2024, 2025 and 2026, so they wear the
@@ -231,7 +246,7 @@ class Rider {
   constructor(team, grid, isPlayer) {
     this.team = team; this.grid = grid; this.isPlayer = isPlayer;
     this.d = 0; this.u = 0; this.v = 0; this.uDot = 0; this.targetU = 4.5;
-    this.power = 0; this.brake = 0; this.sprint = false; this.stamina = CFG.stamMax; this.gassed = false;
+    this.power = 0; this.brake = 0; this.sprint = false; this.energy = CFG.wPrime; this.effortW = 0; this.gassed = false;
     this.draft = 0; this.draftFrom = null; this.push = 0;
     this.vaAlong = 0; this.vaLat = 0; this.shift = 0;
     this.f = {}; this.exLap = N_SET; this.armed = false; this.exchanged = false; this.penalty = 0; this.handoff = null;
@@ -302,11 +317,24 @@ function integrate(r, dt) {
     if (Math.abs(o.d - r.d) < CFG.bikeLen && Math.abs(o.u - nu) < CFG.width && Math.abs(o.u - r.u) >= Math.abs(o.u - nu) - 1e-6) { nu = r.u; want = 0; break; }
   }
   r.uDot = (nu - r.u) / dt; r.u = nu;
-  // Sprint tank: 60 s of sprint, refills over 30 s.
-  if (r.sprint) { r.stamina -= dt; r.sprintUsed += dt; if (r.stamina <= 0) { r.stamina = 0; r.sprint = false; r.gassed = true; if (r.isPlayer) flash('GASSED', 'Sprint tank empty, it refills in 30 s'); } }
-  else r.stamina = Math.min(CFG.stamMax, r.stamina + CFG.stamRecharge * dt);
-  if (r.gassed && r.stamina > 8) r.gassed = false;
+  if (r.sprint) r.sprintUsed += dt;
   r.topV = Math.max(r.topV, r.v);
+}
+
+// Energy: effort is the power the rider is asked for, less the share of it the draft takes off.
+// About 70% of tempo power goes into the air, and a draft removes that fraction of the air, so a
+// 40% draft makes 335 W feel like about 240 W. Effort lags a little, like oxygen uptake does.
+// Above critical power the reserve drains watt for watt; below it, it refills.
+function updateEnergy(r, dt) {
+  const pInst = Math.max(r.power, 0) * (1 - CFG.airShare * r.draft);
+  r.effortW = lerp(r.effortW, pInst, 1 - Math.exp(-dt / CFG.effortTau));
+  const surplus = CP - r.effortW;
+  r.energy = clamp(r.energy + (surplus > 0 ? surplus * CFG.recoverK : surplus) * dt, 0, CFG.wPrime);
+  if (r.energy <= 0 && !r.gassed) {
+    r.gassed = true; r.sprint = false;
+    if (r.isPlayer) { flash('GASSED', 'Reserve is empty. Get on a wheel to recover'); buzz(40); }
+  }
+  if (r.gassed && nrg(r) > CFG.gassedUntil) r.gassed = false;
 }
 
 function resolveCollisions() {
@@ -343,18 +371,19 @@ function aiControl(r, dt) {
     else if (near && near.c < 15) {
       A.lead = 0; A.soft = false;
       r.targetU = clamp(near.o.u + Math.max(Math.min(near.c, 2.4) - 0.6, 0) * near.o.shift, 0.6, W - 1);
-      if (near.c > 9 && r.draft < 0.06 && r.stamina > 25 && !r.sprint) { r.sprint = true; A.bridging = true; }
+      if (near.c > 9 && r.draft < 0.06 && nrg(r) > 0.4 && !r.sprint) { r.sprint = true; A.bridging = true; }
       const late = raceLaps(r.d) >= r.exLap - 1 && !r.exchanged;
-      if (!late && !A.bridging && r.stamina > 40 && Math.random() < 0.0025 * A.aggr) {
+      if (!late && !A.bridging && nrg(r) > 0.65 && Math.random() < 0.0025 * A.aggr) {
         A.attack = rand(4, 8); r.sprint = true;
         r.targetU = clamp(near.o.u + (near.o.u < 5 ? 1.5 : -1.5), 0.6, W - 1);
       }
     } else {
       A.lead += 0.3; r.targetU = 1.0;
-      if (near && near.c < 45 && r.stamina > 30 && !r.sprint && Math.random() < 0.5 * A.aggr) { r.sprint = true; A.bridging = true; }
+      if (near && near.c < 45 && nrg(r) > 0.5 && !r.sprint && Math.random() < 0.5 * A.aggr) { r.sprint = true; A.bridging = true; }
       if (A.lead > A.pull) { A.soft = true; r.targetU = 3.4; }
     }
   }
+  if (r.sprint && nrg(r) < 0.12) { r.sprint = false; A.bridging = false; A.attack = 0; }   // sit up before blowing
   if (A.attack > 0) { A.attack -= dt; if (A.attack <= 0) r.sprint = false; }
   if (A.bridging && (!near || near.c < 2.6)) { A.bridging = false; if (A.attack <= 0) r.sprint = false; }
   // Stay off the pit lane on the front straight unless exchanging.
@@ -413,7 +442,7 @@ function doHandoff(r, sl, now) {
   r.exchanged = true; r.armed = false; r.freshT = 25;
   r.handoff = { vh, pen, t: now, sl, posBefore, stopDist, avail: nextPitEnd - sl };
   r.v = Math.max(vh * 0.9, 2.7);
-  r.stamina = CFG.stamMax; r.gassed = false; r.sprint = false;
+  r.energy = CFG.wPrime; r.effortW = 0; r.gassed = false; r.sprint = false;   // fresh rider
   r.targetU = 3; r.ai.lead = 0; r.ai.attack = 0; r.ai.bridging = false;
   spawnWalker(r, vh);
   const crew = pitCrew[r.pit]; if (crew) crew.waiting.root.visible = false;
@@ -1013,7 +1042,7 @@ function sprintPress() {
   if (player.armed && lapPos(player.d) > pitLapPos(player.pit) - 70) { input.braking = true; return; }
   if (!game.control) return;
   if (player.sprint) { player.sprint = false; return; }
-  if (player.gassed || player.stamina < 1) { flash('GASSED', 'Wait for the tank to refill'); return; }
+  if (player.gassed || nrg(player) < CFG.sprintMin) { flash('GASSED', 'Get on a wheel to recover'); return; }
   if (player.armed && lapPos(player.d) > TURN3_LP) { flash('EXCHANGE LAP', 'No sprint now, set up for your pit'); return; }
   player.sprint = true; sfx.whoosh(); buzz(15);
 }
@@ -1096,14 +1125,22 @@ function updateHUD(dt) {
   else { dt2.className = 'wind'; dt2.textContent = `IN THE WIND · ${p.vaAlong < -0.1 ? (-p.vaAlong * MPS_TO_MPH).toFixed(0) : 0} mph of air`; }
   if (inD && !lastDraftIn && game.control) { buzz(12); sfx.ding(); }
   lastDraftIn = inD;
-  $('speed').innerHTML = `${(p.v * MPS_TO_MPH).toFixed(1)} <span>mph</span> · ${Math.round(p.power)} <span>W</span>`;
   // Sprint button
   const sb = $('sprint'), brakeMode = p.armed && lapPos(p.d) > pitLapPos(p.pit) - 70 && !p.exchanged;
   sb.classList.toggle('on', p.sprint); sb.classList.toggle('brake', brakeMode); sb.classList.toggle('gassed', p.gassed); sb.classList.toggle('locked', !game.control);
   $('sprintLbl').textContent = brakeMode ? (input.braking ? 'BRAKING' : 'BRAKE') : p.gassed ? 'GASSED' : p.sprint ? 'SPRINTING' : 'SPRINT';
-  $('stamTxt').textContent = brakeMode ? `${(p.v * MPS_TO_MPH).toFixed(0)} mph` : `${Math.ceil(p.stamina)}s`;
-  $('stamRing').style.strokeDashoffset = 377 * (1 - p.stamina / CFG.stamMax);
-  $('stamRing').style.stroke = p.stamina < 12 ? '#ff4d4d' : '#ffe066';
+  const e = nrg(p), ePct = Math.round(e * 100), eCol = e < 0.2 ? '#ff4d4d' : e < 0.5 ? '#ffe066' : '#3ee07a';
+  $('stamTxt').textContent = brakeMode ? `${(p.v * MPS_TO_MPH).toFixed(0)} mph` : `${ePct}%`;
+  $('stamRing').style.strokeDashoffset = 377 * (1 - e);
+  $('stamRing').style.stroke = eCol;
+  // Energy bar: the reserve, which way it's moving, and effort as a share of VO2 max
+  $('nrgFill').style.width = `${e * 100}%`; $('nrgFill').style.background = eCol;
+  const flow = CP - p.effortW, vo2 = Math.round((p.effortW / CFG.vo2maxW) * 100);
+  const nt = $('nrgTxt');
+  const trend = p.gassed ? 'GASSED' : p.sprint ? '▼▼ SPRINT BURN' : flow < -4 ? '▼ BURNING' : flow > 4 ? (e >= 0.999 ? 'FULL' : '▲ RECOVERING') : 'HOLDING';
+  nt.className = p.gassed || p.sprint ? 'burn' : flow < -4 ? 'drain' : flow > 4 ? 'rec' : '';
+  nt.textContent = `ENERGY ${ePct}% · ${trend}`;
+  $('speed').innerHTML = `${(p.v * MPS_TO_MPH).toFixed(1)} <span>mph</span> · ${vo2}% <span>VO₂max</span>`;
   drawLane(); drawMini();
 }
 function drawLane() {
@@ -1301,9 +1338,12 @@ function simStep(dt) {
       else { r.power = r.sprint ? CFG.sprintW : CFG.tempoW; r.brake = 0; }
       if (r.draft > 0.12) r.draftTime += dt; else r.windTime += dt;
     } else aiControl(r, dt);
+    // With the reserve empty, all that's left is just under what the lungs can supply.
+    if (r.gassed) { r.sprint = false; r.power = Math.min(r.power, CP * CFG.gassedFrac); }
     integrate(r, dt);
   }
   resolveCollisions();
+  for (const r of act) updateEnergy(r, dt);
   for (const r of act) {
     const lp = raceLaps(r.d);
     if (lp > r.lastLaps && !r.exchanged) { r.lastLaps = lp; r.lapCross.push(game.t); if (r.isPlayer && lp > 0 && lp < r.exLap) { const t = r.lapCross.at(-1) - r.lapCross.at(-2); flash(`LAP ${lp} · ${t.toFixed(2)}s`, lp === r.exLap - 1 ? 'Exchange next lap' : '', 1.8); } }
