@@ -84,7 +84,7 @@
   #skip { pointer-events:auto; position:absolute; left:50%; transform:translateX(-50%); bottom:calc(var(--sb) + 190px); white-space:nowrap; background:var(--hud); color:var(--cream); border:1px solid rgba(255,255,255,.3); border-radius:20px; padding:8px 14px; font-weight:800; font-size:13px; cursor:pointer; }
   #keys { display:none; position:absolute; left:50%; bottom:calc(var(--sb) + 10px); transform:translateX(-50%); font-size:11.5px; opacity:.8; white-space:nowrap; text-shadow:0 1px 3px #000; }
   kbd { display:inline-block; min-width:20px; text-align:center; font:700 11px/1 ui-monospace, Menlo, monospace; padding:4px 6px; margin:0 3px 0 10px; border-radius:5px; background:rgba(12,12,14,.7); border:1px solid rgba(255,255,255,.3); border-bottom-width:2px; }
-  #pause { position:fixed; inset:0; z-index:5; display:flex; align-items:center; justify-content:center; background:rgba(0,0,0,.5); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); cursor:pointer; }
+  #pause { position:fixed; inset:0; z-index:8; display:flex; align-items:center; justify-content:center; background:rgba(0,0,0,.5); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); cursor:pointer; }
   #pause b { display:block; font-size:clamp(32px,8vw,64px); font-weight:900; font-style:italic; letter-spacing:.04em; }
   #pause div { text-align:center; } #pause span { opacity:.8; font-weight:600; }
 
@@ -119,18 +119,41 @@
   .stat .l { font-size:10px; letter-spacing:.12em; opacity:.7; }
   .stat .v { font-size:21px; font-weight:900; font-variant-numeric:tabular-nums; }
   .up { color:var(--good); } .down { color:var(--bad); } .flat { color:#ccc; }
+  .stat .v small { font-size:.52em; opacity:.75; font-weight:700; white-space:nowrap; }
+  .dot { display:inline-block; width:10px; height:10px; border-radius:3px; vertical-align:0; margin-right:4px; }
+  /* Podium: the stats sit to one side (or along the bottom on a phone held upright) so the scene shows */
+  #finBanner { top:76%; }
+  #fade { position:fixed; inset:0; background:#000; opacity:0; pointer-events:none; transition:opacity .45s; z-index:9; }
+  #fade.on { opacity:1; }
+  #results.podium { background:none; justify-content:flex-end; align-items:stretch; pointer-events:none; overflow:hidden; }
+  #results.podium #resPanel { pointer-events:auto; width:min(440px, 46vw); padding:18px 16px; animation:podIn .7s .5s both; }
+  #results.podium h1 b { color:#ffd24a; }
+  @keyframes podIn { from { transform:translateX(60px); opacity:0; } to { transform:none; opacity:1; } }
+  @media (orientation: portrait) {
+    #results.podium { justify-content:center; align-items:flex-end; }
+    #results.podium #resPanel { width:100%; max-height:56vh; animation-name:podUp; }
+    @keyframes podUp { from { transform:translateY(60px); opacity:0; } to { transform:none; opacity:1; } }
+  }
   table { width:100%; border-collapse:collapse; margin-top:10px; font-size:13px; font-variant-numeric:tabular-nums; }
   td { padding:6px 4px; border-bottom:1px solid rgba(255,255,255,.07); }
   tr.me td { background:rgba(255,255,255,.12); font-weight:800; }
-  #exCard { position:fixed; z-index:3; left:50%; transform:translateX(-50%); bottom:calc(var(--sb) + 14px); width:min(520px, 94vw); background:rgba(16,14,14,.9); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); border:1px solid rgba(255,255,255,.15); border-radius:16px; padding:14px; box-shadow:0 18px 50px rgba(0,0,0,.65); pointer-events:auto; }
+  #exCard { position:fixed; z-index:6; left:50%; transform:translateX(-50%); bottom:calc(var(--sb) + 14px); width:min(520px, 94vw); background:rgba(16,14,14,.9); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); border:1px solid rgba(255,255,255,.15); border-radius:16px; padding:14px; box-shadow:0 18px 50px rgba(0,0,0,.65); pointer-events:auto; }
   #exCard h3 { margin:0; padding-right:34px; font-size:20px; font-weight:900; }
-  #exX { position:absolute; top:10px; right:10px; width:30px; height:30px; border-radius:8px; border:1px solid rgba(255,255,255,.25); background:rgba(255,255,255,.08); color:var(--cream); font-size:15px; font-weight:800; line-height:1; padding:0; cursor:pointer; }
   .note { font-size:11.5px; opacity:.65; margin-top:8px; line-height:1.4; }
+  #exCard .stat { grid-template-columns:repeat(3,1fr); gap:6px; }
+  #exCard .stat .v { font-size:18px; } #exCard .stat .v small { font-size:11px; opacity:.7; font-weight:700; }
+  #exCard .big { margin-top:10px; padding:12px; font-size:17px; }
+  #exX { position:absolute; top:8px; right:8px; width:32px; height:32px; border-radius:50%; border:1px solid var(--line); background:rgba(255,255,255,.08); color:var(--cream); font-size:14px; font-weight:800; cursor:pointer; padding:0; }
+  #exCount { position:absolute; left:calc(var(--sl) + 8px); top:calc(var(--st) + 140px); background:var(--hud); border:1px solid var(--line); border-radius:9px; padding:4px 9px; font-size:11px; font-weight:800; letter-spacing:.06em; white-space:nowrap; }
+  #exCount.short { color:var(--warn); }
+  #toggles .row { display:flex; gap:6px; }
+  #trackName { font-size:11px; font-weight:800; letter-spacing:.04em; text-shadow:0 1px 4px #000; opacity:0; transition:opacity .5s; white-space:nowrap; }
+  #trackName.show { opacity:.9; }
 
   /* ---------- Phone in landscape: little height, so everything hugs the edges ---------- */
   @media (max-height: 480px) {
     #top { padding-top:5px; } .box { padding:3px 8px 4px; } .box .v { font-size:16px; } #windTxt .v { font-size:13px; } #windArrow { width:28px; height:28px; }
-    #mini { top:calc(var(--st) + 50px); width:90px; height:58px; }
+    #mini { top:calc(var(--st) + 50px); width:90px; height:58px; } #exCount { top:calc(var(--st) + 112px); } #exCard { padding:10px 12px; } #exCard .note { margin-top:5px; }
     #sys { top:calc(var(--st) + 50px); } #toggles { top:calc(var(--st) + 86px); gap:4px; } #toggles button { padding:5px 10px; font-size:11px; } #skip { bottom:calc(var(--sb) + 50px); }
     #draftWrap { top:calc(var(--st) + 10px); left:250px; right:170px; max-width:260px; }
     #speed { bottom:calc(var(--sb) + 12px); font-size:13px; }
@@ -147,7 +170,7 @@
   @media (min-width: 900px) and (min-height: 560px) {
     #top { gap:8px; padding:14px 16px 0; } .box { padding:8px 14px 9px; border-radius:11px; } .box .l { font-size:11px; } .box .v { font-size:28px; } .box .v small { font-size:15px; }
     #windArrow { width:44px; height:44px; } #windTxt .v { font-size:20px; } #gust { font-size:12px; }
-    #mini { left:16px; top:calc(var(--st) + 92px); width:176px; height:113px; }
+    #mini { left:16px; top:calc(var(--st) + 92px); width:176px; height:113px; } #exCount { left:16px; top:calc(var(--st) + 213px); font-size:13px; padding:6px 12px; }
     #sys { right:16px; top:calc(var(--st) + 92px); } #sys button { width:38px; height:34px; font-size:13px; } #flag { width:52px; height:34px; }
     #toggles { right:16px; top:calc(var(--st) + 138px); } #toggles button { font-size:13px; padding:8px 14px; } #skip { bottom:calc(var(--sb) + 160px); font-size:14px; padding:9px 16px; }
     #draftWrap { top:calc(var(--st) + 22px); left:0; right:0; max-width:420px; } #draftBar, #nrgBar { height:10px; } #draftTxt, #nrgTxt { font-size:14px; }
@@ -173,13 +196,13 @@
   #cineBars.on::before, #cineBars.on::after { height:11vh; }
   #hitFlash { position:fixed; inset:0; background:#fff; opacity:0; pointer-events:none; transition:opacity .7s ease-out; z-index:6; }
   #hitFlash.on { opacity:.85; transition:none; }
-  #wreckBanner { position:fixed; left:0; right:0; top:40%; transform:translateY(-50%); text-align:center; pointer-events:none; z-index:7; }
-  #wreckBanner .wb1 { display:inline-block; background:var(--crimson); color:#fff; font-weight:900; font-size:clamp(28px,9vw,64px); padding:6px 24px; transform:skewX(-10deg); letter-spacing:.02em; box-shadow:0 10px 40px rgba(0,0,0,.6); text-shadow:0 3px 0 rgba(0,0,0,.35); }
-  #wreckBanner .wb2 { display:inline-block; margin-top:12px; font-weight:900; font-size:clamp(16px,5vw,30px); color:#ffe066; text-shadow:0 3px 10px #000, 0 0 2px #000; letter-spacing:.06em; transform:skewX(-10deg); }
-  #wreckBanner.show .wb1 { animation:slam .45s cubic-bezier(.2,1.6,.4,1) both; }
-  #wreckBanner.show .wb2 { animation:slam .45s .3s cubic-bezier(.2,1.6,.4,1) both; }
+  .slamB { position:fixed; left:0; right:0; top:40%; transform:translateY(-50%); text-align:center; pointer-events:none; z-index:7; }
+  .slamB .wb1 { display:inline-block; background:var(--crimson); color:#fff; font-weight:900; font-size:clamp(28px,9vw,64px); padding:6px 24px; transform:skewX(-10deg); letter-spacing:.02em; box-shadow:0 10px 40px rgba(0,0,0,.6); text-shadow:0 3px 0 rgba(0,0,0,.35); }
+  .slamB .wb2 { display:inline-block; margin-top:12px; font-weight:900; font-size:clamp(16px,5vw,30px); color:#ffe066; text-shadow:0 3px 10px #000, 0 0 2px #000; letter-spacing:.06em; transform:skewX(-10deg); }
+  .slamB.show .wb1 { animation:slam .45s cubic-bezier(.2,1.6,.4,1) both; }
+  .slamB.show .wb2 { animation:slam .45s .3s cubic-bezier(.2,1.6,.4,1) both; }
   @keyframes slam { from { transform:scale(2.4) skewX(-10deg); opacity:0; } to { transform:scale(1) skewX(-10deg); opacity:1; } }
-  #wreckBanner .wb3 { margin-top:10px; font-size:12px; font-weight:700; opacity:.7; letter-spacing:.14em; text-shadow:0 2px 6px #000; }
+  .slamB .wb3 { margin-top:10px; font-size:12px; font-weight:700; opacity:.7; letter-spacing:.14em; text-shadow:0 2px 6px #000; }
 </style>
 </head>
 <body>
@@ -197,12 +220,13 @@
     </div>
   </div>
   <canvas id="mini" width="224" height="144"></canvas>
+  <div id="exCount">EXCH 0/10</div>
   <div id="draftWrap"><div id="draftBar"><div id="draftFill"></div></div><div id="draftTxt">IN THE WIND</div><div id="nrgBar"><div id="nrgFill"></div></div><div id="nrgTxt">ENERGY 100%</div></div>
   <div id="sys"><div id="flag"></div><button id="bLine" class="hidden" title="Restart at the line (L)">⟲ LINE</button><button id="bPause" title="Pause (P)">❚❚</button><button id="bMute" title="Mute all sound (M)">♪</button><button id="bFull" class="deskOnly" title="Fullscreen (F)">⛶</button></div>
   <div id="msg"></div>
   <div id="speed">0.0 <span>mph</span> · 0% <span>VO₂max</span></div>
   <button id="skip">SKIP TO TURN 4 ▶</button>
-  <div id="toggles"><button id="tiltBtn" class="hidden">TILT: OFF</button><button id="musicBtn">♫ ON</button></div>
+  <div id="toggles"><button id="tiltBtn" class="hidden">TILT: OFF</button><div class="row"><button id="nextBtn" title="Next track">⏭</button><button id="musicBtn">♫ ON</button></div><div id="trackName"></div></div>
   <div id="steerHint"><span id="hintL">◀</span><span id="hintR">▶</span></div>
   <div id="controls">
     <div id="laneZone"><div id="laneLbl"><span>◀ INSIDE</span><span>OUTSIDE ▶</span></div><canvas id="lane" width="640" height="132"></canvas></div>
@@ -217,12 +241,15 @@
 <div id="exCard" class="hidden"></div>
 <div id="cineBars"></div>
 <div id="hitFlash"></div>
-<div id="wreckBanner" class="hidden"><div class="wb1">YOUR TEAM WRECKED</div><br/><div class="wb2">GET ON THE BIKE AND CHASE!</div><div class="wb3" id="wb3"></div></div>
+<div id="wreckBanner" class="slamB hidden"><div class="wb1">YOUR TEAM WRECKED</div><br/><div class="wb2">GET ON THE BIKE AND CHASE!</div><div class="wb3" id="wb3"></div></div>
+
+<div id="finBanner" class="slamB hidden"><div class="wb1" id="fb1"></div><br/><div class="wb2" id="fb2"></div></div>
+<div id="fade"></div>
 
 <section id="menu" class="screen">
   <div class="panel">
     <h1>LITTLE <b>500</b><br/>SIM</h1>
-    <div class="sub">Bill Armstrong Stadium · quarter-mile cinder oval · 10-team field. Ride the first set, from the pace lap to your first exchange. You call the exchange; your coach decides if you've earned it.</div>
+    <div class="sub">Bill Armstrong Stadium · quarter-mile cinder oval · 10-team field. Ride the whole race, from the pace lap to the checkered flag. You call every exchange; your coach decides if you've earned it.</div>
     <div id="bootErr" class="hidden" role="alert"></div>
     <div class="col"><h2>YOUR TEAM <span style="opacity:.6">(you start P3, outside of row 1)</span></h2>
     <div id="teams"></div>
@@ -230,7 +257,9 @@
     <canvas id="pitMap" width="680" height="400"></canvas>
     <div class="sub" id="pitInfo" style="margin:4px 0 0"></div>
     </div>
-    <div class="col"><h2>RIVALS EXCHANGE AFTER</h2>
+    <div class="col"><h2>RACE LENGTH <span style="opacity:.6">(the real race is 200 laps, about 2 hours)</span></h2>
+    <div class="seg" id="raceLen"><button data-v="5">5 laps</button><button data-v="10">10 laps</button><button data-v="200" class="sel">Full 200</button></div>
+    <h2>RIVALS EXCHANGE EVERY</h2>
     <div class="seg" id="setLen"><button data-v="4">4 laps</button><button data-v="6" class="sel">6 laps</button><button data-v="10">10 laps</button></div>
     <h2>WIND</h2>
     <div class="seg" id="windSel"><button data-v="calm">Calm</button><button data-v="breezy" class="sel">Breezy</button><button data-v="gusty">Gusty</button></div>
@@ -242,8 +271,9 @@
       <li><b>Energy:</b> the bar drains slowly while you ride in the wind and grows back slowly on a wheel. <b>SPRINT is a toggle</b> (or press Space). It burns the bar fast, about 22 s from full to empty. Run it dry and you're gassed: no sprint and weaker legs until you recover on a wheel.</li>
       <li><b>BRAKE</b> (the button above SPRINT, or ↓) locks the coaster brake and skids you any time.</li>
       <li>The wind hits whoever is at the front. In a crosswind the draft pocket slides sideways, so follow the green wake.</li>
-      <li><b>Calling the exchange:</b> you decide when to come in. As you ride past your pit, hit <b>SIGNAL</b> (or E). Your coach says yes only if you've burned at least half your energy bar. Otherwise it's "Ride harder!" and you go around again.</li>
-      <li><b>Exchange:</b> once the coach says yes you come in on the next lap: <b>burn</b> (sprint off the front), swing outside, and hold <b>BRAKE</b> to skid into your pit. Hand off under 16 mph. If you come in too hot or too deep, your outgoing rider can't stop by the end of the next pit and you take a 2 s penalty.</li>
+      <li><b>Calling the exchange:</b> you decide when to come in. As you ride past your pit, hit <b>SIGNAL</b> (or E). Your coach says yes once you've burned half your energy bar or ridden 6 laps of your set. Otherwise it's "Ride harder!" and you go around again.</li>
+      <li><b>Exchange:</b> once the coach says yes you come in on the next lap: <b>burn</b> (sprint off the front), swing outside, and hold <b>BRAKE</b> to skid into your pit. Hand off under 16 mph. If you come in too hot or too deep, your outgoing rider can't stop by the end of the next pit and you take a 2 s penalty. You get a short replay and a summary of your set, then you ride on as the next rider with a <b>full energy bar and sprint</b>.</li>
+      <li><b>The race:</b> first across the line after the last lap wins. In the full 200 your team has to make at least 10 exchanges (1 in a 10-lap race, none in 5). Each one you're short costs 10 s at the finish.</li>
       <li><b>Bumps:</b> a light rub is fine, but you'll wobble. Shove into someone, keep leaning on them, or hit a wheel hard and you'll go down and take riders with you. Get back on and chase.</li>
     </ul></div>
   </div>
@@ -310,10 +340,12 @@ const CFG = {
   botGap: 0.6, botGapPlayer: 1.0, botRoom: 1.5, pullOff: 0.8,   // pullOff: how far you steer off your line before the line on your wheel comes through
   bikeLen: 1.8, width: 0.62, latSpeed: 3.0,
   turnMu: 0.55,
-  // Coach: says yes to an exchange only once the energy bar is down to coachEnergy. The rider can
-  // signal from signalLead m before the pit to signalPast m beyond its far end.
-  coachEnergy: 0.5, signalLead: 80, signalPast: 20,
-  handoffMax: 7.2, runDecel: 1.8, skidDecel: 3.6, penaltySec: 2, pitLen: 4.88, // a pit is 16 ft
+  // Coach: says yes to an exchange once the energy bar is down to coachEnergy, or once the rider has
+  // done coachLaps laps of the set. The rider can signal from signalLead m before the pit to
+  // signalPast m beyond its far end. exPenaltySec is the time added at the finish for each exchange
+  // a team is short of the required number.
+  coachEnergy: 0.5, coachLaps: 6, signalLead: 80, signalPast: 20,
+  handoffMax: 7.2, runDecel: 1.8, skidDecel: 3.6, penaltySec: 2, exPenaltySec: 10, pitLen: 4.88, // a pit is 16 ft
   paceV: 9.5,
 };
 
@@ -368,6 +400,10 @@ function tp(s, u, o = {}) {
 const lapPos = (d) => (((d - LINE) % S) + S) % S;            // 0 at the line
 const raceLaps = (d) => Math.floor((d - LINE) / S) - 1;       // laps completed since green
 const pitLapPos = (k) => lapPos(pitS(k));                     // start of pit slot k, measured from the line
+// Riders meet on the track, not on the lap chart: a lapped rider is still right there in the pack.
+// ahead(a, b) is how far a is in front of b going round the oval (negative if behind).
+const wrapD = (x) => { x %= S; return x > S / 2 ? x - S : x < -S / 2 ? x + S : x; };
+const ahead = (a, b) => wrapD(a.d - b.d);
 const TURN3_LP = lapPos(T3) - 0;                              // ≈ 225.7
 const TURN4_EXIT_LP = lapPos(0) + 0;                          // front straight begins
 
@@ -397,7 +433,7 @@ class Rider {
     this.power = 0; this.brake = 0; this.sprint = false; this.energy = CFG.wPrime; this.effortW = 0; this.gassed = false; this.signalT = 0;
     this.draft = 0; this.draftFrom = null; this.push = 0;
     this.vaAlong = 0; this.vaLat = 0; this.shift = 0;
-    this.f = {}; this.exLap = N_SET; this.armed = false; this.exchanged = false; this.penalty = 0; this.handoff = null;
+    this.f = {}; this.exLap = N_SET; this.armed = false; this.exCount = 0; this.lapsLed = 0; this.cheerT = 0; this.set = null; this.finished = false; this.finishT = 0; this.finLaps = 0; this.penalty = 0; this.handoff = null;
     this.pit = 0; this.active = false; this.st = 0; this.phase = rand(0, 6.28); this.lean = 0; this.touchT = 0; this.skid = 0;
     this.lapCross = []; this.lastLaps = -99; this.topV = 0; this.draftTime = 0; this.windTime = 0; this.sprintUsed = 0;
     this.wobble = 0; this.safeT = 0; this.crashed = false; this.crash = null; this.pileUp = false; this.bumps = { side: { t: -9, with: null }, rear: { t: -9, with: null } }; this.wrecks = 0;
@@ -428,7 +464,7 @@ function computeDrafts(list) {
     let keep = 1, best = 0, from = null, fromCenter = 0;
     for (const Lr of list) {
       if (Lr === F) continue;
-      const c = Lr.d - F.d;
+      const c = ahead(Lr, F);
       if (c < 0.3 || c > 16) continue;
       const g = Math.max(c - CFG.bikeLen, 0);
       const center = Lr.u + Math.max(c - 0.6, 0) * Lr.shift;
@@ -466,7 +502,7 @@ function integrate(r, dt) {
   let nu = clamp(r.u + want * dt, 0.35, W - 0.35);
   for (const o of riders) {
     if (o === r || !o.active) continue;
-    if (Math.abs(o.d - r.d) < CFG.bikeLen && Math.abs(o.u - nu) < CFG.width && Math.abs(o.u - r.u) >= Math.abs(o.u - nu) - 1e-6) {
+    if (Math.abs(ahead(o, r)) < CFG.bikeLen && Math.abs(o.u - nu) < CFG.width && Math.abs(o.u - r.u) >= Math.abs(o.u - nu) - 1e-6) {
       // only steering toward them counts (the wobble's own wander doesn't)
       if (r.isPlayer || o.isPlayer) bump(r, o, 'side', Math.max(0, steer * Math.sign(o.u - r.u)), dt);
       nu = r.u; want = 0; break;
@@ -496,13 +532,13 @@ function updateEnergy(r, dt) {
 function resolveCollisions() {
   const act = riders.filter((r) => r.active).sort((a, b) => b.d - a.d);
   for (let i = 1; i < act.length; i++) {
-    const r = act[i];
     for (let j = 0; j < i; j++) {
-      const o = act[j];
+      let r = act[i], o = act[j];
       if (!r.active || !o.active) continue;
-      const c = o.d - r.d;
-      if (c < CFG.bikeLen && c > -0.5 && Math.abs(o.u - r.u) < CFG.width) {
-        r.d = o.d - CFG.bikeLen;
+      let c = ahead(o, r);
+      if (c <= -0.5) { c = -c; [r, o] = [o, r]; }   // a lap apart: whoever is further round the track is in front
+      if (c < CFG.bikeLen && Math.abs(o.u - r.u) < CFG.width) {
+        r.d -= CFG.bikeLen - c;
         const closing = r.v - o.v;
         if ((r.isPlayer || o.isPlayer) && closing > 0.6) bump(r, o, 'rear', closing, simDt);
         if (!r.active) continue;
@@ -524,9 +560,9 @@ function holdWheel(r) {
   // off, sprint, or they get away. A nearer wheel in your way takes over.
   let o = r.lock;
   const cand = r.draft >= CFG.magnetDraft ? r.draftFrom : null;
-  if (cand && cand.active && (!o || cand.d < o.d)) o = cand;
-  if (o && (!o.active || o.armed || !hands && !r.sprint || o.d - r.d > CFG.magnetRange || o.d - r.d < CFG.bikeLen - 0.4)) o = null;
-  const c = o ? o.d - r.d : 0, center = o ? o.u + Math.max(c - 0.6, 0) * o.shift : 0;
+  if (cand && cand.active && (!o || ahead(cand, r) < ahead(o, r))) o = cand;
+  if (o && (!o.active || o.armed || !hands && !r.sprint || ahead(o, r) > CFG.magnetRange || ahead(o, r) < CFG.bikeLen - 0.4)) o = null;
+  const c = o ? ahead(o, r) : 0, center = o ? o.u + Math.max(c - 0.6, 0) * o.shift : 0;
   if (o && Math.abs(center - r.u) > 2.4) o = null;
   r.lock = r.sprint ? null : o;
   if (!o) return;
@@ -535,7 +571,7 @@ function holdWheel(r) {
     // on either side you're boxed in, and you sit up behind the wheel rather than ride into it.
     let boxedIn = false;
     if (hands && c < 5 && Math.abs(o.u - r.u) < CFG.width + 0.3) {
-      const off = CFG.width + 0.35, free = (u) => u > 0.5 && u < RACE_U_MAX && !riders.some((q) => q !== r && q !== o && q.active && Math.abs(q.d - r.d) < CFG.bikeLen + 0.6 && Math.abs(q.u - u) < CFG.width);
+      const off = CFG.width + 0.35, free = (u) => u > 0.5 && u < RACE_U_MAX && !riders.some((q) => q !== r && q !== o && q.active && Math.abs(ahead(q, r)) < CFG.bikeLen + 0.6 && Math.abs(q.u - u) < CFG.width);
       const pref = r.u >= o.u ? 1 : -1;
       const side = free(o.u + pref * off) ? pref : free(o.u - pref * off) ? -pref : 0;
       if (side) r.targetU = o.u + side * off;
@@ -554,7 +590,7 @@ function holdWheel(r) {
 // Sit `gap` metres off o's wheel and match their speed: work out the push that closes to that gap,
 // and give the rider no more power than that needs.
 function keepGap(r, o, gap) {
-  const c = o.d - r.d;
+  const c = ahead(o, r);
   const vDes = o.v + clamp((c - CFG.bikeLen - gap) * 1.2, -1.5, 2.5);
   const aDes = (vDes - r.v) * 4;
   const Fres = CFG.Crr * CFG.mass * CFG.g - 0.5 * CFG.rho * CFG.CdA * Math.hypot(r.vaAlong, r.vaLat) * r.vaAlong * (1 - r.draft) * (1 - r.push);
@@ -572,7 +608,7 @@ function aiHoldWheel(r) {
   let best = null, bc = 1e9;
   for (const o of riders) {
     if (o === r || !o.active) continue;
-    const c = o.d - r.d;
+    const c = ahead(o, r);
     if (c > CFG.bikeLen - 0.4 && c < CFG.magnetRange && c < bc && Math.abs(o.u - r.u) < CFG.width + 0.15) { bc = c; best = o; }
   }
   if (best) keepGap(r, best, best.isPlayer ? CFG.botGapPlayer : CFG.botGap);
@@ -584,12 +620,12 @@ function aiHoldWheel(r) {
 const pull = { bot: null, off: 0 };
 function pullOffCheck(dt) {
   const P = player;
-  if (!P || !P.active || P.exchanged || P.exBusy || P.sprint || !game.control) { pull.bot = null; pull.off = 0; return; }
+  if (!P || !P.active || P.finished || P.exBusy || P.sprint || !game.control) { pull.bot = null; pull.off = 0; return; }
   const behind = (lead, maxGap, self) => {   // nearest bot in lead's lane, on their wheel
     let best = null, bc = 1e9;
     for (const q of riders) {
-      if (q === lead || q === P || q === self || !q.active || q.exchanged || q.armed || q.pileUp) continue;
-      const c = lead.d - q.d;
+      if (q === lead || q === P || q === self || !q.active || q.finished || q.armed || q.pileUp) continue;
+      const c = ahead(lead, q);
       if (c > CFG.bikeLen - 0.2 && c < CFG.bikeLen + maxGap && c < bc && Math.abs(lead.u - q.u) < CFG.width + 0.15) { bc = c; best = q; }
     }
     return best;
@@ -597,7 +633,7 @@ function pullOffCheck(dt) {
   const now = behind(P, 3);
   if (now) pull.bot = now;                                      // the bot on your wheel
   const b = pull.bot;
-  if (!b || !b.active || P.d - b.d > CFG.bikeLen + 4 || P.d - b.d < 0 || b.ai.attack > 0 || b.ai.chase) { pull.bot = null; pull.off = 0; return; }
+  if (!b || !b.active || ahead(P, b) > CFG.bikeLen + 4 || ahead(P, b) < 0 || b.ai.attack > 0 || b.ai.chase) { pull.bot = null; pull.off = 0; return; }
   // Count how far you steer off your line in one direction (being carried along by a wheel you're
   // locked onto doesn't count).
   const steering = Math.abs(input.steer) > CFG.magnetBreak && Math.abs(P.uDot) > 0.4 && Math.sign(P.uDot) === Math.sign(input.steer);
@@ -619,7 +655,7 @@ function pullOffCheck(dt) {
 // when the player steers their way, so pulling off a wheel doesn't put you into someone.
 function giveRoom(r) {
   const P = player;
-  if (!P || !P.active || P.exchanged || r.pileUp || Math.abs(P.d - r.d) > CFG.bikeLen + 0.15) return;
+  if (!P || !P.active || P.finished || r.pileUp || Math.abs(ahead(P, r)) > CFG.bikeLen + 0.15) return;
   const side = r.u >= P.u ? 1 : -1, room = CFG.botRoom + (P.uDot * side > 0.3 ? 1.6 : 0);   // far enough that they move at full speed
   const cur = (r.targetU - P.u) * side;
   if (cur < room) {
@@ -632,19 +668,20 @@ function giveRoom(r) {
 // ---------- AI ----------
 function nearestAhead(r, maxC = 30) {
   let best = null, bc = 1e9;
-  for (const o of riders) { if (o === r || !o.active) continue; const c = o.d - r.d; if (c > 0.3 && c < maxC && c < bc) { bc = c; best = o; } }
+  for (const o of riders) { if (o === r || !o.active) continue; const c = ahead(o, r); if (c > 0.3 && c < maxC && c < bc) { bc = c; best = o; } }
   return best ? { o: best, c: bc } : null;
 }
 
 function aiControl(r, dt) {
   const A = r.ai, sl = lapPos(r.d);
   r.ease = 0;
+  if (r.finished) { r.sprint = false; r.power = 140; r.brake = 0; r.targetU = Math.min(r.targetU, RACE_U_MAX); return; }   // across the line: roll it out
   if (r.armed && exchangeApproach(r, true)) return;
   // Got passed by the player on a sprint? Answer it: chase their wheel and empty the whole tank.
   const P = player;
-  if (P && P.active && !P.exchanged && !r.exchanged) {
-    const wasBehind = A.pBehind, isAhead = P.d > r.d;
-    if (wasBehind && isAhead && P.sprint && Math.abs(P.u - r.u) < 6 && P.d - r.d < 8 && !r.gassed && nrg(r) > 0.07 && !A.chase) {
+  if (P && P !== r && P.active && !P.finished) {
+    const gapP = ahead(P, r), wasBehind = A.pBehind, isAhead = gapP > 0;
+    if (wasBehind && isAhead && P.sprint && Math.abs(P.u - r.u) < 6 && gapP < 8 && !r.gassed && nrg(r) > 0.07 && !A.chase) {
       A.chase = true; A.attack = 0; A.bridging = false;
       if (P.isPlayer) flash(`${r.team.short} RESPONDS`, 'They\'re emptying the tank to chase you', 1.6);
     }
@@ -654,7 +691,7 @@ function aiControl(r, dt) {
     if (r.gassed || r.energy <= 0) A.chase = false;
     else {
       r.sprint = true;
-      const c = P.d - r.d;   // tuck into the player's wake (it slides with the crosswind)
+      const c = ahead(P, r);   // tuck into the player's wake (it slides with the crosswind)
       r.targetU = clamp(P.u + Math.max(Math.min(c, 2.4) - 0.6, 0) * P.shift + (c < CFG.bikeLen + 0.15 ? (r.u < P.u ? -CFG.botRoom : CFG.botRoom) : 0), 0.6, RACE_U_MAX);
       r.power = A.sprintW; r.brake = 0;
       giveRoom(r); r.demandW = r.power; aiHoldWheel(r);
@@ -664,7 +701,7 @@ function aiControl(r, dt) {
   // In the line that's coming through after the player swung off: stay on the wheel in front.
   if (A.trainT > 0) {
     A.trainT -= dt;
-    const t = A.train, c = t && t.active && !t.armed ? t.d - r.d : -1;
+    const t = A.train, c = t && t.active && !t.armed ? ahead(t, r) : -1;
     if (c > 0.3 && c < 25) {
       r.targetU = clamp(t.u + Math.max(Math.min(c, 2.4) - 0.6, 0) * t.shift, 0.6, RACE_U_MAX);
       // Jump when the wheel in front jumps, and close any gap that opens. keepGap stops the overrun.
@@ -686,7 +723,7 @@ function aiControl(r, dt) {
       A.lead = 0; A.soft = false;
       r.targetU = clamp(near.o.u + Math.max(Math.min(near.c, 2.4) - 0.6, 0) * near.o.shift, 0.6, W - 1);
       if (near.c > 9 && r.draft < 0.06 && nrg(r) > 0.4 && !r.gassed && !r.sprint) { r.sprint = true; A.bridging = true; }
-      const late = raceLaps(r.d) >= r.exLap - 1 && !r.exchanged;
+      const late = raceLaps(r.d) >= r.exLap - 1;
       if (!late && !A.bridging && nrg(r) > 0.65 && !r.gassed && Math.random() < 0.0025 * A.aggr) {
         A.attack = rand(4, 8); r.sprint = true;
         r.targetU = clamp(near.o.u + (near.o.u < 5 ? 1.5 : -1.5), 0.6, W - 1);
@@ -704,7 +741,7 @@ function aiControl(r, dt) {
   // A wreck on the track: riders right behind fixate on it and pile in, everyone else swings around it.
   const z = wreckZone;
   if (z) {
-    const gap = z.d - r.d;
+    const gap = wrapD(z.d - r.d);
     if (r.pileUp) r.targetU = z.u;
     else if (gap > -2 && gap < 32 && game.t - z.t0 < 9) {
       let side = r.u >= z.u ? 1 : -1, tgt = z.u + side * 2.9;
@@ -713,7 +750,7 @@ function aiControl(r, dt) {
     }
   }
   r.power = r.sprint ? A.sprintW : A.soft ? A.tempo * 0.82 : A.tempo;
-  if (r.exchanged && r.freshT > 0) { r.freshT -= dt; r.power *= 1.05; }
+  if (r.freshT > 0) { r.freshT -= dt; r.power *= 1.05; }
   r.brake = 0;
   giveRoom(r); r.demandW = r.power; aiHoldWheel(r);
 }
@@ -750,7 +787,8 @@ function exchangeApproach(r, isAI) {
 }
 
 function checkExchange(r, now) {
-  if (r.exchanged || !r.active) return;
+  if (!r.active || r.finished) return;
+  if (r.exLap >= game.totalLaps) r.exLap = Infinity;       // that pass of the pit would come after the finish
   const dist = exDist(r);
   const wasArmed = r.armed;
   // AI teams come in on a set lap. The player is armed from the moment the coach says yes.
@@ -766,8 +804,14 @@ function checkExchange(r, now) {
   }
   if (dist < -CFG.pitLen - 0.5) {                          // went past the pit without handing off
     r.exLap++; r._hotWarned = false; r.misses = (r.misses || 0) + 1;
-    // The player gets one more lap to make the exchange; a second miss ends the race.
-    if (r.isPlayer) { if (r.misses >= 2) forfeit(r); else { flash('MISSED THE EXCHANGE', 'One more chance: exchange next lap or you are out', 4); buzz([60, 40, 60]); } }
+    // The player gets one more lap to make the exchange. A second miss calls it off and costs time.
+    if (r.isPlayer) {
+      buzz([60, 40, 60]);
+      if (r.misses >= 2) {
+        r.misses = 0; r.exLap = Infinity; r.armed = false; r._lastPhase = null; r.penalty += CFG.penaltySec;
+        flash('EXCHANGE CALLED OFF', `Missed your pit twice: +${CFG.penaltySec} s. Signal again as you ride past it`, 4);
+      } else flash('MISSED THE EXCHANGE', 'Go around and bring it in next lap', 4);
+    }
     return;
   }
   if (dist <= 0 && dist >= -CFG.pitLen - 0.4 && r.u >= PIT_U - 0.3) {
@@ -777,23 +821,25 @@ function checkExchange(r, now) {
 }
 
 // The player calls the exchange. Riding past the pit they signal, and the coach answers: yes if at
-// least half the energy bar is gone (come in next lap), otherwise "ride harder" and go around again.
+// least half the energy bar is gone or the set is coachLaps old (come in next lap), otherwise
+// "ride harder" and go around again.
 function pitRel(r) { let rel = lapPos(r.d) - pitLapPos(r.pit); if (rel > S / 2) rel -= S; else if (rel < -S / 2) rel += S; return rel; }
-const canSignal = (r) => game.state === 'race' && game.control && r.active && !r.exchanged && !r.armed;
+const canSignal = (r) => game.state === 'race' && game.control && r.active && !r.finished && !r.armed;
 function atPit(r) { const rel = pitRel(r); return rel > -CFG.signalLead && rel < CFG.pitLen + CFG.signalPast; }
 function signalExchange() {
   const r = player;
   if (!r || game.paused || cine || !canSignal(r)) return;
   if (!atPit(r)) { flash('NOT AT YOUR PIT', `Signal as you ride past pit ${r.pit + 1} (the blue square on the map)`, 1.8); return; }
-  const used = Math.round((1 - nrg(r)) * 100);
-  if (nrg(r) > CFG.coachEnergy) {
+  const used = Math.round((1 - nrg(r)) * 100), setLaps = (r.d - r.set.d0) / S;
+  if (nrg(r) > CFG.coachEnergy && setLaps < CFG.coachLaps) {
     r.signalT = 1.2; r.coachNo = (r.coachNo || 0) + 1; buzz([50, 40, 50]); sfx.tone(196, 0.28, 'sawtooth', 0.12, 150);
-    flash('COACH: "RIDE HARDER!"', `Only ${used}% of your energy burned. Get to ${Math.round((1 - CFG.coachEnergy) * 100)}% and signal again next lap`, 3);
+    flash('COACH: "RIDE HARDER!"', `${used}% burned, ${setLaps.toFixed(1)} laps into your set. Burn ${Math.round((1 - CFG.coachEnergy) * 100)}% or ride ${CFG.coachLaps} laps, then signal again`, 3.2);
     return;
   }
   // Yes: the exchange is the next pass of the pit, a lap from here.
-  const base = LINE + S + pitLapPos(r.pit);
-  r.exLap = Math.ceil((r.d + S / 2 - base) / S);
+  const base = LINE + S + pitLapPos(r.pit), lapN = Math.ceil((r.d + S / 2 - base) / S);
+  if (lapN >= game.totalLaps) { r.signalT = 1.2; flash('COACH: "NO TIME!"', 'The finish comes before your next pass of the pit. Ride it home', 3); return; }
+  r.exLap = lapN;
   r.armed = true; r.signalT = 3; r.sprint = false; r._lastPhase = 'signal'; r._hotWarned = false;
   sfx.ding(); buzz(30);
   flash('COACH: "BRING IT IN!"', `Exchange next lap. Burn in ${Math.round(exDist(r) - EX.burn)} m, pit ${r.pit + 1}`, 3.2);
@@ -805,17 +851,25 @@ function doHandoff(r, now) {
   const avail = PIT_SP + CFG.pitLen - into;                // to the end of the next pit
   const pen = stopDist > avail ? CFG.penaltySec : 0;
   r.penalty += pen;
-  const posBefore = positionOf(r);
-  r.exchanged = true; r.armed = false; r.freshT = 25; r.brake = 0; r.ease = 0; r.onWheel = null;
+  const posBefore = positionOf(r), done = r.set;
+  r.exCount++; r.armed = false; r.freshT = 25; r.brake = 0; r.ease = 0; r.onWheel = null; r.lock = null;
+  r.misses = 0; r.signalT = 0; r._lastPhase = null; r._hotWarned = false; r.wobble = 0;
   r.handoff = { vh, pen, t: now, posBefore, stopDist, avail };
+  r.exLap = r.isPlayer ? Infinity : nextExLap(r.exLap);    // rivals ride another set; the player calls their own
   r.v = Math.max(vh * 0.85, 3);                            // fresh rider was already running
-  r.energy = CFG.wPrime; r.effortW = 0; r.gassed = false; r.sprint = false;   // fresh rider
-  r.targetU = 3; r.ai.lead = 0; r.ai.attack = 0; r.ai.bridging = false;
+  r.energy = CFG.wPrime; r.effortW = 0; r.gassed = false; r.sprint = false;   // fresh rider: full bar, sprint ready
+  r.targetU = 3; r.ai.lead = 0; r.ai.attack = 0; r.ai.bridging = false; r.ai.chase = false;
+  r.set = newSet(r, posBefore);
   spawnWalker(r, vh);
   const crew = pitCrew.find((c) => c.rider === r); if (crew?.waiting) crew.waiting.root.visible = false;
-  r.model.setLook(1);
-  if (r.isPlayer) { $('msg').classList.remove('show'); msgT = 0; onPlayerExchange(r, now); }
+  r.model.setLook(r.exCount % 2);
+  if (r.isPlayer) { $('msg').classList.remove('show'); msgT = 0; onPlayerExchange(r, done); }
 }
+// Rivals exchange every N_SET laps, give or take one, and stop when the finish is too close to bother.
+function nextExLap(from) { const n = from + Math.max(2, N_SET - (Math.random() < 0.5 ? 1 : 0)); return n > game.totalLaps - 2 ? Infinity : n; }
+// A set is one rider's turn on the bike. This is where it started, for the summary at the next exchange.
+function newSet(r, pos) { return { t0: game.t, d0: r.d, pos0: pos, i0: r.lapCross.length, draft0: r.draftTime, wind0: r.windTime, sprint0: r.sprintUsed }; }
+const lapTimes = (c) => { const t = []; for (let i = 1; i < c.length; i++) t.push(c[i] - c[i - 1]); return t; };
 
 // ---------- Quality tiers ----------
 // One look, three budgets. Phones get smaller textures and shadow maps and a thinner crowd, and the
@@ -1367,8 +1421,8 @@ function buildPerson(shirtMat, skin, { helmet = null, shorts = '#151515', sleeve
   else { P.hair = new THREE.Mesh(new THREE.SphereGeometry(0.111, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.55), mat(['#2a1d14', '#4a3524', '#16120f', '#8a6a3c'][(Math.random() * 4) | 0], { roughness: 0.9 })); body.add(P.hair); }
   const H = new THREE.Vector3(), K = new THREE.Vector3(), A = new THREE.Vector3(), Sh = new THREE.Vector3(), E = new THREE.Vector3(), Hd = new THREE.Vector3();
   function anim(mode, ph, amp = 1) {
-    const run = mode === 'run';
-    const bob = run ? Math.abs(Math.sin(ph)) * 0.05 * amp : 0;
+    const run = mode === 'run', cheer = mode === 'cheer';   // cheer: arms in the air, bouncing on the spot
+    const bob = run ? Math.abs(Math.sin(ph)) * 0.05 * amp : cheer ? Math.abs(Math.sin(ph)) * 0.04 * amp : 0;
     H.set(0, 0.92 + bob, 0);
     for (let i = 0; i < 2; i++) {
       const side = i ? 1 : -1, p = ph + i * Math.PI;
@@ -1387,8 +1441,8 @@ function buildPerson(shirtMat, skin, { helmet = null, shorts = '#151515', sleeve
     place(P.yoke, _a.set(Sh.x, Sh.y - 0.02, -0.17), _b.set(Sh.x, Sh.y - 0.02, 0.17));
     for (let i = 0; i < 2; i++) {
       const side = i ? 1 : -1, p = ph + i * Math.PI + Math.PI;
-      const hx = Sh.x + (run ? Math.sin(p) * 0.28 * amp : 0.03), hy = Sh.y - (run ? 0.42 : 0.56);
-      ik(Sh.x, Sh.y, hx, hy, 0.3, 0.3, -1, E, Hd);
+      const hx = Sh.x + (run ? Math.sin(p) * 0.28 * amp : cheer ? 0.07 + Math.sin(p) * 0.07 : 0.03), hy = cheer ? Sh.y + 0.5 + Math.sin(ph * 2 + i) * 0.05 : Sh.y - (run ? 0.42 : 0.56);
+      ik(Sh.x, Sh.y, hx, hy, 0.3, 0.3, cheer ? 1 : -1, E, Hd);
       const z = side * 0.215;
       place(P.ua[i], _a.set(Sh.x, Sh.y - 0.02, z), _b.set(E.x, E.y, z));
       place(P.fa[i], _a.set(E.x, E.y, z), _b.set(Hd.x, Hd.y, z));
@@ -1477,7 +1531,7 @@ function buildRider(team, num) {
   const H = V(0, 0), K = V(0, 0), A = V(0, 0), Sh = V(0, 0), E = V(0, 0), Hd = V(0, 0);
   function setLook(i) { helm.material = helmMat(looks[i] === looks[0] && i === 1 ? '#222222' : looks[i]); B.head.material = B.neck.material = mat(SKINS[(Math.random() * SKINS.length) | 0], { roughness: 0.6 }); }
   // st: 0 seated → 1 standing sprint. signal: left arm up (exchange signal).
-  function pose(phase, st, signal, gassed, braking) {
+  function pose(phase, st, signal, gassed, braking, cheer) {
     cranks.rotation.z = -phase;
     const sway = st * 0.035 * Math.sin(phase * 2);
     H.set(lerp(-0.23, -0.1, st) + sway, lerp(0.985, 1.09, st) + (gassed ? Math.sin(phase * 0.5) * 0.01 : 0), 0);
@@ -1492,16 +1546,17 @@ function buildRider(team, num) {
       place(B.foot[i], _a.set(px - 0.08, py + 0.025, z), _b.set(px + 0.1, py + 0.01, z));
     }
     place(B.hips, _a.set(H.x, H.y, -0.075), _b.set(H.x, H.y, 0.075));
-    const ang = lerp(0.72, 0.5, st) - (braking ? -0.15 : 0);
+    const ang = cheer ? 1.2 : lerp(0.72, 0.5, st) - (braking ? -0.15 : 0);   // cheer: sitting up, no hands
     Sh.set(H.x + Math.cos(ang) * 0.55, H.y + Math.sin(ang) * 0.55, 0);
     place(B.torso, _a.set(H.x, H.y, 0), _b.copy(Sh), 0.118, 0.185);
     place(B.yoke, _a.set(Sh.x - 0.01, Sh.y - 0.015, -0.165), _b.set(Sh.x - 0.01, Sh.y - 0.015, 0.165));
     for (let i = 0; i < 2; i++) {
       const z = i ? 0.2 : -0.2;
       let hx = lerp(0.535, 0.575, st), hy = lerp(0.895, 0.86, st);
-      if (signal && i === 0) { hx = Sh.x + 0.1; hy = Sh.y + 0.55; }
-      ik(Sh.x, Sh.y, hx, hy, 0.3, 0.32, signal && i === 0 ? 1 : -1, E, Hd);
-      const zz = signal && i === 0 ? -0.32 : z;
+      const up = cheer || (signal && i === 0);
+      if (up) { hx = Sh.x + (cheer ? 0.05 + 0.05 * Math.sin(phase * 2 + i * 2.2) : 0.1); hy = Sh.y + 0.55; }
+      ik(Sh.x, Sh.y, hx, hy, 0.3, 0.32, up ? 1 : -1, E, Hd);
+      const zz = cheer ? z * 1.8 : up ? -0.32 : z;
       place(B.ua[i], _a.set(Sh.x, Sh.y - 0.01, z * 0.98), _b.set(E.x, E.y, (z + zz) / 2));
       place(B.fa[i], _a.set(E.x, E.y, (z + zz) / 2), _b.set(Hd.x, Hd.y, zz));
       B.hand[i].position.set(Hd.x + 0.01, Hd.y, zz);
@@ -2213,7 +2268,7 @@ scene.add(paceCar);
 const WOBBLE_DECAY = 0.33;
 function bump(a, b, kind, sev, dt) {
   const p = a.isPlayer ? a : b, other = a.isPlayer ? b : a;
-  if (game.state !== 'race' || cine || !p.active || p.exchanged || !other.active) return;
+  if (game.state !== 'race' || cine || game.exClip || !p.active || p.finished || !other.active) return;
   if (kind === 'side' && sev < 0.15) return;  // just riding alongside, not moving into them
   other.touchT = 0.5;
   if (p.safeT > 0) return;
@@ -2274,11 +2329,11 @@ function startWreck(p, other) {
   wreckZone = { t0: game.t, d: p.d, u: p.u };
   crashRider(p, side); crashRider(other, -side);
   // Riders right on your wheel go down with you; a few more just behind can't avoid it and pile in.
-  const behind = riders.filter((r) => r.active && r.d < p.d + 1.5 && r.d > p.d - 24 && Math.abs(r.u - p.u) < 3.2).sort((a, b) => b.d - a.d);
+  const behind = riders.filter((r) => r.active && ahead(p, r) > -1.5 && ahead(p, r) < 24 && Math.abs(r.u - p.u) < 3.2).sort((a, b) => ahead(p, a) - ahead(p, b));
   let n = 0;
   for (const r of behind) {
     if (n >= 3) break;
-    if (p.d - r.d < 2.4) { crashRider(r); n++; }
+    if (ahead(p, r) < 2.4) { crashRider(r); n++; }
     else if (Math.random() < 0.85) { r.pileUp = true; n++; }
   }
   const f = tp(p.d, p.u);
@@ -2354,7 +2409,7 @@ function respawnRider(r) {
   m.lean.position.set(0, 0, 0); m.lean.rotation.set(0, 0, 0); m.root.quaternion.identity(); m.root.position.y = 0;
   r.d = c.bike.d; r.u = clamp(c.bike.u, 0.8, RACE_U_MAX - 0.4);
   for (let k = 0; k < 8; k++) {
-    if (!riders.some((o) => o !== r && o.active && Math.abs(o.d - r.d) < 2.4 && Math.abs(o.u - r.u) < 1.0)) break;
+    if (!riders.some((o) => o !== r && o.active && Math.abs(ahead(o, r)) < 2.4 && Math.abs(o.u - r.u) < 1.0)) break;
     r.u = r.u + 1.1 > RACE_U_MAX - 0.4 ? 0.8 + ((k * 1.1) % 4) : r.u + 1.1;
   }
   r.targetU = r.u; r.v = 1.8; r.uDot = 0; r.lean = 0; r.sprint = false; r.brake = 0;
@@ -2372,8 +2427,8 @@ function updateWrecks(dt) {
     const age = game.t - z.t0;
     for (const r of riders) {
       if (!r.pileUp) continue;
-      if (!r.active || age > 5 || r.d > z.d + 3) { r.pileUp = false; continue; }
-      if (r.d >= z.d - 1.4 && Math.abs(r.u - z.u) < 2.2) { crashRider(r); sfx.crash(0.5); }
+      if (!r.active || age > 5 || wrapD(r.d - z.d) > 3) { r.pileUp = false; continue; }
+      if (wrapD(r.d - z.d) >= -1.4 && Math.abs(r.u - z.u) < 2.2) { crashRider(r); sfx.crash(0.5); }
     }
     if (age > 9 && !riders.some((r) => r.pileUp)) wreckZone = null;
   }
@@ -2501,6 +2556,10 @@ function updateCamera(dt, target) {
     // Exchange: from the infield side, wide.
     _cp.set(_cl.x - f.rx * 9 - f.hx * 3, 3.2, _cl.z - f.rz * 9 - f.hz * 3);
     cam.pos.lerp(_cp, 1 - Math.exp(-dt * 2.5)); cam.look.lerp(_t.set(_cl.x + f.hx * 2, 0.9, _cl.z + f.hz * 2), 1 - Math.exp(-dt * 4));
+  } else if (cam.mode === 'exch') {
+    // Exchange clip: a fixed camera on the apron just past the pit, panning with the bike.
+    if (game.exClip) cam.pos.copy(game.exClip.cam);
+    cam.look.lerp(_t.set(_cl.x, 0.9, _cl.z), 1 - Math.exp(-dt * 6));
   } else {
     // Flying chase cam
     const back = portrait ? 5.5 : 5.0, up = portrait ? 3.5 : 2.65;
@@ -2535,6 +2594,7 @@ function touchSteer() {
 }
 canvas.addEventListener('pointerdown', (e) => {
   e.preventDefault(); initAudio();
+  if (game.finCine) skipFinish();
   touches.set(e.pointerId, { x0: e.clientX, x: e.clientX, mode: 'side' });
   try { canvas.setPointerCapture(e.pointerId); } catch {}
 });
@@ -2590,7 +2650,9 @@ function readSteer() {
 function sprintPress() {
   initAudio();
   if (cine) { if (cine.rt > 1.2 && !game.paused) cine.rt = Math.max(cine.rt, 4.9); return; }   // tap to skip the crash replay
-  if (!player || game.state !== 'race' || player.exchanged || game.paused) return;
+  if (game.finCine) { skipFinish(); return; }
+  if (game.exClip) { if (!game.paused) rideOn(); return; }   // tap to skip the exchange clip
+  if (!player || game.state !== 'race' || player.finished || game.paused) return;
   if (!game.control) return;
   if (player.sprint) { player.sprint = false; return; }
   if (player.gassed) { flash('GASSED', 'Get on a wheel to recover'); return; }
@@ -2646,7 +2708,7 @@ addEventListener('keydown', (e) => {
   else if (e.code === 'KeyF') toggleFull();
   else if (e.code === 'KeyR' && (game.state === 'race' || game.state === 'pace')) { setPaused(false); startRace(); }
   else if (e.code === 'KeyL') restartAtLine();
-  else if (e.code === 'Enter') { if (game.state === 'menu') $('go').click(); else if (game.state === 'results') $('again')?.click(); else if (game.state === 'pace') $('skip').click(); }
+  else if (e.code === 'Enter') { if (game.finCine) skipFinish(); else if (game.exClip) rideOn(); else if (game.state === 'menu') $('go').click(); else if (game.state === 'results') $('again')?.click(); else if (game.state === 'pace') $('skip').click(); }
 });
 const buzz = (ms) => { try { navigator.vibrate?.(ms); } catch {} };
 
@@ -2667,14 +2729,48 @@ function initAudio() {
   musicInit(master);
 }
 
-// ---------- Music: a synthesized rave track (nothing licensed, nothing downloaded) ----------
-// 132 BPM, A minor (Am · F · C · G). Kick with sidechain pumping, offbeat bass, claps, hats, supersaw
-// stabs and an arp. Muffled on the menu and pace lap, the drop hits at the green flag, a sprint opens
-// it up, and it breaks down while you come into the pits.
-const music = { on: true, bpm: 132, step: 0, next: 0, level: 0, sprint: 0, breakdown: false, timer: null };
+// ---------- Music: synthesized tracks (nothing licensed, nothing downloaded) ----------
+// Six tracks, each with its own tempo, key, drums, bass line, chords, arp and lead melody. A track
+// runs through a 64-bar form (intro, main, lead, breakdown with a riser, drop, outro) and then the
+// next one comes in, so a long race keeps changing. It also follows the race: muffled on the menu
+// and pace lap, the drop hits at the green flag, a sprint opens it up, it thins out as you come
+// into the pits, every exchange starts a new track, and the last two laps get a track of their own.
+const music = { on: true, pos: 0, next: 0, level: 0, sprint: 0, breakdown: false, timer: null, track: 0, pending: null, final: false };
 try { music.on = localStorage.getItem('l5.music') !== '0'; } catch {}
-let mBus, mFilt, mDuck, whiteBuf;
-const CHORDS = [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]]; // Am F C G (MIDI)
+let mBus, mFilt, mDuck, mSend, mDelay, whiteBuf, trackT = 0;
+const FORM_BARS = 64, FINAL_TRACK = 5;
+// chords are MIDI triads, one per bar (or per `bpc` bars). Lead notes are [step, note, length in
+// 16ths]: a MIDI note, or with `rel` an index into the chord's tones so the tune follows the chords.
+const TRACKS = [
+  { name: 'Green Flag', bpm: 132, drums: 'four', bass: 'roll', chords: [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]],   // A minor rave
+    stab: { steps: [0, 3, 6, 10], voice: 'saw' }, arp: { wave: 'square', every: 1, pat: [0, 1, 2], oct: 24, vol: 0.03 },
+    lead: { wave: 'sawtooth', len: 64, notes: [[0, 76, 3], [3, 74, 3], [6, 72, 2], [8, 69, 4], [12, 72, 2], [14, 74, 2], [16, 72, 6], [22, 69, 2], [24, 77, 4], [28, 76, 4], [32, 76, 3], [35, 79, 3], [38, 76, 2], [40, 72, 4], [44, 74, 2], [46, 76, 2], [48, 74, 6], [54, 71, 2], [56, 67, 4], [60, 71, 2], [62, 74, 2]] } },
+  { name: 'Back Straight', bpm: 124, drums: 'four', bass: 'house', chords: [[50, 53, 57], [46, 50, 53], [53, 57, 60], [48, 52, 55]],   // D minor house
+    stab: { steps: [2, 6, 10, 14], voice: 'pluck' }, arp: { wave: 'triangle', every: 2, pat: [0, 2, 3, 2, 1, 2, 3, 4], oct: 24, vol: 0.06 },
+    lead: { wave: 'square', len: 64, notes: [[0, 69, 2], [3, 74, 3], [6, 77, 2], [10, 76, 2], [12, 74, 4], [16, 74, 3], [19, 77, 3], [22, 74, 2], [26, 70, 2], [28, 72, 4], [32, 72, 2], [35, 77, 3], [38, 81, 2], [42, 79, 2], [44, 77, 4], [48, 76, 3], [51, 79, 3], [54, 76, 2], [56, 72, 4], [60, 76, 2], [62, 79, 2]] } },
+  { name: 'Turn Four', bpm: 138, drums: 'four', bass: 'roll', chords: [[52, 55, 59], [48, 52, 55], [55, 59, 62], [50, 54, 57]],   // E minor trance
+    stab: { steps: [2, 6, 10, 14], voice: 'saw' }, arp: { wave: 'sawtooth', every: 1, pat: [0, 2, 3, 2, 4, 3, 2, 1], oct: 24, vol: 0.022 },
+    lead: { wave: 'sawtooth', len: 64, notes: [[0, 71, 4], [4, 76, 4], [8, 79, 6], [14, 78, 2], [16, 76, 6], [22, 79, 2], [24, 76, 4], [28, 72, 4], [32, 74, 4], [36, 79, 4], [40, 83, 6], [46, 81, 2], [48, 81, 4], [52, 78, 4], [56, 74, 4], [60, 78, 2], [62, 81, 2]] } },
+  { name: 'Slipstream', bpm: 172, drums: 'break', bass: 'reese', bpc: 2, chords: [[54, 57, 61], [50, 54, 57], [57, 61, 64], [52, 56, 59]],   // F# minor drum and bass
+    stab: { steps: [0, 6], voice: 'pluck' }, arp: { wave: 'triangle', every: 3, pat: [3, 2, 4, 2, 5, 1], oct: 12, vol: 0.07 },
+    lead: { wave: 'sawtooth', rel: true, len: 32, notes: [[0, 2, 6], [6, 1, 2], [8, 2, 4], [14, 3, 2], [16, 4, 8], [24, 3, 4], [28, 1, 4]] } },
+  { name: 'Cinder Dusk', bpm: 116, drums: 'wave', bass: 'octave', chords: [[48, 51, 55], [56, 60, 63], [51, 55, 58], [58, 62, 65]],   // C minor synthwave
+    stab: { steps: [0, 8], voice: 'pad' }, arp: { wave: 'triangle', every: 1, pat: [0, 1, 2, 3, 2, 1], oct: 12, vol: 0.06 },
+    lead: { wave: 'square', rel: true, len: 32, notes: [[0, 3, 8], [8, 2, 4], [12, 3, 4], [16, 4, 6], [22, 3, 2], [24, 2, 8]] } },
+  { name: 'White Flag', bpm: 150, drums: 'four', bass: 'roll', chords: [[55, 58, 62], [51, 55, 58], [58, 62, 65], [53, 57, 60]],   // G minor, flat out: the last two laps
+    stab: { steps: [0, 3, 6, 8, 11, 14], voice: 'saw' }, arp: { wave: 'square', every: 1, pat: [0, 2, 3, 2, 1, 2, 4, 2], oct: 12, vol: 0.03 },
+    lead: { wave: 'sawtooth', rel: true, len: 32, notes: [[0, 5, 3], [3, 4, 3], [6, 3, 2], [8, 4, 4], [12, 3, 2], [14, 2, 2], [16, 3, 6], [22, 2, 2], [24, 4, 4], [28, 5, 4]] } },
+];
+// What plays in each part of the 64-bar form.
+function formAt(bar) {
+  if (bar < 8) return { kick: 1, hat: 1, bass: 1, arp: 1 };                                             // intro
+  if (bar < 24) return { kick: 1, clap: 1, hat: 1, bass: 1, stab: 1, arp: 1 };                           // main
+  if (bar < 32) return { kick: 1, clap: 1, hat: 1, bass: 1, stab: 1, arp: 1, lead: 1 };                  // the tune comes in
+  if (bar < 40) return { pad: 1, arp: 1, lead: bar >= 36, hat: bar >= 36, rise: bar === 38, roll: bar === 39 };   // breakdown and build
+  if (bar < 56) return { kick: 1, clap: 1, hat: 1, bass: 1, stab: 1, arp: 1, lead: 1, crash: bar % 8 === 0 };    // drop
+  return { kick: 1, clap: 1, hat: 1, bass: 1, arp: 1, pad: 1 };                                          // outro
+}
+const FORM_MENU = { arp: 1, stab0: 1 }, FORM_PACE = { kick: 1, hat: 1, bass: 1, arp: 1, stab0: 1 };
 const hz = (n) => 440 * Math.pow(2, (n - 69) / 12);
 function musicInit(master) {
   whiteBuf = actx.createBuffer(1, actx.sampleRate, actx.sampleRate);
@@ -2682,6 +2778,10 @@ function musicInit(master) {
   mBus = actx.createGain(); mBus.gain.value = music.on ? 0.34 : 0; mBus.connect(master);
   mDuck = actx.createGain(); mFilt = actx.createBiquadFilter(); mFilt.type = 'lowpass'; mFilt.frequency.value = 700; mFilt.Q.value = 2;
   mDuck.connect(mFilt).connect(mBus);
+  // echo for the lead: three 16ths, feeding back
+  mSend = actx.createGain(); mSend.gain.value = 0.3; mDelay = actx.createDelay(1); mDelay.delayTime.value = (60 / TRACKS[music.track].bpm / 4) * 3;
+  const fb = actx.createGain(); fb.gain.value = 0.35;
+  mSend.connect(mDelay); mDelay.connect(fb).connect(mDelay); mDelay.connect(mDuck);
   music.next = actx.currentTime + 0.1;
   music.timer = setInterval(musicTick, 25);
   updateMusicBtn();
@@ -2693,50 +2793,131 @@ function vOsc(type, f, t, dur, vol, dest, f2) {
   o.connect(g).connect(dest); o.start(t); o.stop(t + dur + 0.02); return o;
 }
 function vNoise(t, dur, vol, type, freq, dest) {
-  const n = actx.createBufferSource(); n.buffer = whiteBuf; const f = actx.createBiquadFilter(); f.type = type; f.frequency.value = freq;
+  const n = actx.createBufferSource(); n.buffer = whiteBuf; n.loop = true; const f = actx.createBiquadFilter(); f.type = type; f.frequency.value = freq;
   const g = actx.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
   n.connect(f).connect(g).connect(dest); n.start(t, Math.random() * 0.5); n.stop(t + dur + 0.02);
 }
-function musicStep(st, t) {
-  const L = music.level, bar = Math.floor(st / 16) % 4, i = st % 16, ch = CHORDS[bar];
-  const kickOn = L >= 1 && !music.breakdown;
-  if (kickOn && i % 4 === 0) {
-    vOsc('sine', 155, t, 0.38, 1.0, mBus, 42);
+function vSnare(t, vol, big) { vNoise(t, big ? 0.3 : 0.16, vol, 'highpass', 1600, mBus); vOsc('triangle', 200, t, 0.11, vol * 0.9, mBus, 130); }
+function vBass(n, t, dur, bright) {
+  const o = actx.createOscillator(), f = actx.createBiquadFilter(), g = actx.createGain();
+  o.type = 'sawtooth'; o.frequency.value = hz(n);
+  f.type = 'lowpass'; f.Q.value = 6; f.frequency.setValueAtTime(bright, t); f.frequency.exponentialRampToValueAtTime(140, t + dur * 0.9);
+  g.gain.setValueAtTime(0.32, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(f).connect(g).connect(mDuck); o.start(t); o.stop(t + dur + 0.02);
+}
+function vReese(n, t, dur) {   // two detuned saws under a low filter: the growl under a breakbeat
+  const f = actx.createBiquadFilter(), g = actx.createGain(); f.type = 'lowpass'; f.Q.value = 4; f.frequency.setValueAtTime(520, t); f.frequency.linearRampToValueAtTime(300, t + dur);
+  g.gain.setValueAtTime(0.0008, t); g.gain.exponentialRampToValueAtTime(0.24, t + 0.02); g.gain.setValueAtTime(0.24, t + dur * 0.8); g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+  for (const det of [-16, 16]) { const o = actx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = hz(n); o.detune.value = det; o.connect(f); o.start(t); o.stop(t + dur + 0.02); }
+  f.connect(g).connect(mDuck);
+}
+function vPluck(n, t, vol) {
+  const o = actx.createOscillator(), f = actx.createBiquadFilter(), g = actx.createGain(); o.type = 'square'; o.frequency.value = hz(n);
+  f.type = 'lowpass'; f.Q.value = 2; f.frequency.setValueAtTime(3200, t); f.frequency.exponentialRampToValueAtTime(500, t + 0.14);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0008, t + 0.2);
+  o.connect(f).connect(g).connect(mDuck); o.start(t); o.stop(t + 0.22);
+}
+function vPad(n, t, dur, vol) {
+  const f = actx.createBiquadFilter(), g = actx.createGain(); f.type = 'lowpass'; f.frequency.value = 1100;
+  g.gain.setValueAtTime(0.0008, t); g.gain.exponentialRampToValueAtTime(vol, t + Math.min(0.3, dur * 0.3)); g.gain.setValueAtTime(vol, t + dur * 0.75); g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+  for (const det of [-8, 8]) { const o = actx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = hz(n); o.detune.value = det; o.connect(f); o.start(t); o.stop(t + dur + 0.02); }
+  f.connect(g).connect(mDuck);
+}
+function vLead(n, t, dur, wave) {   // the tune: a filtered voice with vibrato that fades in, and an echo
+  const o = actx.createOscillator(), f = actx.createBiquadFilter(), g = actx.createGain(), l = actx.createOscillator(), lg = actx.createGain();
+  o.type = wave; o.frequency.value = hz(n);
+  l.frequency.value = 5.5; lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(14, t + Math.min(dur, 0.35)); l.connect(lg).connect(o.detune);
+  f.type = 'lowpass'; f.Q.value = 3; f.frequency.setValueAtTime(3200, t); f.frequency.exponentialRampToValueAtTime(1400, t + dur);
+  const v = wave === 'square' ? 0.045 : 0.06;
+  g.gain.setValueAtTime(0.0008, t); g.gain.exponentialRampToValueAtTime(v, t + 0.015); g.gain.setValueAtTime(v, t + dur * 0.7); g.gain.exponentialRampToValueAtTime(0.0008, t + dur + 0.08);
+  o.connect(f).connect(g); g.connect(mDuck); g.connect(mSend);
+  o.start(t); l.start(t); o.stop(t + dur + 0.1); l.stop(t + dur + 0.1);
+}
+function vRiser(t, dur) {
+  const n = actx.createBufferSource(); n.buffer = whiteBuf; n.loop = true; const f = actx.createBiquadFilter(), g = actx.createGain();
+  f.type = 'bandpass'; f.Q.value = 1.2; f.frequency.setValueAtTime(300, t); f.frequency.exponentialRampToValueAtTime(9000, t + dur);
+  g.gain.setValueAtTime(0.0008, t); g.gain.exponentialRampToValueAtTime(0.2, t + dur);
+  n.connect(f).connect(g).connect(mBus); n.start(t); n.stop(t + dur);
+}
+const vCrash = (t) => vNoise(t, 1.5, 0.2, 'highpass', 6000, mBus);
+function setTrack(k, bar, t, crash) {
+  const changed = k !== music.track; music.track = k; music.pos = bar * 16;
+  mDelay.delayTime.setValueAtTime((60 / TRACKS[k].bpm / 4) * 3, t);
+  if (crash) vCrash(t);
+  if (changed) showTrack();
+}
+function showTrack() { const el = $('trackName'); el.textContent = `♫ ${TRACKS[music.track].name}`; el.classList.add('show'); clearTimeout(trackT); trackT = setTimeout(() => el.classList.remove('show'), 4500); }
+// Top of a bar: take a queued track change, or move on when the form has run its course.
+function musicBar(t) {
+  const P = music.pending, T = TRACKS[music.track];
+  if (P) { music.pending = null; setTrack(P.track, P.bar, t, music.level >= 2); }
+  else if (music.level < 2) music.pos %= 16 * T.chords.length * (T.bpc || 1);      // menu and pace lap: loop the chords
+  else if (!music.final && music.pos >= FORM_BARS * 16) setTrack((music.track + 1) % FINAL_TRACK, 0, t, false);
+}
+function musicStep(t) {
+  if (music.pos % 16 === 0) musicBar(t);
+  const T = TRACKS[music.track], L = music.level, p = music.pos, i = p % 16, bar = Math.floor(p / 16), spb = 60 / T.bpm / 4, bpc = T.bpc || 1;
+  const ch = T.chords[Math.floor(bar / bpc) % T.chords.length], tones = [ch[0], ch[1], ch[2], ch[0] + 12, ch[1] + 12, ch[2] + 12];
+  const F = L >= 2 ? formAt(music.final ? 40 + (bar % 16) : bar % FORM_BARS) : L === 1 ? FORM_PACE : FORM_MENU;
+  const pit = music.breakdown, hot = music.sprint > 0.5, dn = T.drums;
+  // drums
+  if (F.kick && !pit && (dn === 'break' && L >= 2 ? i === 0 || i === 10 : i % 4 === 0)) {
+    vOsc('sine', 155, t, dn === 'break' ? 0.26 : 0.38, 1.0, mBus, 42);
     mDuck.gain.cancelScheduledValues(t); mDuck.gain.setValueAtTime(0.25, t); mDuck.gain.linearRampToValueAtTime(1, t + 0.22);
   }
-  if (L >= 2 && !music.breakdown && (i === 4 || i === 12)) for (let k = 0; k < 3; k++) vNoise(t + k * 0.011, 0.16, 0.32, 'bandpass', 1400, mBus);
-  if (L >= 1 && i % 4 === 2) vNoise(t, 0.16, 0.14, 'highpass', 7000, mBus);                    // open hat, offbeat
-  if (L >= 2 && (music.sprint > 0.5 || i % 2 === 0)) vNoise(t, 0.035, 0.07, 'highpass', 9000, mBus); // closed hats
-  // offbeat bass (rolling 16ths in the race)
-  const bassHit = L >= 2 ? i % 4 !== 0 : i % 4 === 2;
-  if (L >= 1 && bassHit) {
-    const o = actx.createOscillator(), f = actx.createBiquadFilter(), g = actx.createGain();
-    o.type = 'sawtooth'; o.frequency.value = hz(ch[0] - 24);
-    f.type = 'lowpass'; f.Q.value = 6; f.frequency.setValueAtTime(L >= 2 ? 1400 : 700, t); f.frequency.exponentialRampToValueAtTime(140, t + 0.16);
-    g.gain.setValueAtTime(0.32, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
-    o.connect(f).connect(g).connect(mDuck); o.start(t); o.stop(t + 0.2);
+  if (F.clap && !pit && (i === 4 || i === 12)) { if (dn === 'four') for (let k = 0; k < 3; k++) vNoise(t + k * 0.011, 0.16, 0.32, 'bandpass', 1400, mBus); else vSnare(t, 0.3, dn === 'wave'); }
+  if (F.clap && !pit && dn === 'break' && (i === 7 || i === 15)) vSnare(t, 0.07);       // ghost notes
+  if (F.hat && dn !== 'break' && i % 4 === 2) vNoise(t, 0.16, 0.14, 'highpass', 7000, mBus);   // open hat, offbeat
+  if (F.hat && L >= 2 && (hot || i % 2 === 0)) vNoise(t, 0.035, 0.07, 'highpass', 9000, mBus); // closed hats
+  if (F.roll && (i >= 8 || i % 2 === 0)) vSnare(t, 0.07 + 0.2 * (i / 16));
+  if (F.rise && i === 0) vRiser(t, spb * 32);
+  if (F.crash && i === 0) vCrash(t);
+  // bass
+  if (F.bass) {
+    let bn = ch[0] - 24; while (bn < 31) bn += 12;
+    const bs = L < 2 ? 'off' : T.bass;
+    if (bs === 'off') { if (i % 4 === 2) vBass(bn, t, 0.18, 700); }
+    else if (bs === 'roll') { if (i % 4 !== 0) vBass(bn, t, 0.18, 1400); }
+    else if (bs === 'house') { if (i === 2 || i === 6 || i === 7 || i === 10 || i === 14 || i === 15) vBass(bn + (i === 7 || i === 15 ? 12 : 0), t, 0.2, 1200); }
+    else if (bs === 'octave') { if (i % 2 === 0) vBass(bn + (i % 4 === 2 ? 12 : 0), t, 0.22, 1100); }
+    else if (bs === 'reese') { if (i === 0) vReese(bn, t, spb * 9); else if (i === 10) vReese(bn, t, spb * 6); }
   }
-  // supersaw stabs on a syncopated rhythm
-  if ([0, 3, 6, 10].includes(i) && (L >= 2 || i === 0)) {
-    for (const n of ch) for (const det of [-9, 0, 9]) { const o = vOsc('sawtooth', hz(n + 12), t, 0.26, 0.035, mDuck); o.detune.value = det; }
+  // chords: stabs, plucks or pads
+  if (F.stab ? T.stab.steps.includes(i) : F.stab0 && i === 0) {
+    const v = T.stab.voice;
+    for (const n of ch) {
+      if (v === 'saw') for (const det of [-9, 0, 9]) { const o = vOsc('sawtooth', hz(n + 12), t, 0.26, 0.035, mDuck); o.detune.value = det; }
+      else if (v === 'pluck') vPluck(n + 12, t, 0.055);
+      else vPad(n + 12, t, spb * 7, 0.035);
+    }
   }
+  if (F.pad && i === 0 && bar % bpc === 0) for (const n of ch) vPad(n + 12, t, spb * 16 * bpc, 0.035);
   // arp
-  if (L >= 1 || st % 2 === 0) { const n = ch[(st >> 0) % 3] + 24 + (music.sprint > 0.5 && i % 8 > 3 ? 12 : 0); vOsc('square', hz(n), t, 0.09, 0.03, mDuck); }
+  const A = T.arp;
+  if (F.arp && p % (A.every * (L === 0 ? 2 : 1)) === 0) { const n = tones[A.pat[Math.floor(p / A.every) % A.pat.length]] + A.oct + (hot && i % 8 > 3 ? 12 : 0); vOsc(A.wave, hz(n), t, 0.09 * A.every, A.vol, mDuck); }
+  // lead
+  if (F.lead) { const Ld = T.lead, lp = p % Ld.len; for (const nt of Ld.notes) if (nt[0] === lp) vLead(Ld.rel ? tones[nt[1]] + 12 : nt[1], t, nt[2] * spb, Ld.wave); }
+  music.pos++;
+  return spb;
 }
 function musicTick() {
-  if (!actx) return;
-  const spb = 60 / music.bpm / 4;
-  while (music.next < actx.currentTime + 0.12) { musicStep(music.step, music.next); music.step++; music.next += spb; }
+  if (!actx || actx.state !== 'running') return;
+  if (music.next < actx.currentTime - 0.3) music.next = actx.currentTime + 0.05;   // the tab was asleep: don't play catch-up
+  while (music.next < actx.currentTime + 0.12) music.next += musicStep(music.next);
 }
 function musicUpdate(dt) {
   if (!actx || !mFilt) return;
   const st = game.state;
-  music.level = st === 'race' ? 2 : st === 'pace' ? 1 : 0;
+  const party = st === 'results' && !!podium;
+  music.level = st === 'race' || party ? 2 : st === 'pace' ? 1 : 0;
   music.sprint = player && player.sprint ? 1 : 0;
-  music.breakdown = !!(player && st === 'race' && player.armed && !player.exchanged && exDist(player) < EX.coast + 20);
+  music.breakdown = !!(player && st === 'race' && player.armed && exDist(player) < EX.coast + 20);
+  // Two laps to go: the last track comes in and stays.
+  if (st === 'race' && player && !music.final && game.totalLaps - raceLaps(player.d) <= 2) { music.final = true; music.pending = { track: FINAL_TRACK, bar: 40 }; }
   let f = 700;
   if (st === 'pace') f = 500 + 3500 * clamp((pace.d - (T2 + 32)) / (S + LINE - T2 - 32), 0, 1) ** 2;
   if (st === 'race') f = music.breakdown ? 1200 : music.sprint ? 14000 : 6500;
+  if (party) f = 6500;
   mFilt.frequency.setTargetAtTime(f, actx.currentTime, st === 'race' ? 0.15 : 0.5);
 }
 function updateMusicBtn() { const b = $('musicBtn'); b.textContent = music.on ? '♫ ON' : '♫ OFF'; b.classList.toggle('on', music.on); }
@@ -2745,6 +2926,10 @@ $('musicBtn').addEventListener('pointerdown', (e) => {
   music.on = !music.on; try { localStorage.setItem('l5.music', music.on ? '1' : '0'); } catch {}
   if (mBus) mBus.gain.setTargetAtTime(music.on ? 0.34 : 0, actx.currentTime, 0.1);
   updateMusicBtn();
+});
+$('nextBtn').addEventListener('pointerdown', (e) => {   // skip to the next track
+  e.preventDefault(); e.stopPropagation(); initAudio();
+  music.pending = { track: ((music.pending ? music.pending.track : music.track) + 1) % TRACKS.length, bar: music.level >= 2 ? 8 : 0 };
 });
 const sfx = {
   tone(f, d, type = 'sine', v = 0.2, f2 = null) { if (!actx) return; const o = actx.createOscillator(), g = actx.createGain(); o.type = type; o.frequency.setValueAtTime(f, actx.currentTime); if (f2) o.frequency.exponentialRampToValueAtTime(f2, actx.currentTime + d); g.gain.setValueAtTime(v, actx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + d); o.connect(g).connect(sfx.master); o.start(); o.stop(actx.currentTime + d); },
@@ -2768,6 +2953,7 @@ const sfx = {
 let msgT = 0;
 function flash(title, sub = '', sec = 2.6) { const m = $('msg'); m.innerHTML = `${title}${sub ? `<small>${sub}</small>` : ''}`; m.classList.add('show'); msgT = sec; }
 const fmt = (t) => { const m = Math.floor(t / 60), s = t - m * 60; return `${m}:${s.toFixed(1).padStart(4, '0')}`; };
+const fmtClock = (t) => (t < 600 ? fmt(t) : `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`);   // long races drop the tenths
 function positionOf(r) { return order.indexOf(r) + 1; }
 const miniCtx = $('mini').getContext('2d'), laneCtx = laneEl.getContext('2d');
 let lastDraftIn = false;
@@ -2776,10 +2962,14 @@ function updateHUD(dt) {
   msgT -= dt; if (msgT <= 0) $('msg').classList.remove('show');
   const p = player, pos = positionOf(p);
   $('hPos').innerHTML = `${pos}<small>/${riders.length}</small>`;
-  const lap = clamp(raceLaps(p.d) + 1, 0, 99);
-  $('hLap').innerHTML = game.state === 'pace' ? 'PACE' : p.armed && !p.exchanged ? `<small>PIT</small> ${Math.max(0, exDist(p)).toFixed(0)}<small>m</small>` : `<small>LAP</small> ${Math.max(lap, 1)}`;
+  const lap = clamp(raceLaps(p.d) + 1, 1, game.totalLaps), short = game.reqEx - p.exCount;
+  $('hLap').innerHTML = game.state === 'pace' ? 'PACE' : p.armed ? `<small>PIT</small> ${Math.max(0, exDist(p)).toFixed(0)}<small>m</small>` : `${lap}<small>/${game.totalLaps}</small>`;
+  const ec = $('exCount'), ecTxt = `EXCH ${p.exCount}/${game.reqEx}`;
+  if (ec.textContent !== ecTxt) ec.textContent = ecTxt;
+  ec.classList.toggle('hidden', !game.reqEx);
+  ec.classList.toggle('short', short > 0 && game.totalLaps - lap < short * 6 + 4);
   $('signal').classList.toggle('hidden', !(canSignal(p) && atPit(p)) || !!cine);
-  $('hTime').textContent = game.greenT ? fmt(game.t - game.greenT) : '0:00.0';
+  $('hTime').textContent = game.greenT ? fmtClock((p.finished ? p.finishT : game.t) - game.greenT) : '0:00.0';
   // Wind relative to the rider: arrow points where the wind blows TO (up = your direction of travel)
   const along = wind.x * p.f.hx + wind.z * p.f.hz, lat = wind.x * p.f.rx + wind.z * p.f.rz;
   $('windArrow').style.transform = `rotate(${(Math.atan2(lat, along) * 180) / Math.PI}deg)`;
@@ -2797,7 +2987,7 @@ function updateHUD(dt) {
   if (inD && !lastDraftIn && game.control) { buzz(12); sfx.ding(); }
   lastDraftIn = inD;
   // Sprint button
-  const sb = $('sprint'), nearPit = p.armed && exDist(p) < EX.coast + 25 && !p.exchanged;
+  const sb = $('sprint'), nearPit = p.armed && exDist(p) < EX.coast + 25;
   sb.classList.toggle('on', p.sprint); sb.classList.toggle('gassed', p.gassed); sb.classList.toggle('locked', !game.control);
   $('sprintLbl').textContent = p.gassed ? 'GASSED' : p.sprint ? 'SPRINTING' : 'SPRINT';
   brakeBtn.classList.toggle('on', input.braking); brakeBtn.classList.toggle('hint', nearPit && !input.braking);
@@ -2826,7 +3016,7 @@ function drawLane() {
   const ux = (u) => 8 + (u / W) * (w - 16);
   // Riders just ahead, by lane
   for (const o of riders) {
-    if (o === p || !o.active) continue; const c = o.d - p.d; if (c < -2 || c > 12) continue;
+    if (o === p || !o.active) continue; const c = ahead(o, p); if (c < -2 || c > 12) continue;
     x.globalAlpha = clamp(1 - c / 14, 0.25, 1); x.fillStyle = o.jerseyColor; const px = ux(o.u);
     x.fillRect(px - 9, 16, 18, 22); x.globalAlpha = 1;
   }
@@ -2847,7 +3037,7 @@ function drawMini() {
 }
 
 // ---------- Game flow ----------
-const game = { state: 'menu', t: 0, control: false, greenT: 0, teamIdx: 0, windKind: 'breezy', endT: 0, exchangedAllT: 0 };
+const game = { state: 'menu', t: 0, control: false, greenT: 0, teamIdx: 0, windKind: 'breezy', endT: 0, totalLaps: 200, reqEx: 10, winner: null, white: false, exClip: null, exHold: false };
 
 // Qualifying order and pit picks. You're P3, so P1 and P2 pick before you; the rest pick after.
 function rollGrid() {
@@ -2913,7 +3103,7 @@ function buildMenu() {
     el.appendChild(d);
   });
   drawPitMap();
-  for (const id of ['setLen', 'windSel']) for (const b of $(id).querySelectorAll('button')) b.onclick = () => { $(id).querySelectorAll('button').forEach((x) => x.classList.remove('sel')); b.classList.add('sel'); };
+  for (const id of ['raceLen', 'setLen', 'windSel']) for (const b of $(id).querySelectorAll('button')) b.onclick = () => { $(id).querySelectorAll('button').forEach((x) => x.classList.remove('sel')); b.classList.add('sel'); };
 }
 rollGrid();
 buildMenu();
@@ -2923,7 +3113,10 @@ $('skip').onclick = (e) => { e.stopPropagation(); if (game.state === 'pace' && p
 function clearRiders() { hideWreckFx(); for (const r of riders) { scene.remove(r.model.root); scene.remove(r.model.body); scene.remove(r.wake); } for (const w of walkers) scene.remove(w.p.root); walkers.length = 0; riders = []; }
 
 function startRace() {
+  clearFinish();
   N_SET = +$('setLen').querySelector('.sel').dataset.v;
+  game.totalLaps = +$('raceLen').querySelector('.sel').dataset.v;
+  game.reqEx = Math.round(game.totalLaps / 20);   // one exchange per 20 laps: 10 in the full race, 1 in a 10-lap race, none in 5
   game.windKind = $('windSel').querySelector('.sel').dataset.v;
   setupWind(game.windKind);
   clearRiders();
@@ -2943,7 +3136,7 @@ function startRace() {
   gridTeams.forEach((team, i) => {
     const r = new Rider(team, i, i === 2);
     r.pit = pits[i];
-    r.exLap = r.isPlayer ? Infinity : N_SET - (Math.random() < 0.5 ? 1 : 0);   // the player calls their own
+    r.exLap = r.isPlayer ? Infinity : nextExLap(0);   // the player calls their own
     const row = Math.floor(i / 3), col = i % 3;
     r.gridD = -row * 3.8; r.gridU = i === 9 ? lanes[0] : lanes[col];
     r.d = frontD + r.gridD; r.u = r.gridU; r.targetU = r.u; r.v = CFG.paceV;
@@ -2959,14 +3152,16 @@ function startRace() {
   buildPits();
   order = [...riders];
   pace.d = frontD + 10; pace.u = 4.1; pace.v = CFG.paceV; pace.exited = false; pace.exitT = 0; paceCar.visible = true;
-  game.state = 'pace'; game.t = 0; game.control = false; game.greenT = 0; game.endT = 0; game.exchangedAllT = 0; game.cutDone = false;
+  game.state = 'pace'; game.t = 0; game.control = false; game.greenT = 0; game.endT = 0; game.cutDone = false;
+  game.winner = null; game.white = false; game.leadLap = 0; game.exClip = null; game.exHold = false;
+  music.final = false; if (music.track === FINAL_TRACK) music.pending = { track: 0, bar: 0 };
   game.lineSnap = null; $('bLine').classList.add('hidden'); hideExCard();
   cam.mode = 'track'; { const f = tp(frontD + 8, -9); cam.pos.set(f.x, 1.4, f.z); }
   setStandFlag('#ffcc33');
   $('menu').classList.add('hidden'); $('results').classList.add('hidden');
   $('hud').classList.remove('hidden'); $('skip').classList.remove('hidden');
   { const f = tp(player.d, player.u); for (let i = 0; i < NSTREAK; i++) seedStreak(i, f.x, f.z, true); }
-  flash('PACE LAP', `${TEAMS[game.teamIdx].name} starts P3, outside of row 1`, 4);
+  flash('PACE LAP', `${TEAMS[game.teamIdx].name} starts P3, outside of row 1 · ${game.totalLaps} laps`, 4);
 }
 
 function cutToTurn4() {
@@ -2993,8 +3188,9 @@ function paceStep(dt) {
 function goGreen() {
   game.state = 'race'; game.greenT = game.t;
   setStandFlag('#1fbf4a'); sfx.horn(); sfx.cheer(3); buzz([40, 30, 40]);
-  for (const r of riders) { r.v = CFG.paceV; r.lastLaps = raceLaps(r.d); r.lapCross = [game.t]; if (!r.isPlayer && Math.random() < 0.25) { r.sprint = true; r.ai.attack = rand(1.5, 3); } }
+  for (const r of riders) { r.v = CFG.paceV; r.lastLaps = raceLaps(r.d); r.lapCross = [game.t]; r.set = newSet(r, r.startPos); r.set.i0 = 0; if (!r.isPlayer && Math.random() < 0.25) { r.sprint = true; r.ai.attack = rand(1.5, 3); } }
   game.control = true;
+  music.pending = { track: music.track, bar: 8 };   // the drop
   game.lineSnap = snapLine(); $('bLine').classList.remove('hidden');
   flash('GREEN FLAG!', 'Steer: hold a side, slide, or tilt · tap SPRINT', 2.6);
 }
@@ -3006,7 +3202,7 @@ function snapLine() {
   const riderSnap = (r) => {
     const o = {};
     for (const [k, v] of Object.entries(r)) if (v === null || typeof v !== 'object') o[k] = v;
-    return { ...o, team: r.team, jerseyTeam: r.jerseyTeam, ai: { ...r.ai }, lapCross: [...r.lapCross] };
+    return { ...o, team: r.team, jerseyTeam: r.jerseyTeam, ai: { ...r.ai }, set: { ...r.set }, lapCross: [...r.lapCross] };
   };
   return { t: game.t, nSet: N_SET, windKind: game.windKind, wind: { ...wind, ph: [...wind.ph] }, pace: { ...pace }, riders: riders.map(riderSnap) };
 }
@@ -3014,11 +3210,11 @@ function restartAtLine() {
   const s = game.lineSnap;
   if (!s || (game.state !== 'race' && game.state !== 'results')) return;
   setPaused(false);
-  clearRiders(); hideExCard();
+  clearFinish(); clearRiders(); hideExCard();
   N_SET = s.nSet; game.windKind = s.windKind; Object.assign(wind, s.wind, { ph: [...s.wind.ph] });
   for (const o of s.riders) {
     const r = new Rider(o.team, o.grid, o.isPlayer);
-    Object.assign(r, o, { ai: { ...o.ai }, lapCross: [...o.lapCross] });
+    Object.assign(r, o, { ai: { ...o.ai }, set: { ...o.set }, lapCross: [...o.lapCross] });
     r.model = buildRider(r.jerseyTeam, r.num); scene.add(r.model.root);
     r.wake = buildWake();
     riders.push(r);
@@ -3027,7 +3223,9 @@ function restartAtLine() {
   buildPits();
   order = [...riders];
   Object.assign(pace, s.pace);
-  game.state = 'race'; game.t = s.t; game.greenT = s.t; game.control = true; game.endT = 0; game.exchangedAllT = 0; game.cutDone = true;
+  game.state = 'race'; game.t = s.t; game.greenT = s.t; game.control = true; game.endT = 0; game.cutDone = true;
+  game.winner = null; game.white = false; game.leadLap = 0; game.exClip = null; game.exHold = false; game.timeScale = 0;
+  music.final = false; if (music.track === FINAL_TRACK) music.pending = { track: 0, bar: 8 };
   acc = 0; input.steer = 0; input.braking = false; touches.clear();
   cam.mode = 'cut'; cam.shake = 0;
   setStandFlag('#1fbf4a');
@@ -3038,88 +3236,277 @@ function restartAtLine() {
   flash('BACK AT THE LINE', 'Green flag · same field, same wind', 2.2);
 }
 
-// The exchange card closes itself after a few seconds, or with its ✕.
-let exCardTimer = 0;
-function hideExCard() { clearTimeout(exCardTimer); $('exCard').classList.add('hidden'); }
+function hideExCard() { $('exCard').classList.add('hidden'); }
 
-function onPlayerExchange(r, now) {
-  const laps = r.lapCross;
-  const times = []; for (let i = 1; i < laps.length; i++) times.push(laps[i] - laps[i - 1]);
+// The player's exchange: a short slow-motion clip from beside the pit with the summary of the set
+// just ridden. Then the race holds for a few seconds (or until you tap) and you ride on as the
+// fresh rider.
+const EXCLIP = { play: 3.4, hold: 5 };
+function onPlayerExchange(r, done) {
+  const h = r.handoff, times = lapTimes(r.lapCross.slice(done.i0));
   const avg = times.length ? times.reduce((a, b) => a + b, 0) / times.length : 0;
   const best = times.length ? Math.min(...times) : 0;
-  const pos = r.handoff.posBefore, delta = r.startPos - pos;
-  const h = r.handoff;
-  const mph = (h.vh * MPS_TO_MPH).toFixed(1);
+  const pos = h.posBefore, delta = done.pos0 - pos;
+  const dr = r.draftTime - done.draft0, wn = r.windTime - done.wind0;
   const verdict = h.pen ? `<span class="down">PENALTY +${h.pen}s</span>` : h.vh < 1.5 ? '<span class="flat">SAFE BUT SLOW</span>' : '<span class="up">CLEAN</span>';
-  $('exCard').innerHTML = `<button id="exX" title="Close">✕</button><h3>EXCHANGE · ${verdict}</h3>
+  const lapNow = clamp(raceLaps(r.d) + 1, 1, game.totalLaps), short = game.reqEx - r.exCount;
+  $('exCard').innerHTML = `<button id="exX" aria-label="Close">✕</button><h3>EXCHANGE ${r.exCount} · ${verdict}</h3>
     <div class="stat">
+      <div><div class="l">YOUR SET</div><div class="v">${((r.d - done.d0) / S).toFixed(1)} <small>laps</small></div></div>
       <div><div class="l">AVG LAP</div><div class="v">${avg ? avg.toFixed(2) + 's' : '–'}</div></div>
-      <div><div class="l">POSITION</div><div class="v">P${pos} <span class="${delta > 0 ? 'up' : delta < 0 ? 'down' : 'flat'}">${delta > 0 ? '▲' + delta : delta < 0 ? '▼' + -delta : '±0'}</span></div></div>
       <div><div class="l">BEST LAP</div><div class="v">${best ? best.toFixed(2) + 's' : '–'}</div></div>
-      <div><div class="l">HANDOFF SPEED</div><div class="v">${mph} <small>mph</small></div></div>
+      <div><div class="l">POSITION</div><div class="v">P${pos} <span class="${delta > 0 ? 'up' : delta < 0 ? 'down' : 'flat'}">${delta > 0 ? '▲' + delta : delta < 0 ? '▼' + -delta : '±0'}</span></div></div>
+      <div><div class="l">IN A DRAFT</div><div class="v">${((dr / Math.max(1, dr + wn)) * 100).toFixed(0)}%</div></div>
+      <div><div class="l">HANDOFF</div><div class="v">${(h.vh * MPS_TO_MPH).toFixed(1)} <small>mph</small></div></div>
     </div>
-    <div class="note">Started P3. ${h.pen ? `Your rider needed ${h.stopDist.toFixed(1)} m to stop but only had ${Math.max(0, h.avail).toFixed(1)} m before the end of the next pit.` : 'Your outgoing rider stopped inside the next pit.'} Your teammate is rolling out. Standings once every team has exchanged…</div>`;
+    <div class="note">${h.pen ? `Your rider needed ${h.stopDist.toFixed(1)} m to stop but only had ${Math.max(0, h.avail).toFixed(1)} m before the end of the next pit.` : 'Your outgoing rider stopped inside the next pit.'} Rider ${(r.exCount % 4) + 1} of 4 is on the bike with a full energy bar. Lap ${lapNow} of ${game.totalLaps}${short > 0 ? ` · ${short} more exchange${short > 1 ? 's' : ''} required` : ''}.</div>
+    <button class="big" id="rideOn">RIDE ON ▶</button>`;
   $('exCard').classList.remove('hidden');
-  $('exX').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); hideExCard(); });
-  clearTimeout(exCardTimer); exCardTimer = setTimeout(hideExCard, 5000);
-  cam.mode = 'side'; sfx.cheer(2); buzz(30);
-  setTimeout(() => { if (game.state === 'race') cam.mode = 'chase'; }, 3500);
+  for (const id of ['rideOn', 'exX']) $(id).addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); rideOn(); });
+  const o = tp(r.d + 13, W + 2.2), f = tp(r.d, r.u);
+  game.exClip = { rt: 0, left: -1, cam: new THREE.Vector3(o.x, 1.9, o.z) };
+  game.control = false; input.braking = false; touches.clear();
+  cam.mode = 'exch'; cam.pos.copy(game.exClip.cam); cam.look.set(f.x, 0.9, f.z);
+  $('hud').classList.add('cine'); $('cineBars').classList.add('on');
+  sfx.cheer(3); buzz(30);
+  if (!music.final) music.pending = { track: (music.track + 1) % FINAL_TRACK, bar: 8 };   // new rider, new track
+}
+function updateExClip(rdt) {
+  const c = game.exClip; c.rt += rdt;
+  if (c.rt < EXCLIP.play) { game.timeScale = c.rt < 1.6 ? 0.4 : lerp(0.4, 1, clamp((c.rt - 1.6) / 0.8, 0, 1)); return; }
+  game.timeScale = 0; game.exHold = true;
+  const left = Math.max(0, Math.ceil(EXCLIP.play + EXCLIP.hold - c.rt)), b = $('rideOn');
+  if (b && c.left !== left) { c.left = left; b.textContent = `RIDE ON ▶ ${left}`; }
+  if (c.rt >= EXCLIP.play + EXCLIP.hold) rideOn();
+}
+function rideOn() {
+  if (!game.exClip || game.exClip.rt < 1) return;   // not while the handoff itself is on screen
+  game.exClip = null; game.exHold = false; game.timeScale = 0; game.control = game.state === 'race'; acc = 0;
+  cam.mode = 'cut'; player.safeT = 2;
+  $('exCard').classList.add('hidden'); $('hud').classList.remove('cine'); $('cineBars').classList.remove('on');
+  flash(`RIDER ${(player.exCount % 4) + 1} ON THE BIKE`, 'Fresh legs: full energy bar and sprint', 2.4); sfx.whoosh(); buzz(20);
 }
 
-// Rode past the pit twice without handing off: the race is lost.
-function forfeit(p) {
-  game.state = 'results'; game.control = false;
-  hideWreckFx();
-  $('hud').classList.add('hidden'); hideExCard(); $('msg').classList.remove('show'); msgT = 0;
-  const laps = p.lapCross, times = []; for (let i = 1; i < laps.length; i++) times.push(laps[i] - laps[i - 1]);
-  const avg = times.length ? times.reduce((a, b) => a + b, 0) / times.length : 0;
-  $('resPanel').innerHTML = `<h1 class="down">YOU FORGOT TO EXCHANGE</h1>
-    <div class="sub">${p.team.name} rode past the pit twice without handing off. Race lost.</div>
-    <div class="stat">
-      <div><div class="l">LAPS RIDDEN</div><div class="v">${Math.max(0, raceLaps(p.d))}</div></div>
-      <div><div class="l">AVG LAP</div><div class="v">${avg ? avg.toFixed(2) + 's' : '–'}</div></div>
-      <div><div class="l">MISSED EXCHANGES</div><div class="v down">${p.misses}</div></div>
-      <div><div class="l">TOP SPEED</div><div class="v">${(p.topV * MPS_TO_MPH).toFixed(1)} mph</div></div>
-    </div>
-    <div class="note">Signal, burn, swing outside into the pit lane, then hold BRAKE and hand off under 16 mph inside your pit box.</div>
-    <button class="big" id="again">RIDE IT AGAIN</button><button class="ghost" id="lineAgain">⟲ Restart at the line <small class="deskOnly">L</small></button><button class="ghost" id="toMenu">Change team / settings</button>`;
-  $('results').classList.remove('hidden');
-  $('again').onclick = () => startRace();
-  $('lineAgain').onclick = restartAtLine;
-  $('toMenu').onclick = () => { $('results').classList.add('hidden'); $('menu').classList.remove('hidden'); };
-  buzz([80, 60, 80, 60, 200]);
+// Across the line. The first rider to finish the last lap takes the checkered flag, and after that
+// everyone is flagged the next time they cross the line, so lapped riders finish a lap or more down.
+function finishRider(r, lp) {
+  r.finished = true; r.finishT = game.t; r.finLaps = lp; r.sprint = false; r.armed = false; r.exLap = Infinity; r.signalT = 0;
+  if (!game.winner) {
+    game.winner = r; r.cheerT = 7; setStandFlag('#111111'); sfx.horn(); sfx.cheer(8);
+    if (!r.isPlayer) flash(`${r.team.short} TAKES THE CHECKERED FLAG`, 'Keep racing: you finish the next time you cross the line', 3.5);
+  }
+  if (!r.isPlayer) return;
+  if (game.exClip) { game.exClip.rt = 9; rideOn(); }
+  r.exShort = Math.max(0, game.reqEx - r.exCount); r.penalty += r.exShort * CFG.exPenaltySec;
+  // The finish: hands off the bars, arms in the air, in slow motion. Three shots, then the podium.
+  r.cheerT = 99; game.control = false; input.braking = false; touches.clear();
+  const s = tp(r.d + 9, clamp(r.u - 1.5, 0.5, W - 0.5));
+  game.finCine = { rt: 0, s1: { x: s.x, z: s.z }, look: null, shot: -1, banner: false, place: riders.filter((q) => q.finished).length };
+  $('msg').classList.remove('show'); msgT = 0;
+  $('hud').classList.add('cine'); $('cineBars').classList.add('on');
+  const hf = $('hitFlash'); hf.classList.add('on'); setTimeout(() => hf.classList.remove('on'), 60);
+  sfx.cheer(10); buzz([60, 40, 60, 40, 200]);
+}
+const FIN_LEN = 7.2;
+function updateFinCine(rdt) {
+  const c = game.finCine; c.rt += rdt;
+  game.timeScale = c.rt < 2.4 ? 0.25 : c.rt < 4.8 ? 0.5 : 0.8;
+  if (c.rt > 0.6 && !c.banner) {
+    c.banner = true;
+    const won = game.winner === player, time = fmtClock(player.finishT - game.greenT);
+    $('fb1').textContent = won ? 'YOU WIN!' : 'CHECKERED FLAG';
+    $('fb2').textContent = won ? `LITTLE 500 CHAMPIONS · ${time}` : `P${c.place} ACROSS THE LINE · ${time}`;
+    const b = $('finBanner'); b.classList.remove('hidden', 'show'); void b.offsetWidth; b.classList.add('show');
+    sfx.thud(); buzz(50);
+  }
+  if (c.rt > FIN_LEN - 0.5) $('fade').classList.add('on');
+  if (c.rt >= FIN_LEN) finish();
+}
+function skipFinish() { const c = game.finCine; if (c && c.rt > 1.5 && !game.paused) c.rt = Math.max(c.rt, FIN_LEN - 0.5); }
+function updateFinishCam(rdt) {
+  const c = game.finCine, f = tp(player.d, player.u, _cf), rt = c.rt, px = f.x, pz = f.z;
+  const shot = rt < 2.4 ? 0 : rt < 4.8 ? 1 : 2;
+  let fov = 40, roll = 0;
+  if (shot === 0) {          // low on the track just past the line: the rider comes at you under the FINISH banner
+    camera.position.set(c.s1.x, 0.5 + rt * 0.08, c.s1.z); fov = 34; roll = -0.06;
+  } else if (shot === 1) {   // riding alongside from the infield, the main grandstand behind
+    const k = (rt - 2.4) / 2.4, ah = lerp(4.2, 1.2, k);
+    camera.position.set(px + f.hx * ah - f.rx * 3.6, 0.9 + k * 0.4, pz + f.hz * ah - f.rz * 3.6); fov = 44;
+  } else {                   // out in front, craning up
+    const k = clamp((rt - 4.8) / 2.4, 0, 1), e = k * k * (3 - 2 * k);
+    camera.position.set(px + f.hx * (6 + e * 3) + f.rx * 1.5, 1.6 + e * 5, pz + f.hz * (6 + e * 3) + f.rz * 1.5); fov = 50;
+  }
+  _t.set(px, 1.25, pz);
+  if (!c.look) c.look = _t.clone();
+  if (shot !== c.shot) { c.shot = shot; c.look.copy(_t); } else c.look.lerp(_t, 1 - Math.exp(-rdt * 8));
+  camera.up.set(0, 1, 0); camera.lookAt(c.look); if (roll) camera.rotateZ(roll);
+  const aspect = innerWidth / innerHeight;
+  camera.fov = aspect < 1 ? clamp((2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(fov * 1.25) / 2) / aspect) * 180) / Math.PI, 40, 100) : fov;
+  camera.aspect = aspect; camera.updateProjectionMatrix();
+  cam.pos.copy(camera.position); cam.look.copy(c.look);
 }
 
+// ---------- Podium ----------
+// Built on the infield when the race ends: three steps in the top three teams' colours, each team's
+// four riders, the trophy on the top step, a backdrop and confetti. If you missed the podium your
+// team stands beside it.
+const POD = { x: 0, z: 0 };   // mid-infield, clear of the race-day tents and carts
+let podium = null;
+function buildPodium(ranked) {
+  const g = new THREE.Group(); g.position.set(POD.x, 0, POD.z); scene.add(g);
+  const white = mat('#f3eee0', { roughness: 0.7 }), people = [], tex = [];
+  const squad = (x, y, r, cheer) => {
+    for (let k = 0; k < 4; k++) {
+      const p = buildPerson(jerseyMat(r.jerseyTeam, r.num), SKINS[(Math.random() * SKINS.length) | 0], { sleeve: r.jerseyTeam.color });
+      p.root.position.set(x + (k - 1.5) * 0.72, y, -0.25 + (k % 2) * 0.14); p.root.rotation.y = -Math.PI / 2 + rand(-0.18, 0.18); g.add(p.root);
+      people.push({ p, cheer, ph: rand(0, 6), sp: rand(5.5, 8) });
+    }
+  };
+  [[0, 1.0], [-3.3, 0.7], [3.3, 0.5]].forEach(([x, h], i) => {
+    const e = ranked[i]; if (!e) return;
+    const r = e.r, hh = Math.round((512 * h) / 3.2);
+    const t = canvasTex(512, hh, (c, w) => {
+      c.fillStyle = r.jerseyColor; c.fillRect(0, 0, w, hh);
+      const sh = c.createLinearGradient(0, 0, 0, hh); sh.addColorStop(0, 'rgba(255,255,255,.12)'); sh.addColorStop(1, 'rgba(0,0,0,.25)'); c.fillStyle = sh; c.fillRect(0, 0, w, hh);
+      c.fillStyle = darkText(r.jerseyColor) ? '#141414' : '#ffffff'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.font = `900 ${Math.round(hh * 0.6)}px "Helvetica Neue", Arial, sans-serif`; c.fillText(String(i + 1), w / 2, hh * 0.42);
+      c.font = `800 ${Math.round(Math.min(30, hh * 0.2))}px "Helvetica Neue", Arial, sans-serif`; c.fillText(r.team.name.toUpperCase(), w / 2, hh * 0.87, w - 24);
+    });
+    tex.push(t);
+    const box = new THREE.Mesh(new THREE.BoxGeometry(3.2, h, 1.6), [white, white, white, white, new THREE.MeshStandardMaterial({ map: t, roughness: 0.7 }), white]);
+    box.position.set(x, h / 2, 0); box.castShadow = box.receiveShadow = true; g.add(box);
+    squad(x, h, r, i === 0 || r.isPlayer);
+  });
+  const onIt = ranked.slice(0, 3).some((e) => e.r.isPlayer);
+  if (!onIt) squad(6.7, 0, player, false);
+  // backdrop
+  const win = ranked[0].r;
+  const bt = canvasTex(2048, 672, (c, w, h) => {
+    c.fillStyle = '#8f0a0a'; c.fillRect(0, 0, w, h);
+    const cs = 42; for (let a = 0; a * cs < w; a++) for (let b = 0; b < 2; b++) { c.fillStyle = (a + b) % 2 ? '#131313' : '#f4f4f0'; c.fillRect(a * cs, b * cs, cs, cs); c.fillRect(a * cs, h - (b + 1) * cs, cs, cs); }
+    c.fillStyle = '#f3eee0'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.font = 'italic 900 250px Georgia, "Times New Roman", serif'; c.fillText('Little 500', w / 2, h * 0.43);
+    c.font = '800 76px "Helvetica Neue", Arial, sans-serif'; c.fillText(`CHAMPIONS  ·  ${win.team.name.toUpperCase()}`, w / 2, h * 0.74, w - 120);
+  });
+  tex.push(bt);
+  const back = new THREE.Mesh(new THREE.PlaneGeometry(11, 3.6), new THREE.MeshStandardMaterial({ map: bt, roughness: 0.8, side: THREE.DoubleSide }));
+  back.position.set(0, 2.0, -1.5); back.castShadow = true; g.add(back);
+  for (const x of [-5.5, 5.5]) { const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 3.9, 8), aluminum); post.position.set(x, 1.95, -1.5); g.add(post); }
+  // the trophy: a gold cup on the top step
+  const gold = new THREE.MeshStandardMaterial({ color: 0xffc640, metalness: 1, roughness: 0.2, envMapIntensity: 1.7, side: THREE.DoubleSide });
+  const cup = new THREE.Group(); cup.position.set(0, 1.0, 0.5); cup.scale.setScalar(1.25); g.add(cup);
+  const plinth = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.12, 0.34), mat('#151515', { roughness: 0.4 })); plinth.position.y = 0.06; plinth.castShadow = true; cup.add(plinth);
+  const bowl = new THREE.Mesh(new THREE.LatheGeometry([[0, 0], [0.16, 0], [0.16, 0.04], [0.07, 0.08], [0.035, 0.18], [0.035, 0.28], [0.08, 0.35], [0.18, 0.48], [0.21, 0.66], [0.2, 0.68], [0.17, 0.5], [0, 0.4]].map(([r, y]) => new THREE.Vector2(r, y)), 28), gold);
+  bowl.position.y = 0.12; bowl.castShadow = true; cup.add(bowl);
+  for (const sx of [-1, 1]) { const hdl = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.014, 8, 16, Math.PI), gold); hdl.rotation.z = -sx * Math.PI / 2; hdl.position.set(sx * 0.19, 0.68, 0); cup.add(hdl); }
+  // confetti
+  const N = 300, cp = new Float32Array(N * 3), cc = new Float32Array(N * 3), fall = [], col = new THREE.Color();
+  const cols = [...ranked.slice(0, 3).map((e) => e.r.jerseyColor), '#f3eee0', '#c21b1b', '#ffd24a'];
+  for (let i = 0; i < N; i++) {
+    cp[i * 3] = rand(-7, 7); cp[i * 3 + 1] = rand(0, 8); cp[i * 3 + 2] = rand(-1.5, 4);
+    col.set(cols[i % cols.length]); cc[i * 3] = col.r; cc[i * 3 + 1] = col.g; cc[i * 3 + 2] = col.b;
+    fall.push({ v: rand(0.7, 1.6), ph: rand(0, 6.28), w: rand(2, 4) });
+  }
+  const cg = new THREE.BufferGeometry(); cg.setAttribute('position', new THREE.BufferAttribute(cp, 3)); cg.setAttribute('color', new THREE.BufferAttribute(cc, 3));
+  const conf = new THREE.Points(cg, new THREE.PointsMaterial({ size: 0.11, vertexColors: true })); conf.frustumCulled = false; g.add(conf);
+  podium = { g, people, tex, conf, fall, t: 0, cx: onIt ? 0 : 1.6, halfW: onIt ? 5.9 : 7.2 };
+}
+function podiumFrame(dt) {
+  const P = podium; P.t += dt;
+  for (const q of P.people) { q.ph += dt * q.sp; q.p.anim(q.cheer ? 'cheer' : 'stand', q.ph, 1); }
+  const cp = P.conf.geometry.attributes.position.array;
+  P.fall.forEach((c, i) => {
+    cp[i * 3 + 1] -= c.v * dt; cp[i * 3] += Math.sin(P.t * c.w + c.ph) * 0.5 * dt; cp[i * 3 + 2] += Math.cos(P.t * c.w * 0.7 + c.ph) * 0.3 * dt;
+    if (cp[i * 3 + 1] < 0.03) { cp[i * 3] = rand(-7, 7); cp[i * 3 + 1] = rand(6, 8.5); cp[i * 3 + 2] = rand(-1.5, 4); }
+  });
+  P.conf.geometry.attributes.position.needsUpdate = true;
+  // Camera: a slow push in and a gentle sway. The view is shifted so the podium sits in the part of
+  // the screen the stats panel leaves free, and the lens widens until the whole podium fits there.
+  const pr = $('resPanel').getBoundingClientRect(), wide = innerWidth > innerHeight, aspect = innerWidth / innerHeight;
+  const fw = wide ? clamp(pr.left / innerWidth, 0.3, 1) : 1, fh = wide ? 1 : clamp(pr.top / innerHeight, 0.3, 1);
+  const e = sstep(0, 7, P.t), dist = lerp(15, 12, e), a = Math.sin(P.t * 0.22) * 0.28;
+  camera.position.set(POD.x + P.cx + Math.sin(a) * dist, lerp(4.6, 2.0, e), POD.z + Math.cos(a) * dist);
+  camera.up.set(0, 1, 0); camera.lookAt(POD.x + P.cx, 1.8, POD.z);
+  camera.fov = clamp((2 * Math.atan(Math.max(P.halfW / dist / (aspect * fw), 2.9 / dist / fh)) * 180) / Math.PI, 20, 100); camera.aspect = aspect;
+  camera.setViewOffset(innerWidth, innerHeight, wide ? (innerWidth - pr.left) / 2 : 0, wide ? 0 : (innerHeight - pr.top) / 2, innerWidth, innerHeight);
+  camera.updateProjectionMatrix();
+  sun.target.position.set(POD.x, 0, POD.z); sun.position.copy(sun.target.position).addScaledVector(SUN_DIR, 70);
+  updateFlags(dt); updateTrees(); musicUpdate(dt);
+  renderer.render(scene, camera);
+}
+function clearFinish() {
+  game.finCine = null; $('finBanner').classList.add('hidden'); $('fade').classList.remove('on'); $('results').classList.remove('podium');
+  camera.clearViewOffset(); streakLines.visible = true;
+  if (podium) { scene.remove(podium.g); for (const t of podium.tex) t.dispose(); podium.conf.geometry.dispose(); podium = null; }
+}
+
+const bestLapOf = (r) => { const t = lapTimes(r.lapCross).filter((x) => x > 15); return t.length ? Math.min(...t) : 0; };   // (ignores the few metres from the grid to the line)
 function finish() {
+  game.finCine = null; game.timeScale = 0;
+  // Let the riders still on their last lap come home, so the gaps in the results are real.
+  for (let i = 0; i < 4200 && !riders.every((r) => r.finished); i++) simStep(STEP);
   game.state = 'results'; game.control = false; rollGrid(); drawPitMap();
   hideWreckFx();
-  $('hud').classList.add('hidden'); hideExCard();
-  const ranked = [...riders].sort((a, b) => (b.d - b.penalty * 10) - (a.d - a.penalty * 10));
-  const p = player, pos = ranked.indexOf(p) + 1, delta = p.startPos - pos;
-  const laps = p.lapCross, times = []; for (let i = 1; i < laps.length; i++) times.push(laps[i] - laps[i - 1]);
-  const avg = times.length ? times.reduce((a, b) => a + b, 0) / times.length : 0;
+  $('hud').classList.add('hidden'); $('exCard').classList.add('hidden'); $('finBanner').classList.add('hidden'); $('msg').classList.remove('show');
+  const ranked = riders.map((r) => (r.finished ? { r, laps: r.finLaps, t: r.finishT + r.penalty }
+    : { r, laps: Math.min(raceLaps(r.d) + 1, game.totalLaps), t: game.t + (S - lapPos(r.d)) / Math.max(r.v, 6) + r.penalty }))
+    .sort((a, b) => b.laps - a.laps || a.t - b.t);
+  const p = player, pos = ranked.findIndex((x) => x.r === p) + 1, delta = p.startPos - pos, top = ranked[0];
+  const times = lapTimes(p.lapCross).filter((x) => x > 15), raceT = p.finishT - game.greenT;
+  const avg = times.length ? times.reduce((a, b) => a + b, 0) / times.length : 0, best = times.length ? Math.min(...times) : 0;
   const drafted = (p.draftTime / Math.max(1, p.draftTime + p.windTime)) * 100;
-  const rows = ranked.map((r, i) => {
-    const dd = r.startPos - (i + 1);
-    return `<tr class="${r.isPlayer ? 'me' : ''}"><td>${i + 1}</td><td><span class="jersey" style="display:inline-block;width:12px;height:12px;vertical-align:-1px;margin-right:6px;background:${r.jerseyColor}"></span>${r.team.name}</td><td class="${dd > 0 ? 'up' : dd < 0 ? 'down' : 'flat'}">${dd > 0 ? '▲' + dd : dd < 0 ? '▼' + -dd : '–'}</td><td>${r.penalty ? '+' + r.penalty + 's' : ''}</td></tr>`;
+  // Race awards
+  const most = (f) => riders.reduce((a, b) => (f(b) > f(a) ? b : a));
+  const who = (r) => `<span class="dot" style="background:${r.jerseyColor}"></span>${r.team.short}`;
+  const tile = (l, v, sub = '', cls = '') => `<div><div class="l">${l}</div><div class="v ${cls}">${v}${sub ? ` <small>${sub}</small>` : ''}</div></div>`;
+  const fl = riders.map((r) => ({ r, t: bestLapOf(r) })).filter((x) => x.t).sort((a, b) => a.t - b.t)[0];
+  const led = most((r) => r.lapsLed), exs = most((r) => r.exCount), quick = most((r) => r.topV), down = most((r) => r.wrecks);
+  const second = ranked[1], lapGap = (x) => `+${top.laps - x.laps} lap${top.laps - x.laps > 1 ? 's' : ''}`;
+  const margin = !second ? '–' : second.laps < top.laps ? lapGap(second) : `${(second.t - top.t).toFixed(2)}s`;
+  const winMph = ((top.laps * S) / Math.max(1, top.r.finishT - game.greenT)) * MPS_TO_MPH;
+  const allEx = riders.reduce((n, r) => n + r.exCount, 0);
+  const awards = [
+    fl ? tile('FASTEST LAP', fl.t.toFixed(2) + 's', who(fl.r)) : '',
+    tile('MOST LAPS LED', led.lapsLed, who(led)),
+    tile('MOST EXCHANGES', exs.exCount || 'none', exs.exCount ? who(exs) : ''),
+    tile('TOP SPEED', (quick.topV * MPS_TO_MPH).toFixed(1), 'mph ' + who(quick)),
+    tile('WINNING MARGIN', margin),
+    tile("WINNER'S AVG SPEED", winMph.toFixed(1), 'mph'),
+    tile('EXCHANGES, ALL TEAMS', allEx),
+    tile('MOST WRECKS', down.wrecks || 'none', down.wrecks ? who(down) : ''),
+  ].join('');
+  const rows = ranked.map((x, i) => {
+    const r = x.r, dd = r.startPos - (i + 1);
+    const gap = i === 0 ? fmtClock(x.t - game.greenT) : x.laps < top.laps ? lapGap(x) : `+${(x.t - top.t).toFixed(1)}s`;
+    return `<tr class="${r.isPlayer ? 'me' : ''}"><td>${i + 1}</td><td><span class="dot" style="background:${r.jerseyColor}"></span>${r.team.name}</td><td class="${dd > 0 ? 'up' : dd < 0 ? 'down' : 'flat'}">${dd > 0 ? '▲' + dd : dd < 0 ? '▼' + -dd : '–'}</td><td>${gap}</td><td>${r.penalty ? '+' + r.penalty + 's' : ''}</td></tr>`;
   }).join('');
-  $('resPanel').innerHTML = `<h1>P${pos} <span class="${delta > 0 ? 'up' : delta < 0 ? 'down' : 'flat'}" style="font-size:.55em">${delta > 0 ? '▲' + delta : delta < 0 ? '▼' + -delta : '±0'}</span></h1>
-    <div class="sub">${p.team.name} after the first exchange · started P3</div>
+  $('resPanel').innerHTML = `<h1>${pos === 1 ? '<b>CHAMPIONS!</b>' : pos <= 3 ? `<b>PODIUM</b> · P${pos}` : `P${pos}`} <span class="${delta > 0 ? 'up' : delta < 0 ? 'down' : 'flat'}" style="font-size:.55em">${delta > 0 ? '▲' + delta : delta < 0 ? '▼' + -delta : '±0'}</span></h1>
+    <div class="sub">${p.team.name} · ${p.finLaps} of ${game.totalLaps} laps in ${fmtClock(raceT)} · started P3${pos === 1 ? ' · the trophy is yours' : ''}</div>
+    <h2>RACE AWARDS</h2>
+    <div class="stat">${awards}</div>
+    <h2>YOUR RACE</h2>
     <div class="stat">
-      <div><div class="l">AVG LAP</div><div class="v">${avg.toFixed(2)}s</div></div>
-      <div><div class="l">HANDOFF</div><div class="v">${(p.handoff.vh * MPS_TO_MPH).toFixed(1)} mph</div></div>
-      <div><div class="l">TIME IN A DRAFT</div><div class="v">${drafted.toFixed(0)}%</div></div>
-      <div><div class="l">SPRINT USED</div><div class="v">${p.sprintUsed.toFixed(0)}s</div></div>
-      <div><div class="l">TOP SPEED</div><div class="v">${(p.topV * MPS_TO_MPH).toFixed(1)} mph</div></div>
-      <div><div class="l">PENALTY</div><div class="v ${p.penalty ? 'down' : 'up'}">${p.penalty ? '+' + p.penalty + 's' : 'none'}</div></div>
+      ${tile('AVG LAP', avg ? avg.toFixed(2) + 's' : '–')}${tile('BEST LAP', best ? best.toFixed(2) + 's' : '–')}
+      ${tile('EXCHANGES', p.exCount, `of ${game.reqEx} required`, p.exShort ? 'down' : '')}${tile('LAPS LED', p.lapsLed)}
+      ${tile('TIME IN A DRAFT', drafted.toFixed(0) + '%')}${tile('SPRINT USED', p.sprintUsed.toFixed(0) + 's')}
+      ${tile('TOP SPEED', (p.topV * MPS_TO_MPH).toFixed(1), 'mph')}${tile('WRECKS', p.wrecks || 'none', '', p.wrecks ? 'down' : 'up')}
+      ${tile('PENALTY', p.penalty ? '+' + p.penalty + 's' : 'none', '', p.penalty ? 'down' : 'up')}${tile('AVG SPEED', (((p.finLaps * S) / Math.max(1, raceT)) * MPS_TO_MPH).toFixed(1), 'mph')}
     </div>
+    <h2>FINISHING ORDER</h2>
     <table>${rows}</table>
-    <div class="note">Order after every team's first exchange, with penalties counted as time. Wind: ${game.windKind}.${p.wrecks ? ` You went down ${p.wrecks === 1 ? 'once' : p.wrecks + ' times'} and chased back on.` : ' No crashes, clean set.'}</div>
+    <div class="note">Order at the checkered flag, with penalties counted as time. Wind: ${game.windKind}.${p.exShort ? ` You were ${p.exShort} exchange${p.exShort > 1 ? 's' : ''} short of the ${game.reqEx} required: +${p.exShort * CFG.exPenaltySec} s.` : ''}</div>
     <button class="big" id="again">RIDE IT AGAIN</button><button class="ghost" id="lineAgain">⟲ Restart at the line <small class="deskOnly">L</small></button><button class="ghost" id="toMenu">Change team / settings</button>`;
-  $('results').classList.remove('hidden');
+  // The podium scene behind the stats: the bikes are parked, the teams are on the steps.
+  for (const r of riders) { r.model.root.visible = false; r.model.body.visible = false; r.wake.visible = false; }
+  for (const w of walkers) w.p.root.visible = false;
+  streakLines.visible = false;
+  buildPodium(ranked);
+  $('results').classList.add('podium'); $('results').classList.remove('hidden'); $('resPanel').scrollTop = 0;
   $('again').onclick = () => startRace();
   $('lineAgain').onclick = restartAtLine;
-  $('toMenu').onclick = () => { $('results').classList.add('hidden'); $('menu').classList.remove('hidden'); };
+  $('toMenu').onclick = () => { clearFinish(); $('results').classList.add('hidden'); $('menu').classList.remove('hidden'); };
+  if (pos <= 3) sfx.cheer(12);
+  setTimeout(() => $('fade').classList.remove('on'), 150);
 }
 
 // ---------- Main loop ----------
@@ -3138,16 +3525,22 @@ function simStep(dt) {
   pullOffCheck(dt);
   for (const r of act) {
     if (!r.active) continue;   // went down earlier this step
-    if (r.isPlayer && !r.exchanged) {
-      // Steering: input sets how fast you move across the track (full lock ≈ 2.4 m/s sideways).
-      input.steer = game.control ? lerp(input.steer, readSteer(), 1 - Math.exp(-dt * 14)) : 0;
-      r.targetU = clamp(r.u + input.steer * 1.5, 0.4, W - 0.4);
-      r.exBusy = !!(r.armed && exchangeApproach(r, false));   // into the burn, swing or brake for the pit
-      if (!r.exBusy) { r.power = r.sprint ? CFG.sprintW : CFG.tempoW; r.brake = 0; }
-      if (input.braking && game.control) { r.brake = CFG.skidDecel; r.power = 0; r.sprint = false; }
-      if (r.wobble > 0) r.power *= 1 - 0.12 * Math.min(1, r.wobble);
-      r.demandW = r.power;
-      holdWheel(r);
+    if (r.isPlayer && !r.finished) {
+      if (game.exClip) {
+        // The exchange clip: your teammate rolls out of the pit and back into the race on their own.
+        input.steer = 0; r.targetU = 3; r.power = CFG.tempoW; r.brake = 0; r.sprint = false; r.demandW = r.power;
+        r.onWheel = null; r.lock = null; r.ease = 0; r.exBusy = false;
+      } else {
+        // Steering: input sets how fast you move across the track (full lock ≈ 2.4 m/s sideways).
+        input.steer = game.control ? lerp(input.steer, readSteer(), 1 - Math.exp(-dt * 14)) : 0;
+        r.targetU = clamp(r.u + input.steer * 1.5, 0.4, W - 0.4);
+        r.exBusy = !!(r.armed && exchangeApproach(r, false));   // into the burn, swing or brake for the pit
+        if (!r.exBusy) { r.power = r.sprint ? CFG.sprintW : CFG.tempoW; r.brake = 0; }
+        if (input.braking && game.control) { r.brake = CFG.skidDecel; r.power = 0; r.sprint = false; }
+        if (r.wobble > 0) r.power *= 1 - 0.12 * Math.min(1, r.wobble);
+        r.demandW = r.power;
+        holdWheel(r);
+      }
       if (r.draft > 0.12) r.draftTime += dt; else r.windTime += dt;
     } else { r.demandW = null; aiControl(r, dt); if (r.demandW == null) r.demandW = r.power; }
     integrate(r, dt);
@@ -3157,18 +3550,21 @@ function simStep(dt) {
   updateWrecks(dt);
   for (const r of act) {
     const lp = raceLaps(r.d);
-    if (lp > r.lastLaps && !r.exchanged) { r.lastLaps = lp; r.lapCross.push(game.t); if (r.isPlayer && lp > 0 && lp < r.exLap) { const t = r.lapCross.at(-1) - r.lapCross.at(-2); flash(`LAP ${lp} · ${t.toFixed(2)}s`, lp === r.exLap - 1 ? 'Exchange next lap' : '', 1.8); } }
-    else if (lp > r.lastLaps) r.lastLaps = lp;
+    if (lp > r.lastLaps) {
+      r.lastLaps = lp; r.lapCross.push(game.t);
+      if (lp > game.leadLap) { game.leadLap = lp; r.lapsLed++; }   // first across the line this lap
+      if (lp === game.totalLaps - 1 && !game.white) { game.white = true; setStandFlag('#f4f4f4'); }   // leader starts the last lap
+      if (!r.finished && lp > 0 && (lp >= game.totalLaps || game.winner)) finishRider(r, lp);
+      else if (r.isPlayer && lp > 0 && !r.finished) {
+        const t = r.lapCross.at(-1) - r.lapCross.at(-2), left = game.totalLaps - lp;
+        flash(`LAP ${lp}/${game.totalLaps} · ${t.toFixed(2)}s`, left === 1 ? 'WHITE FLAG · one lap to go' : left <= 5 ? `${left} laps to go` : r.armed ? 'Bring it in at your pit' : '', 1.8);
+      }
+    }
     checkExchange(r, game.t);
   }
   order = [...riders].sort((a, b) => b.d - a.d);
   // Pace car leaves the track into the infield through Turn 4
   if (!pace.exited) pace.exited = true;
-  // End: everyone has exchanged and had a few seconds to roll out
-  if (player.exchanged) {
-    if (riders.every((r) => r.exchanged)) { if (!game.exchangedAllT) game.exchangedAllT = game.t; }
-    if ((game.exchangedAllT && game.t - game.exchangedAllT > 6) || game.t - player.handoff.t > 75) finish();
-  }
 }
 
 // The sim steps at a fixed 60 Hz but frames land whenever the screen wants them (120 Hz, or unevenly),
@@ -3216,7 +3612,7 @@ function render(dt) {
     const targetLean = f.curve ? -Math.atan((r.v * r.v) / (CFG.g * (R0 + r.u))) : 0;
     r.lean = lerp(r.lean, targetLean - r.uDot * 0.05, 1 - Math.exp(-dt * 6));
     // single-speed: crank turns with the rear wheel (about 46x18)
-    const crankRate = r.exchanged && r.v < 0.1 ? 0 : (r.v / (2 * Math.PI * 0.34)) * (18 / 46) * Math.PI * 2;
+    const crankRate = (r.v / (2 * Math.PI * 0.34)) * (18 / 46) * Math.PI * 2;
     const coasting = r.power < 1 && r.v > 0.2;
     r.phase += (coasting ? 0 : crankRate) * dt;
     r.st = lerp(r.st, r.sprint ? 1 : 0, 1 - Math.exp(-dt * 6));
@@ -3228,8 +3624,9 @@ function render(dt) {
     if (!skidding) r.model.wheels[0].rotation.z -= (r.v / 0.34) * dt;   // locked rear wheel when skidding
     if (skidding && Math.random() < dt * 30) spray(f.x - f.hx * 0.6, f.z - f.hz * 0.6, r.v);
     if (skidding && r.isPlayer && Math.random() < dt * 12) sfx.scrape();
-    const signal = r.signalT > 0 && !r.exchanged;
-    r.model.pose(r.phase, r.st, signal, r.gassed, r.brake > 0);
+    const signal = r.signalT > 0;
+    if (r.cheerT > 0) r.cheerT -= dt;
+    r.model.pose(r.phase, r.st, signal, r.gassed, r.brake > 0, r.cheerT > 0);
     // Wake: lies along the air flowing past the rider, so it skews in a crosswind
     const am = Math.hypot(r.ax || 0, r.az || 0);
     const wk = r.wake;
@@ -3239,22 +3636,27 @@ function render(dt) {
       wk.position.set(f.x + ux * 0.8, 0.06, f.z + uz * 0.8); wk.rotation.y = Math.atan2(-uz, ux);
       const len = clamp(am / 10, 0.5, 1.4); wk.scale.set(len, 1, 1);
       const m = wk.userData.m.material;
-      const feeding = player && player.draftFrom === r && player.draft > 0.05 && !player.exchanged;
+      const feeding = player && player.draftFrom === r && player.draft > 0.05;
       const tgtOp = feeding ? 0.5 + player.draft * 0.8 : r.isPlayer ? 0.05 : 0.13;
       m.opacity = lerp(m.opacity, tgtOp, 1 - Math.exp(-dt * 6));
       m.color.set(feeding ? (player.draft > 0.12 ? 0x3ee07a : 0xffd34d) : 0xd8f1ff);
     } else wk.visible = false;
   }
   // Walkers (outgoing riders running it out) and waiting riders
-  for (const w of walkers) {
+  for (let i = walkers.length - 1; i >= 0; i--) {
+    const w = walkers[i];
+    if (w.v <= 0 && (w.rest = (w.rest || 0) + dt) > 10) { scene.remove(w.p.root); walkers.splice(i, 1); continue; }   // caught their breath: back under the canopy
     w.v = Math.max(0, w.v - CFG.runDecel * dt); w.d += w.v * dt; w.u = lerp(w.u, W + 0.9, 1 - Math.exp(-dt * 1.2));
     const f = tp(w.d, w.u); w.p.root.position.set(f.x, 0.02, f.z); w.p.root.rotation.y = Math.atan2(-f.hz, f.hx);
     w.ph += dt * (2 + w.v * 2.2); w.p.anim(w.v > 0.3 ? 'run' : 'stand', w.ph, clamp(w.v / 4, 0.3, 1));
   }
   for (const c of pitCrew) {
-    if (!c.waiting || !c.waiting.root.visible) continue;
-    const r = c.rider;
-    const wt = c.waiting;
+    const r = c.rider, wt = c.waiting;
+    if (!wt) continue;
+    if (!wt.root.visible) {   // the next rider steps up to the line once the team's exchange is on
+      if (!(r.armed && exDist(r) < 260 && exDist(r) > 30)) continue;
+      wt.cur.s = pitS(r.pit) - 1; wt.cur.u = W + 0.6; wt.root.visible = true;
+    }
     let moving = false;
     if (r && r.armed) {
       const gap = exDist(r);
@@ -3270,7 +3672,7 @@ function render(dt) {
   const focus = game.state === 'pace' && !game.cutDone ? riders[1] : player;
   if (focus) {
     const f = tp(focus.d, focus.u); sun.target.position.set(f.x, 0, f.z); sun.position.copy(sun.target.position).addScaledVector(SUN_DIR, 70);
-    if (cine) updateWreckCam(game.rdt || dt); else updateCamera(dt, focus);
+    if (cine) updateWreckCam(game.rdt || dt); else if (game.finCine) updateFinishCam(game.rdt || dt); else updateCamera(dt, focus);
   }
   // Audio: the wind you hear is the air you push through. Drafting goes quiet.
   if (actx && player && windGain) {
@@ -3384,8 +3786,10 @@ function stepFrame(raw) {
   if (game.paused) raw = 0;   // paused: hold the frame, the crash replay included
   game.rdt = raw;
   if (cine && game.state === 'race') updateCine(raw);
+  if (game.exClip && raw > 0) updateExClip(raw);
+  if (game.finCine && raw > 0) updateFinCine(raw);
   if (game.bannerT > 0) { game.bannerT -= raw; if (game.bannerT <= 0) $('wreckBanner').classList.add('hidden'); }
-  const ts = game.timeScale || 1, dt = raw * ts;
+  const ts = game.timeScale || 1, dt = game.exHold ? 0 : raw * ts;   // the race holds while the exchange summary is up
   if (game.state === 'pace' || game.state === 'race') {
     // In slow motion the step shrinks too, so the action stays smooth instead of stepping at 17 Hz.
     acc += dt; let n = 0;
@@ -3394,7 +3798,8 @@ function stepFrame(raw) {
     if (n === maxN) acc = 0;
     game.alpha = clamp(acc / step, 0, 1);
   } else { game.t += dt; updateWind(game.t, dt); }
-  if (game.state === 'menu' || game.state === 'results') menuCam(dt);
+  if (game.state === 'results' && podium) podiumFrame(dt);
+  else if (game.state === 'menu' || game.state === 'results') menuCam(dt);
   else { const n = blendIn(game.alpha ?? 1); render(dt); blendOut(n); }
 }
 // Menu backdrop: slow orbit of the stadium
@@ -3411,7 +3816,7 @@ setupWind('breezy');
 loop();
 
 // Test hook (used by the headless check script; harmless in play)
-window.__l5 = { pull, signalExchange, atPit, pitRel, Q, renderer, get pixelRatio() { return pixelRatio; }, cam, camera, exDist, EX, game, input, get order() { return order; }, get riders() { return riders; }, get player() { return player; }, wind, CFG, startRace, lapPos, raceLaps, pitLapPos, S, LINE,
+window.__l5 = { pull, get podium() { return podium; }, skipFinish, rideOn, music, TRACKS, ahead, finishRider, signalExchange, atPit, pitRel, Q, renderer, get pixelRatio() { return pixelRatio; }, cam, camera, exDist, EX, game, input, get order() { return order; }, get riders() { return riders; }, get player() { return player; }, wind, CFG, startRace, lapPos, raceLaps, pitLapPos, S, LINE,
   get cine() { return cine; }, get wreckZone() { return wreckZone; }, bump, startWreck,
   run(sec, fps = 60) { for (let i = 0; i < sec * fps; i++) stepFrame(1 / fps); },   // step frames by hand (headless checks)
   forceWreck() { const o = nearestAhead(player, 40)?.o || riders.find((r) => r !== player && r.active); startWreck(player, o); } };
