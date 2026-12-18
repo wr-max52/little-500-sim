@@ -134,8 +134,11 @@
   #bootErr { margin:0 0 10px; padding:10px 12px; border-radius:10px; background:rgba(180,20,20,.35); border:1px solid rgba(255,90,90,.6); font-size:13px; line-height:1.4; font-weight:700; }
   .big:disabled { opacity:.45; cursor:not-allowed; }
   #pitMap { width:100%; height:auto; display:block; border-radius:12px; background:#2f5a26; touch-action:manipulation; cursor:pointer; }
-  .how { font-size:12.5px; line-height:1.45; opacity:.85; margin:12px 0 0; padding-left:18px; }
+  .how { font-size:12.5px; line-height:1.45; margin:12px 0 0; }
+  .how ul, .how ol { opacity:.85; margin:0; padding-left:18px; } .how ol + ul { margin-top:6px; }
   .how li { margin:3px 0; }
+  .ctl { display:grid; grid-template-columns:auto 1fr; gap:7px 12px; margin:0; align-items:baseline; }
+  .ctl dt { font-weight:800; } .ctl dd { margin:0; opacity:.85; } .ctl kbd { margin:0 3px 0 0; }
   .stat { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px; }
   .stat > div { background:rgba(255,255,255,.06); border-radius:10px; padding:8px 10px; }
   .stat .l { font-size:10px; letter-spacing:.12em; opacity:.7; }
@@ -311,18 +314,48 @@
     <h2>WIND</h2>
     <div class="seg" id="windSel"><button data-v="calm">Calm</button><button data-v="breezy" class="sel">Breezy</button><button data-v="gusty">Gusty</button></div>
     <button class="big" id="go">TO THE LINE <small class="deskOnly">Enter ↵</small></button>
-    <ul class="how">
-      <li class="deskOnly"><b>Keyboard:</b> ← → (or A / D) steer, Space toggles the sprint, ↓ (or S) brakes, E signals for an exchange, P pauses, M mutes, F goes fullscreen, R restarts, L takes you back to the green flag, Enter starts.</li>
-      <li><b>You auto-pedal. You steer.</b> Hold or tap the <b>left or right side</b> of the screen, slide your finger left and right, or turn on <b>tilt</b> and tip your phone. On a keyboard, use ← →.</li>
-      <li>Steer in behind a wheel and its wake turns green: you're in the draft. You get pulled onto the wheel and held there. Steer to peel off, or sprint to swing out and go around.</li>
-      <li><b>Energy:</b> the tall tank beside SPRINT drains slowly while you ride in the wind and grows back slowly on a wheel. <b>SPRINT is a toggle</b> (or press Space). It burns the tank fast, about 22 s from full to empty. Run it dry and you're gassed: no sprint and weaker legs until you recover on a wheel.</li>
-      <li><b>BRAKE</b> (the button above SPRINT, or ↓) locks the coaster brake and skids you any time.</li>
-      <li>The wind hits whoever is at the front. In a crosswind the draft pocket slides sideways, so follow the green wake.</li>
-      <li><b>Calling the exchange:</b> you decide when to come in. As you ride past your pit, hit <b>SIGNAL</b> (or E). Your coach says yes once you've burned half your energy bar or ridden 6 laps of your set. Otherwise it's "Ride harder!" and you go around again. Signal with two laps or fewer to go and it's "No time left, good luck": you ride it home.</li>
-      <li><b>Exchange:</b> once the coach says yes you come in on the next lap: <b>burn</b> (sprint off the front), swing outside, and hold <b>BRAKE</b> to skid down to about <b>10 mph</b> as you reach your pit. The bike never stops: it's the baton, and it leaves the pit at the speed you hand it off. Your next rider waits on the inside of the pit lane and starts running as you arrive. Pass on their <b>right</b>, between them and the wall, at <b>8 to 12 mph</b> and they take the bike at a run: a clean exchange. Let go of the brake under 10 mph and you soft-pedal back up to it. <b>Too fast</b> and you blow through the pit: the bike has to skid to a crawl while your runner chases it down. <b>Too slow</b> and there's no running exchange: they jog up and the bike leaves at a crawl. <b>Off their line</b> and they have to come across to you. Ride into the back of them and you crash; the exchange still counts and you ride on once you're back up. Go past your pit flat out and it's a miss: go around and try again. You get a short replay and a summary of your set, then you ride on as the next rider with a <b>full energy bar and sprint</b>.</li>
-      <li><b>The race:</b> first across the line after the last lap wins. In the full 200 your team has to make at least 10 exchanges, and each one you're short costs 10 s at the finish. <b>Last 5</b> and <b>Last 10</b> drop you into the end of the race: your team makes its last exchange, you get on the bike with fresh legs, and you sprint it home.</li>
-      <li><b>Bumps:</b> a light rub is fine, but you'll wobble. Shove into someone, keep leaning on them, or hit a wheel hard and you'll go down and take riders with you. Your front wheel is the weak spot: a touch there costs far more than a knock on your back wheel. Get back on and chase.</li>
-    </ul></div>
+    <div class="how">
+      <h2>CONTROLS</h2>
+      <dl class="ctl">
+        <dt>Steer</dt><dd><span class="deskOnly"><kbd>←</kbd><kbd>→</kbd> or <kbd>A</kbd><kbd>D</kbd></span><span class="touchOnly">Hold or tap the left or right side of the screen, slide your finger, or turn on <b>tilt</b> and tip your phone</span></dd>
+        <dt>Sprint</dt><dd><span class="deskOnly"><kbd>Space</kbd> or the <b>SPRINT</b> button. It's a toggle.</span><span class="touchOnly">Tap <b>SPRINT</b>. It's a toggle.</span></dd>
+        <dt>Brake</dt><dd><span class="deskOnly">Hold <kbd>↓</kbd> or <kbd>S</kbd>, or the <b>BRAKE</b> button</span><span class="touchOnly">Hold <b>BRAKE</b>, above SPRINT</span></dd>
+        <dt>Exchange</dt><dd><span class="deskOnly"><kbd>E</kbd> or the <b>SIGNAL</b> button as you pass your pit</span><span class="touchOnly">Tap <b>SIGNAL</b> as you pass your pit</span></dd>
+        <dt class="deskOnly">Game</dt><dd class="deskOnly"><kbd>P</kbd> pause · <kbd>M</kbd> mute · <kbd>F</kbd> fullscreen · <kbd>Enter</kbd> start</dd>
+        <dt class="deskOnly">Restart</dt><dd class="deskOnly"><kbd>R</kbd> restart · <kbd>L</kbd> back to the green flag</dd>
+      </dl>
+      <div class="note">You pedal automatically. All you do is steer, sprint and brake.</div>
+      <h2>THE RULES</h2>
+      <ul>
+        <li><b>Winning:</b> first across the line after the last lap.</li>
+        <li><b>Exchanges:</b> in the full 200 your team has to make at least 10. Each one you're short costs 10 s at the finish.</li>
+        <li><b>Calling one:</b> you decide when to come in. Signal as you ride past your pit. Your coach says yes once you've burned half your energy bar or ridden 6 laps of your set. Otherwise it's "Ride harder!" and you go around again.</li>
+        <li><b>Late in the race:</b> signal with two laps or fewer to go and it's "No time left, good luck". You ride it home.</li>
+        <li><b>Last 5</b> and <b>Last 10</b> drop you into the end of the race: your team makes its last exchange, you get on the bike with fresh legs, and you sprint it home.</li>
+      </ul>
+      <h2>HOW TO RIDE</h2>
+      <ul>
+        <li><b>Draft:</b> steer in behind a wheel and its wake turns green. You get pulled onto the wheel and held there. Steer to peel off, or sprint to swing out and go around.</li>
+        <li><b>Wind:</b> it hits whoever is at the front. In a crosswind the draft pocket slides sideways, so follow the green wake.</li>
+        <li><b>Energy:</b> the tall tank beside SPRINT drains slowly in the wind and grows back slowly on a wheel. Sprinting burns it fast, about 22 s from full to empty. Run it dry and you're gassed: no sprint and weaker legs until you recover on a wheel.</li>
+        <li><b>Bumps:</b> a light rub is fine, but you'll wobble. Shove into someone, keep leaning on them, or hit a wheel hard and you'll go down and take riders with you. Your front wheel is the weak spot: a touch there costs far more than a knock on your back wheel. Get back on and chase.</li>
+      </ul>
+      <h2>THE EXCHANGE, STEP BY STEP</h2>
+      <ol>
+        <li>Once the coach says yes, you come in on the next lap. <b>Burn</b>: sprint off the front.</li>
+        <li>Swing outside and hold <b>BRAKE</b> to skid down to about <b>10 mph</b> as you reach your pit. Let go under 10 mph and you soft-pedal back up to it.</li>
+        <li>Your next rider waits on the inside of the pit lane and starts running as you arrive. Pass on their <b>right</b>, between them and the wall, at <b>8 to 12 mph</b>. They take the bike at a run: a clean exchange.</li>
+        <li>You get a short replay and a summary of your set, then you ride on as the next rider with a <b>full energy bar and sprint</b>.</li>
+      </ol>
+      <ul>
+        <li>The bike never stops. It's the baton, and it leaves the pit at the speed you hand it off.</li>
+        <li><b>Too fast:</b> you blow through the pit, and the bike has to skid to a crawl while your runner chases it down.</li>
+        <li><b>Too slow:</b> no running exchange. They jog up and the bike leaves at a crawl.</li>
+        <li><b>Off their line:</b> they have to come across to you.</li>
+        <li><b>Into the back of them:</b> you crash. The exchange still counts and you ride on once you're back up.</li>
+        <li><b>Past your pit flat out:</b> it's a miss. Go around and try again.</li>
+      </ul>
+    </div></div>
   </div>
 </section>
 
