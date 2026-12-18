@@ -18,6 +18,13 @@ A browser bike-race sim of the men's and women's Little 500 at Bill Armstrong St
 - **History on the infield:** the legends by the podium (both races) now include one of the 1988 winners of the first women's race, next to the two in Theta black and gold from 1987. Women on the sidelines have women's faces too.
 - **Women's pace:** the numbers in `WOMEN_PHYS` (265 W tempo, 680 W sprint, 76 kg) put the winner at about 1:10 in calm air, the real women's pace. The men's numbers are untouched.
 
+## Loading screen
+
+- While the stadium builds, the logo sits over a **Did you know?** card with a fact about the race. The card fades out and a new fact fades in every 12 seconds, in a new random order on every load.
+- The line at the bottom says what the crew is doing (pumping tires, raking the cinders, taping handlebars) and changes every 2.2 seconds.
+- The text lives in two lists near the top of `index.html`: `BOOT_FACTS` and `BOOT_JOBS`. Add a string to either list to add a line. Keep a fact to about two sentences so the card fits on a phone.
+- The timing is set by `FACT_MS` and `JOB_MS`, just above the lists.
+
 ## Controls
 
 | | Phone | Desktop |

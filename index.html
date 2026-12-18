@@ -245,17 +245,85 @@
   .slamB.show .wb2 { animation:slam .45s .3s cubic-bezier(.2,1.6,.4,1) both; }
   @keyframes slam { from { transform:scale(2.4) skewX(-10deg); opacity:0; } to { transform:scale(1) skewX(-10deg); opacity:1; } }
   .slamB .wb3 { margin-top:10px; font-size:12px; font-weight:700; opacity:.7; letter-spacing:.14em; text-shadow:0 2px 6px #000; }
-  /* Loading screen: just the logo, over everything, until the stadium and the menu are ready */
-  #boot { position:fixed; inset:0; z-index:10; display:flex; align-items:center; justify-content:center; background:radial-gradient(ellipse at 50% 45%, #2a0505 0%, #000 72%); transition:opacity .45s ease; }
+  /* Loading screen: the logo, a Little 500 fact card that fades in and out, and a status line at the bottom, over everything until the stadium and the menu are ready */
+  #boot { position:fixed; inset:0; z-index:10; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:clamp(18px,4vh,34px); padding:20px 18px calc(64px + env(safe-area-inset-bottom)); box-sizing:border-box; background:radial-gradient(ellipse at 50% 45%, #2a0505 0%, #000 72%); transition:opacity .45s ease; }
   #boot.done { opacity:0; pointer-events:none; }
   #boot .logo { margin:0; font-size:clamp(46px,15vw,112px); line-height:1; font-weight:900; font-style:italic; letter-spacing:-.01em; color:var(--cream); white-space:nowrap; text-shadow:0 4px 30px rgba(0,0,0,.6); animation:bootPulse 1.4s ease-in-out infinite alternate; }
   #boot .logo b { color:#ff3b3b; }
   @keyframes bootPulse { from { opacity:.72; } to { opacity:1; } }
-  @media (prefers-reduced-motion: reduce) { #boot .logo { animation:none; } }
+  /* The fact card keeps a fixed minimum height so the logo does not jump when a longer fact comes in */
+  #bootFact { width:min(520px,100%); min-height:118px; box-sizing:border-box; padding:14px 18px 16px; border-radius:14px; border:1px solid rgba(255,255,255,.16); border-left:4px solid var(--crimson); background:rgba(255,255,255,.06); box-shadow:0 12px 40px rgba(0,0,0,.5); opacity:0; transform:translateY(8px); transition:opacity .7s ease, transform .7s ease; }
+  #bootFact.in { opacity:1; transform:none; }
+  #bootFact .k { font-size:11px; font-weight:800; letter-spacing:.18em; color:#ff6b6b; margin-bottom:6px; }
+  #bootFact .t { font-size:clamp(14px,3.9vw,17px); line-height:1.42; font-weight:600; color:var(--cream); }
+  #bootStat { position:absolute; left:0; right:0; bottom:calc(22px + env(safe-area-inset-bottom)); text-align:center; font-size:12px; font-weight:800; letter-spacing:.16em; text-transform:uppercase; color:rgba(243,238,224,.72); transition:opacity .3s ease; }
+  #bootStat.out { opacity:0; }
+  #bootStat::after { content:'...'; display:inline-block; width:1.6em; text-align:left; animation:bootDots 1.2s steps(4, end) infinite; overflow:hidden; vertical-align:bottom; }
+  @keyframes bootDots { from { width:0; } to { width:1.6em; } }
+  @media (max-height:420px) { #boot { gap:10px; padding-bottom:44px; } #boot .logo { font-size:clamp(34px,13vh,60px); } #bootFact { min-height:0; padding:9px 14px 10px; } #bootStat { bottom:12px; } }
+  @media (prefers-reduced-motion: reduce) { #boot .logo, #bootStat::after { animation:none; } #bootFact, #bootStat { transition:none; } #bootFact { transform:none; } }
 </style>
 </head>
 <body>
-<div id="boot" role="status" aria-label="Little 500 Sim is loading"><div class="logo">LITTLE <b>500</b></div></div>
+<div id="boot" role="status" aria-label="Little 500 Sim is loading">
+  <div class="logo">LITTLE <b>500</b></div>
+  <div id="bootFact"><div class="k">DID YOU KNOW?</div><div class="t" id="bootFactT"></div></div>
+  <div id="bootStat" aria-hidden="true">Pumping tires</div>
+</div>
+<script>
+// Loading screen text. It runs before the game script so the first fact is up while the 3D library downloads.
+// BOOT_FACTS: one card at a time, in a new random order on every load, swapped every FACT_MS.
+// BOOT_JOBS: the "getting the track ready" line at the bottom, swapped every JOB_MS.
+// To add a fact or a job, add a string to its list. Keep facts to about two sentences so the card fits on a phone.
+(function () {
+  var FACT_MS = 12000, FACT_FADE_MS = 700, JOB_MS = 2200, JOB_FADE_MS = 300;
+  var BOOT_FACTS = [
+    'The first Little 500 was run in 1951. Howdy Wilcox Jr. modeled it on the Indianapolis 500, which his father won in 1919.',
+    'The men race 200 laps of a quarter mile cinder track. That is 50 miles, shared by a team of four.',
+    'Thirty three teams make the race, lined up in 11 rows of three, just like the start of the Indianapolis 500.',
+    'The first Women\'s Little 500 was run in 1988. An all freshman team, Willkie Sprint, won it.',
+    'In 1987, four riders from Kappa Alpha Theta tried to qualify for the men\'s race. A year later the women had a race of their own.',
+    'The women race 100 laps, which is 25 miles, and must make at least 5 exchanges. The men must make 10.',
+    'The 1979 film Breaking Away put the race on the big screen and won the Academy Award for its screenplay.',
+    'The Cutters took their name from Breaking Away. They won the first race they entered under it, in 1984.',
+    'Every team rides the same bike: one gear, a coaster brake, 46x18 gearing and flat rubber pedals. No toe clips are allowed.',
+    'The race bike traces back to the AMF Roadmaster, the only bike allowed in the race through the 1960s and 1970s.',
+    'Money raised by the race funds scholarships for working Indiana University students.',
+    'The fastest qualifier starts on the pole and wears the green jersey on race day.',
+    'Qualifying, known as Quals, is four laps with exchanges. Each team gets three attempts to post a time.',
+    'With two laps to go, riders who are off the lead lap must clear the way for the teams still racing for the win.',
+    'The race weekend is billed as The World\'s Greatest College Weekend, and more than 25,000 fans fill Bill Armstrong Stadium.',
+    'Barack Obama made a surprise visit to the women\'s race in 2008, while he was running for president.',
+    'There was no race in 2020. It came back in 2021 with empty stands, and the fans returned in 2022.',
+    'Before race day, riders also compete in the Spring Series: Quals, Individual Time Trials, Miss N Out and Team Pursuit.',
+    'A team may be named for a fraternity, a sorority, a residence hall or nothing at all. Independent teams have won many times.'
+  ];
+  var BOOT_JOBS = [
+    'Pumping tires', 'Raking the cinders', 'Rolling the track', 'Watering the cinders', 'Oiling chains',
+    'Checking coaster brakes', 'Taping handlebars', 'Truing wheels', 'Tightening pedals', 'Setting saddle heights',
+    'Chalking the pit lines', 'Painting the start line', 'Pitching the pit canopies', 'Hanging team flags',
+    'Lining up 11 rows of three', 'Warming up the pace car', 'Buckling helmets', 'Pulling on gloves',
+    'Practicing exchanges', 'Pinning on numbers', 'Filling the stands', 'Unfurling the green flag'
+  ];
+  function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  var card = document.getElementById('bootFact'), text = document.getElementById('bootFactT'), stat = document.getElementById('bootStat');
+  var facts = shuffle(BOOT_FACTS.slice()), jobs = shuffle(BOOT_JOBS.slice(1)), fi = 0, ji = 0;   // the first job stays "Pumping tires"
+  function alive() { return document.getElementById('boot'); }   // the game (or the error message) removes #boot when loading ends
+  function nextFact() {
+    if (!alive()) return clearInterval(factTimer);
+    card.classList.remove('in');                                  // fade the old card out, swap the text, fade the new one in
+    setTimeout(function () { fi = (fi + 1) % facts.length; text.textContent = facts[fi]; card.classList.add('in'); }, FACT_FADE_MS);
+  }
+  function nextJob() {
+    if (!alive()) return clearInterval(jobTimer);
+    stat.classList.add('out');
+    setTimeout(function () { stat.textContent = jobs[ji]; ji = (ji + 1) % jobs.length; stat.classList.remove('out'); }, JOB_FADE_MS);
+  }
+  text.textContent = facts[0];
+  requestAnimationFrame(function () { requestAnimationFrame(function () { card.classList.add('in'); }); });   // two frames, so the first fade in plays
+  var factTimer = setInterval(nextFact, FACT_MS), jobTimer = setInterval(nextJob, JOB_MS);
+})();
+</script>
 <canvas id="c"></canvas>
 
 <div id="hud" class="hidden">
