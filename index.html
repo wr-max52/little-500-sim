@@ -522,9 +522,10 @@ const CFG = {
   handV: 4.5, handLo: 3.6, handHi: 5.4, handCrawl: 2.2, handWide: 7.2, runDecel: 1.8, skidDecel: 3.6, penaltySec: 2, exPenaltySec: 10, pitLen: 4.88, // a pit is 16 ft
   paceV: 9.5,
   pullK: 1.17, chaseK: 1.3,
-  // Yellow flag: the leader rolls at yellowV (about 18 mph) and nobody passes. crashRate is how often a
-  // rival goes down on their own, per second in a tight pack on a straight. Turn 3 is several times worse.
-  yellowV: 8.2, crashRate: 1e-5,   // a rival on the front pulls at this times its tempo, then sits up and lets the next one through
+  // Yellow flag: the leader rolls at no more than yellowV (12 mph) and everyone follows: nobody passes.
+  // A rider off the back closes up at up to yellowCatch (18 mph). crashRate is how often a rival goes
+  // down on their own, per second in a tight pack on a straight. Turn 3 is several times worse.
+  yellowV: 5.36, yellowCatch: 8, crashRate: 1e-5,   // a rival on the front pulls at this times its tempo, then sits up and lets the next one through
   // Sprinting through a turn on loose cinders can wash the wheels out. It takes a sprint at more than
   // slipV of the speed the turn will hold. slipMax is the player's chance of going down over one whole
   // sprinted pass of Turns 3-4 on the last lap; it is nothing at the green flag and grows as the cinders
@@ -3500,19 +3501,21 @@ function updateYellow() {
 }
 // Under yellow: no sprinting, the first rider on the road rolls at yellowV, and nobody comes past the
 // rider in front of them (any lane). A rider exchanging is let off only on the final approach to the pit.
+// Only the rider behind gives way. Two riders side by side must not both hold for each other, or each
+// slows to the other's speed in turn and the whole field behind them grinds to a stop.
 function yellowHold(r) {
   if (!game.yellow || comingIn(r) || r.finished || !r.active) return;
   if (r.sprint) { r.sprint = false; if (r.isPlayer && game.control) yellowNo(); }
-  let cap = CFG.yellowV + 2;
+  let cap = CFG.yellowCatch;
   const front = order.find((o) => o.active && !comingIn(o) && !o.finished);
   if (front === r) cap = CFG.yellowV;
   else for (const o of riders) {
     if (o === r || !o.active || comingIn(o) || o.finished || o.d < r.d - S / 2) continue;   // a lapped rider can be passed
     const c = ahead(o, r);
-    if (c > -CFG.bikeLen && c < 6) cap = Math.min(cap, o.v + Math.max(0, c - CFG.bikeLen - 0.6) * 0.8);
+    if (c > 0 && c < 6) cap = Math.min(cap, o.v + Math.max(0, c - CFG.bikeLen - 0.6) * 0.8);
   }
   if (r.v > cap) { r.power = 0; r.ease = Math.min(2.5, (r.v - cap) * 1.5); }
-  else if (r.v > cap - 0.6) r.power = Math.min(r.power, 180);
+  else if (r.v > cap - 0.6) r.power = Math.min(r.power, 40 + 140 * (cap - r.v) / 0.6);   // ease onto the pace, so the leader doesn't surge past it
 }
 
 function startCine(p, pit = false) {
