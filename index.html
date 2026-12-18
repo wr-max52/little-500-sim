@@ -202,7 +202,7 @@
   <div id="toggles"><button id="tiltBtn" class="hidden">TILT: OFF</button><button id="musicBtn">♫ ON</button></div>
   <div id="steerHint"><span id="hintL">◀</span><span id="hintR">▶</span></div>
   <div id="controls">
-    <div id="laneZone"><div id="laneLbl"><span>◀ INSIDE</span><span>DRAFT ZONE</span><span>OUTSIDE ▶</span></div><canvas id="lane" width="640" height="132"></canvas></div>
+    <div id="laneZone"><div id="laneLbl"><span>◀ INSIDE</span><span>OUTSIDE ▶</span></div><canvas id="lane" width="640" height="132"></canvas></div>
     <div id="keys" class="deskOnly"><kbd>←</kbd><kbd>→</kbd> steer <kbd>Space</kbd> sprint <kbd>↓</kbd> brake <kbd>E</kbd> signal at your pit <kbd>P</kbd> pause <kbd>M</kbd> mute <kbd>F</kbd> fullscreen <kbd>R</kbd> restart</div>
     <div id="btns"><div id="signal" class="hidden">SIGNAL<small>your pit</small></div><div id="brake">BRAKE<small>hold</small></div>
     <div id="sprint"><svg viewBox="0 0 130 130"><circle cx="65" cy="65" r="60" fill="none" stroke="rgba(0,0,0,.45)" stroke-width="8"/><circle id="stamRing" cx="65" cy="65" r="60" fill="none" stroke="#ffe066" stroke-width="8" stroke-linecap="round" stroke-dasharray="377" stroke-dashoffset="0"/></svg><span id="sprintLbl">SPRINT</span><small id="stamTxt">30s</small></div></div>
@@ -235,10 +235,10 @@
     <ul class="how">
       <li class="deskOnly"><b>Keyboard:</b> ← → (or A / D) steer, Space toggles the sprint, ↓ (or S) brakes, E signals for an exchange, P pauses, M mutes, F goes fullscreen, R restarts, Enter starts.</li>
       <li><b>You auto-pedal. You steer.</b> Hold or tap the <b>left or right side</b> of the screen, slide your finger left and right, or turn on <b>tilt</b> and tip your phone. On a keyboard, use ← →.</li>
-      <li>Steer into the <b>green draft zone</b> behind a wheel (it shows on the bar at the bottom) and the wake turns green. You get pulled onto the wheel and held there. Steer to peel off, or sprint to swing out and go around.</li>
+      <li>Steer in behind a wheel and its wake turns green: you're in the draft. You get pulled onto the wheel and held there. Steer to peel off, or sprint to swing out and go around.</li>
       <li><b>Energy:</b> the bar drains slowly while you ride in the wind and grows back slowly on a wheel. <b>SPRINT is a toggle</b> (or press Space). It burns the bar fast, about 22 s from full to empty. Run it dry and you're gassed: no sprint and weaker legs until you recover on a wheel.</li>
       <li><b>BRAKE</b> (the button above SPRINT, or ↓) locks the coaster brake and skids you any time.</li>
-      <li>The wind hits whoever is at the front. In a crosswind the draft pocket slides sideways, so follow the green zone.</li>
+      <li>The wind hits whoever is at the front. In a crosswind the draft pocket slides sideways, so follow the green wake.</li>
       <li><b>Calling the exchange:</b> you decide when to come in. As you ride past your pit, hit <b>SIGNAL</b> (or E). Your coach says yes only if you've burned at least half your energy bar. Otherwise it's "Ride harder!" and you go around again.</li>
       <li><b>Exchange:</b> once the coach says yes you come in on the next lap: <b>burn</b> (sprint off the front), swing outside, and hold <b>BRAKE</b> to skid into your pit. Hand off under 16 mph. If you come in too hot or too deep, your outgoing rider can't stop by the end of the next pit and you take a 2 s penalty.</li>
       <li><b>Bumps:</b> a light rub is fine, but you'll wobble. Shove into someone, keep leaning on them, or hit a wheel hard and you'll go down and take riders with you. Get back on and chase.</li>
@@ -2460,15 +2460,6 @@ function drawLane() {
   x.fillStyle = '#4b4541'; x.fillRect(8, 10, w - 16, h - 20);
   x.fillStyle = '#fff'; x.fillRect(8, 10, 5, h - 20); x.fillRect(w - 13, 10, 5, h - 20);
   const ux = (u) => 8 + (u / W) * (w - 16);
-  // Draft sweet spot behind the nearest wheel ahead (slides with crosswind)
-  const near = nearestAhead(p, 12);
-  if (near && !p.exchanged) {
-    const c = near.c, center = near.o.u + Math.max(c - 0.6, 0) * near.o.shift, sig = 0.62 + 0.09 * Math.max(c - CFG.bikeLen, 0);
-    const strength = Math.exp(-Math.max(c - CFG.bikeLen, 0) / 4.6);
-    const g = x.createLinearGradient(ux(center - sig * 1.6), 0, ux(center + sig * 1.6), 0);
-    g.addColorStop(0, 'rgba(62,224,122,0)'); g.addColorStop(0.5, `rgba(62,224,122,${0.25 + 0.6 * strength})`); g.addColorStop(1, 'rgba(62,224,122,0)');
-    x.fillStyle = g; x.fillRect(8, 10, w - 16, h - 20);
-  }
   // Riders just ahead, by lane
   for (const o of riders) {
     if (o === p || !o.active) continue; const c = o.d - p.d; if (c < -2 || c > 12) continue;
