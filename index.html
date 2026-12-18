@@ -3514,7 +3514,7 @@ function yellowHold(r) {
     if (c > 0 && c < 6) cap = Math.min(cap, o.v + Math.max(0, c - CFG.bikeLen - 0.6) * 0.8);
   }
   if (r.v > cap) { r.power = 0; r.ease = Math.min(2.5, (r.v - cap) * 1.5); }
-  else if (r.v > cap - 0.6) r.power = Math.min(r.power, 180);
+  else if (r.v > cap - 0.6) r.power = Math.min(r.power, 40 + 140 * (cap - r.v) / 0.6);   // ease onto the pace, so the leader doesn't surge past it
 }
 
 function startCine(p, pit = false) {
