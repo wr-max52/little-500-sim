@@ -139,6 +139,7 @@
   #raceLen button.main { grid-column:span 3; padding:22px 6px; font-size:18px; letter-spacing:.03em; }
   .big { width:100%; margin-top:16px; padding:15px; border:none; border-radius:14px; background:linear-gradient(180deg,#b30d0d,#8a0000); color:#fff; font-size:19px; font-weight:900; letter-spacing:.08em; box-shadow:0 5px 0 #4d0000; cursor:pointer; }
   .big small { font-size:11px; opacity:.7; letter-spacing:.04em; margin-left:8px; font-weight:700; }
+  .big .goSub { display:block; margin-top:4px; font-size:13px; font-weight:700; letter-spacing:.06em; opacity:.85; }
   .big:hover { filter:brightness(1.1); }
   .big:active { transform:translateY(3px); box-shadow:0 2px 0 #4d0000; }
   .ghost { width:100%; margin-top:10px; padding:12px; border-radius:12px; border:1px solid rgba(255,255,255,.25); background:transparent; color:var(--cream); font-weight:800; cursor:pointer; }
@@ -396,7 +397,7 @@
     <div class="seg" id="raceLen"><button data-v="100" class="main">Women's 100</button><button data-v="200" class="main sel">Men's 200</button><button data-v="5">Last 5</button><button data-v="10">Last 10</button><button data-v="0">Open track</button></div>
     <h2>WIND</h2>
     <div class="seg" id="windSel"><button data-v="calm">Calm</button><button data-v="breezy" class="sel">Breezy</button><button data-v="gusty">Gusty</button></div>
-    <button class="big" id="go">TO THE LINE <small class="deskOnly">Enter ↵</small></button>
+    <button class="big" id="go">TO THE LINE <small class="deskOnly">Enter ↵</small><span class="goSub" id="goSub"></span></button>
     <div class="how">
       <h2>CONTROLS</h2>
       <dl class="ctl">
@@ -4397,7 +4398,14 @@ function buildMenu() {
 function setYear(year) {
   game.year = year; TEAMS = yearField(game.race, year); game.teamIdx = 0;
   game.grid = null; rollGrid(); buildMenu();
-  $('teams').scrollTop = 0; $('yearSel').value = year;
+  $('teams').scrollTop = 0; $('yearSel').value = year; goSub();
+}
+// The line under TO THE LINE says what you're about to ride: the year, the field and the race,
+// e.g. "1988 Women's Last 5 Laps" or "2012 Men's 200".
+function goSub() {
+  const sel = $('raceLen').querySelector('.sel'); if (!sel) return;
+  const v = +sel.dataset.v, race = !v ? 'Open Track' : v < 100 ? `Last ${v} Laps` : String(v);
+  $('goSub').textContent = `${game.year} ${game.women ? "Women's" : "Men's"} ${race}`;
 }
 // The years on offer follow the race: the men's go back to 1951, the women's to 1988.
 function fillYears() { $('yearSel').innerHTML = fieldYears(game.race).reverse().map((y) => `<option value="${y}">${y}</option>`).join(''); $('yearSel').value = game.year; }
@@ -4424,6 +4432,7 @@ function syncMenu() {
   setField(w);
   $('fieldNote').textContent = !v ? `(open track with the ${w ? "women's" : "men's"} field)` : short ? `(the last ${v} of ${w ? 100 : 200} laps)`
     : w ? '(100 laps, 25 miles · raced since 1988)' : '(200 laps, 50 miles · raced since 1951)';
+  goSub();
 }
 for (const id of ['raceLen', 'windSel']) for (const b of $(id).querySelectorAll('button')) b.onclick = () => { $(id).querySelectorAll('button').forEach((x) => x.classList.remove('sel')); b.classList.add('sel'); if (id === 'raceLen') syncMenu(); };
 // The toggle at the top. With a full race picked it moves that pick too: the women's is 100 laps, the men's 200.
