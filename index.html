@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#7d0000" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <title>Little 500 Sim</title>
-<meta name="claude:search" content="A 3D browser bike race sim of a quarter-mile cinder track race with a pace-car start, a ten-team pack, drafting, gusting wind and a rider exchange in the pits. Players slide a lane bar to sit in a slipstream and tap to sprint on an energy bar that drains in the wind and refills in a draft. Phone-first racing game with a chase camera, stadium crowd and wind streaks." />
+<meta name="claude:search" content="A 3D browser bike race sim of a quarter-mile cinder track race, with the men's 200-lap race and the women's 100-lap race, a pace-car start, a ten-team pack, drafting, gusting wind and a rider exchange in the pits. Players slide a lane bar to sit in a slipstream and tap to sprint on an energy bar that drains in the wind and refills in a draft. Phone-first racing game with a chase camera, stadium crowd and wind streaks." />
 <style>
   :root { --crimson:#990000; --cream:#f3eee0; --ink:#111; --hud:rgba(12,12,14,.62); --line:rgba(255,255,255,.14); --good:#3ee07a; --warn:#ffcc33; --bad:#ff4d4d;
     --st:env(safe-area-inset-top); --sr:env(safe-area-inset-right); --sb:env(safe-area-inset-bottom); --sl:env(safe-area-inset-left); }
@@ -122,6 +122,8 @@
   .team:hover { background:rgba(255,255,255,.11); }
   .team.sel { border-color:var(--cream); background:rgba(255,255,255,.14); }
   .jersey { width:26px; height:26px; border-radius:6px 6px 4px 4px; flex:none; position:relative; box-shadow:inset 0 -3px 0 rgba(0,0,0,.25); }
+  #fieldTag { display:inline-block; margin:2px 0 10px; padding:6px 11px; border-radius:8px; background:rgba(153,0,0,.55); border:1px solid rgba(255,255,255,.22); font-size:12px; font-weight:800; letter-spacing:.06em; }
+  #fieldTag b { color:#ffd9d9; }
   .seg { display:flex; gap:6px; flex-wrap:wrap; }
   .seg button { flex:1; min-width:70px; padding:10px 6px; border-radius:10px; border:2px solid transparent; background:rgba(255,255,255,.07); color:var(--cream); font-weight:800; font-size:13px; cursor:pointer; }
   .seg button:hover { background:rgba(255,255,255,.12); }
@@ -300,6 +302,7 @@
   <div class="panel">
     <h1>LITTLE <b>500</b><br/>SIM</h1>
     <div class="sub">Bill Armstrong Stadium · quarter-mile cinder oval · 10-team field. Ride the whole race, from the pace lap to the checkered flag. You call every exchange; your coach decides if you've earned it.</div>
+    <div id="fieldTag"></div>
     <div id="bootErr" class="hidden" role="alert"></div>
     <div class="col"><h2>YOUR TEAM <span style="opacity:.6">(you start P3, outside of row 1)</span></h2>
     <div id="teams"></div>
@@ -329,6 +332,7 @@
       <div class="note">You pedal automatically. All you do is steer, sprint and brake.</div>
       <h2>THE RULES</h2>
       <ul>
+        <li><b>Two races:</b> the men have raced 200 laps here since 1951. The women have raced 100 since 1988, the year after four Kappa Alpha Theta riders tried to qualify for the men's race. Same track, same bikes, same exchanges, same checkered flag.</li>
         <li><b>Winning:</b> first across the line after the last lap.</li>
         <li><b>Exchanges:</b> one for every 20 laps: at least 10 in the men's 200, and 5 in the women's 100. Each one you're short costs 10 s at the finish.</li>
         <li><b>Calling one:</b> you decide when to come in. Signal as you ride past your pit. Your coach says yes once you've burned half your energy bar or ridden 6 laps of your set. Otherwise it's "Ride harder!" and you go around again.</li>
@@ -477,13 +481,13 @@ const MEN_TEAMS = [
 // eggplant) in purple. Other colors are stand-ins. Nobody in the women's field is fixed in white.
 const WOMEN_TEAMS = [
   { name: 'Alpha Chi Omega', short: 'AXO', color: '#ffd400', accent: '#111111', champ: true },
-  { name: 'Kappa Alpha Theta', short: 'KAT', color: '#1c1c1f', accent: '#e8b923' },
-  { name: 'Teter', short: 'TET', color: '#ff7a00', accent: '#111111' },
+  { name: 'Kappa Alpha Theta', short: 'THETA', color: '#1c1c1f', accent: '#e8b923' },
+  { name: 'Teter', short: 'TETER', color: '#ff7a00', accent: '#111111' },
   { name: 'Delta Gamma', short: 'DG', color: '#1f3a93', accent: '#f2b8c6' },
-  { name: 'Melanzana', short: 'MEL', color: '#6a2c91', accent: '#ffffff' },
+  { name: 'Melanzana', short: 'MELZ', color: '#6a2c91', accent: '#ffffff' },
   { name: 'Christian Student Fellowship', short: 'CSF', color: '#c8102e', accent: '#ffffff' },
-  { name: 'Kappa Kappa Gamma', short: 'KKG', color: '#7fb3e0', accent: '#0b2545' },
-  { name: 'RideOn', short: 'RO', color: '#00a6a6', accent: '#ffffff' },
+  { name: 'Kappa Kappa Gamma', short: 'KAPPA', color: '#7fb3e0', accent: '#0b2545' },
+  { name: 'RideOn', short: 'RIDEON', color: '#00a6a6', accent: '#ffffff' },
   { name: 'Alpha Delta Pi', short: 'ADPi', color: '#f4f4f0', accent: '#2f6fb5' },
   { name: 'SKI', short: 'SKI', color: '#ff4fa3', accent: '#1a1a1a' },
 ];
@@ -492,6 +496,7 @@ const WOMEN_TEAMS = [
 // the men's 23.2), so the women's numbers below are the men's scaled to hold that pace: about 79%
 // of the watts on a lighter, slightly smaller rider. A sprint still empties the bar in about 22 s.
 let TEAMS = MEN_TEAMS;
+const raceName = () => (game.women ? "WOMEN'S LITTLE 500" : "MEN'S LITTLE 500");
 const PHYS_KEYS = ['mass', 'CdA', 'CdASprint', 'tempoW', 'sprintW', 'maxForce', 'vo2maxW', 'wPrime'];
 const MEN_PHYS = Object.fromEntries(PHYS_KEYS.map((k) => [k, CFG[k]]));
 const WOMEN_PHYS = { mass: 76, CdA: 0.335, CdASprint: 0.358, tempoW: 265, sprintW: 680, maxForce: 340, vo2maxW: 285, wPrime: 9600 };
@@ -1967,10 +1972,10 @@ function buildHead(parent, skin, { helmet = null, shades = false, look = null } 
   if (shades) { sh = new THREE.Mesh(SHADES, LENSES[0]); sh.position.set(0, 0.016, 0); g.add(sh); }
   let doG = null, doKey = '';
   function setDo(L) {   // her hair goes with her: at an exchange the next rider's comes in with her face
-    const key = L.woman ? L.do + L.hair : '';
+    const key = L.woman && L.do ? L.do + L.hair : '';
     if (key === doKey) return; doKey = key;
     if (doG) { g.remove(doG); doG = null; }
-    if (L.woman) { doG = hairDo(L.do, L.hair, !helm); g.add(doG); }
+    if (L.woman && L.do) { doG = hairDo(L.do, L.hair, !helm); g.add(doG); }
   }
   function paint(sk, hc, eye, stubble, woman = false) {
     skull.material = faceMat(sk, hc, eye, stubble, woman);
@@ -2125,7 +2130,7 @@ function retroJersey(base, band, word, ink) {
 // o: skin, hair, eye, stubble, shirt (a colour) or jersey (a material, with sleeve), shorts or pants, long,
 // shoe, sock, the wearables above, size [x, y, z], pose, turn (head), reach.
 function buildFolk(o) {
-  const L = { skin: o.skin, hair: o.hair, eye: o.eye || EYES[0], stubble: o.stubble || 0, helmet: null, lens: null, shoe: o.shoe || '#e9e9e6', sock: o.sock || '#f2f2f2', glove: null };
+  const L = { skin: o.skin, hair: o.hair, eye: o.eye || EYES[0], stubble: o.stubble || 0, woman: !!o.woman, helmet: null, lens: null, shoe: o.shoe || '#e9e9e6', sock: o.sock || '#f2f2f2', glove: null };   // woman: her face (see faceMat); her hair comes from wearables
   const p = buildPerson(o.jersey || mat(o.shirt), o.skin, { look: L, bare: true, shorts: o.shorts || '#2b3a55', pants: o.pants || null, sleeve: o.sleeve || null, long: !!o.long, band: o.band || null });
   wearables(p, o);
   if (o.size) p.root.scale.set(...o.size);
@@ -2139,8 +2144,10 @@ const ICONS = {
   // hair, glasses, a cotton cycling cap in green, white and red, an old wool jersey.
   champ62: { skin: '#f1c7a5', hair: '#d6d3cb', eye: EYES[3], glasses: '#b9bcc0', cap: '#f4f2ea', stripe: ['#1c8a43', '#f4f2ea', '#c8102e'], jersey: retroJersey('#a3161c', '#f4f2ea', '1962', '#1d5a34'), sleeve: '#a3161c', pants: '#b9a57e', shoe: '#2a2a2a', size: [0.98, 0.97, 1] },
   // Two of the four in black and gold who tried to qualify for the men's race in 1987 and got a women's race started.
-  gold87a: { skin: '#f6d6bd', hair: '#c9a35e', eye: EYES[3], do: 'pony', jersey: retroJersey('#141414', '#e8b923', 'THETA', '#141414'), sleeve: '#141414', shorts: '#141414', band: '#e8b923', shoe: '#f0f0ee', size: [0.9, 0.95, 0.88], turn: 0.5 },
-  gold87b: { skin: '#f1c7a5', hair: '#4a3524', eye: EYES[1], do: 'bob', jersey: retroJersey('#141414', '#e8b923', 'THETA', '#141414'), sleeve: '#141414', shorts: '#141414', band: '#e8b923', shoe: '#f0f0ee', size: [0.92, 0.93, 0.9], turn: -0.5, pose: 'cheer', ph: 2.2 },
+  gold87a: { skin: '#f6d6bd', hair: '#c9a35e', eye: EYES[3], woman: true, do: 'pony', jersey: retroJersey('#141414', '#e8b923', 'THETA', '#141414'), sleeve: '#141414', shorts: '#141414', band: '#e8b923', shoe: '#f0f0ee', size: [0.9, 0.95, 0.88], turn: 0.5 },
+  gold87b: { skin: '#f1c7a5', hair: '#4a3524', eye: EYES[1], woman: true, do: 'bob', jersey: retroJersey('#141414', '#e8b923', 'THETA', '#141414'), sleeve: '#141414', shorts: '#141414', band: '#e8b923', shoe: '#f0f0ee', size: [0.92, 0.93, 0.9], turn: -0.5, pose: 'cheer', ph: 2.2 },
+  // One of the four who won the first women's race, in 1988.
+  first88: { skin: '#e0ac85', hair: '#4a3524', eye: EYES[1], woman: true, do: 'long', jersey: retroJersey('#f4f2ea', '#1f6fb5', '1988', '#f4f2ea'), sleeve: '#f4f2ea', shorts: '#141414', band: '#1f6fb5', shoe: '#f0f0ee', size: [0.91, 0.94, 0.89], turn: 0.2 },
   // The coach who has run the white-and-red team's pit since the nineties, at the fence, red-haired and bare-headed.
   pitBoss: { skin: '#f1c7a5', hair: '#a5451f', eye: EYES[3], shirt: '#23262c', sleeve: '#f4f4f0', shorts: '#c8b48a', shoe: '#2a2a2a', size: [1.03, 1, 1.06] },
   // His co-coach, down in the pit with the whiteboard.
@@ -2514,15 +2521,19 @@ function buildPits() {
       const nt = canvasTex(64, 64, (x, w, h) => { x.fillStyle = '#f7f6f1'; x.fillRect(0, 0, w, h); x.strokeStyle = '#141414'; x.lineWidth = 5; x.strokeRect(2.5, 2.5, w - 5, h - 5); x.fillStyle = '#141414'; x.font = '900 44px "Helvetica Neue", Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(String(r.pit + 1), w / 2, h / 2 + 3); });
       const board = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.46), new THREE.MeshStandardMaterial({ map: nt, roughness: 0.8, side: THREE.DoubleSide })); board.position.set(o.x - o.rx * 0.03, 2.05, o.z - o.rz * 0.03); board.rotation.y = along(o) + Math.PI; group.add(board);
     }
+    // In the women's race the pit is the team's own: teammates in team shirts, and for most teams a woman coaching at the fence.
+    const sister = (shirt, o = {}) => { const skin = anySkin(), dk = skin === SKINS[3] || skin === SKINS[4]; return buildFolk({ skin, hair: dk ? pick1(HAIRS.slice(0, 3)) : pick1(HAIRS_W), eye: dk ? pick1(EYES.slice(0, 2)) : pick1(EYES), woman: true, do: pick1(['pony', 'pony', 'bob', 'long', dk ? 'curls' : 'bob']), shirt, size: [rand(0.9, 0.95), rand(0.93, 0.97), rand(0.87, 0.93)], ...o }); };
     // Crew in team shirts under the canopy, watching the race over the fence.
     const crew = [];
     for (const [ds, du] of [[1.1, WALL_U + 1.3], [2.6, WALL_U + 2.1]]) {
-      const p = team.name === 'CUTTERS' && !crew.length ? buildFolk(ICONS.boardMan) : buildPerson(mat(team.color, { roughness: 0.7 }), anySkin(), { shorts: ['#2b3a55', '#3a3a3a', '#c8b48a'][(Math.random() * 3) | 0] }); const o = tp(sc + ds, du);
+      const crewShorts = ['#2b3a55', '#3a3a3a', '#c8b48a'][(Math.random() * 3) | 0];
+      const p = team.name === 'CUTTERS' && !crew.length ? buildFolk(ICONS.boardMan) : game.women ? sister(team.color, { shorts: crewShorts }) : buildPerson(mat(team.color, { roughness: 0.7 }), anySkin(), { shorts: crewShorts }); const o = tp(sc + ds, du);
       p.root.position.set(o.x, 0.02, o.z); p.root.rotation.y = along(o) + IN + rand(-0.4, 0.4); group.add(p.root); crew.push(p);
     }
     // The coach: at the fence with their forearms on the rail, facing the track, watching their rider round.
     const coachD = sc + 3.9, oCoach = tp(coachD, WALL_U + 0.4);
-    const coach = team.name === 'CUTTERS' ? buildFolk(ICONS.pitBoss) : buildPerson(mat(darkText(team.color) ? '#23262c' : '#f3f3f0', { roughness: 0.7 }), anySkin(), { shorts: '#c8b48a', sleeve: team.color });   // a polo that stands out from the team shirts around them
+    const polo = darkText(team.color) ? '#23262c' : '#f3f3f0';
+    const coach = team.name === 'CUTTERS' ? buildFolk(ICONS.pitBoss) : game.women && Math.random() < 0.6 ? sister(polo, { shorts: '#c8b48a', sleeve: team.color, pose: 'rail', size: [0.95, 0.97, 0.93] }) : buildPerson(mat(polo, { roughness: 0.7 }), anySkin(), { shorts: '#c8b48a', sleeve: team.color });   // a polo that stands out from the team shirts around them
     coach.root.position.set(oCoach.x, 0.02, oCoach.z); coach.root.rotation.y = along(oCoach) + IN; coach.anim('rail', 0); group.add(coach.root);
     coach.d = coachD; coach.ph = rand(0, 6.28); coach.look = 0;
     // The alternates wait in the pit, on the track side of the fence and clear of the exchange: in kit and
@@ -2728,7 +2739,7 @@ function buildPits() {
   }
   { // The legends, out along the inside of the straight in front of the podium to watch this year's race
     const F = at(65.2, -4.4);
-    person(F, -3.1, 0, 0.15, ICONS.champ62); person(F, -1.5, 0.15, 0.3, ICONS.gold87a); person(F, -0.7, 0.05, -0.2, ICONS.gold87b);
+    person(F, -3.1, 0, 0.15, ICONS.champ62); person(F, -1.5, 0.15, 0.3, ICONS.gold87a); person(F, -0.7, 0.05, -0.2, ICONS.gold87b); person(F, 0.35, 0.12, 0.3, ICONS.first88);
     person(F, 1.4, 0.1, -0.1, ICONS.sprinter); person(F, 3.0, -0.1, -0.25, ICONS.founder);
   }
   { // Water for the riders
@@ -2801,6 +2812,7 @@ function buildPits() {
   const dress = (shirt) => {
     const woman = chance(0.45), f = woman ? FACES[(Math.random() * 12) | 0] : pick(FACES);
     const o = { ...f, shirt, size: woman ? [rand(0.88, 0.94), rand(0.91, 0.97), rand(0.85, 0.92)] : [rand(0.97, 1.06), rand(0.96, 1.06), rand(0.96, 1.1)], turn: rand(-0.5, 0.5), shoe: pick(['#e9e9e6', '#2a2a2a', '#9aa0a6']) };
+    if (woman) o.woman = true;
     if (woman) o.do = pick(['pony', 'pony', 'bob', 'long', f.skin === SKINS[4] ? 'curls' : 'bob']);
     if (chance(0.22)) o.glasses = pick(['#2a2420', '#b9bcc0']); else if (chance(0.3)) o.shades = true;
     const cap = (k, c) => { if (chance(k) && o.do !== 'curls') o.cap = c || pick(CAPS); };
@@ -4165,20 +4177,23 @@ function setField(women) {
 // The race length buttons. A full race names its field: 100 laps is the women's race and 200 is the
 // men's. Last 5 and Last 10 can be either, so a men's / women's toggle shows under them. It starts
 // with neither picked (until a full race has been chosen), and the race can't start until one is.
-function syncMenu() {
+function syncMenu(picked = true) {   // picked: a button was pressed (false for the first draw, which leaves the toggle empty)
   const v = +$('raceLen').querySelector('.sel').dataset.v, short = v < 100;
-  if (!short) game.fieldPick = v === 100 ? 'women' : 'men';
+  if (!short && picked) game.fieldPick = v === 100 ? 'women' : 'men';
   $('fieldRow').classList.toggle('hidden', !short);
   for (const b of $('fieldSel').querySelectorAll('button')) b.classList.toggle('sel', b.dataset.v === game.fieldPick);
   const need = short && !game.fieldPick;
-  $('fieldNote').textContent = need ? '(pick one to ride)' : `(the last ${v} of ${game.fieldPick === 'women' ? 100 : 200} laps)`;
-  if ($('bootErr').classList.contains('hidden')) $('go').disabled = need;
   if (game.fieldPick) setField(game.fieldPick === 'women');
+  $('fieldNote').textContent = need ? '(pick one to ride)' : `(the last ${v} of ${game.fieldPick === 'women' ? 100 : 200} laps)`;
+  $('fieldTag').innerHTML = need ? 'Pick the <b>men\'s</b> or the <b>women\'s</b> race'
+    : game.women ? '<b>WOMEN\'S LITTLE 500</b> · 100 laps, 25 miles · raced since 1988' : '<b>MEN\'S LITTLE 500</b> · 200 laps, 50 miles · raced since 1951';
+  if ($('bootErr').classList.contains('hidden')) $('go').disabled = need;
 }
 for (const id of ['raceLen', 'windSel']) for (const b of $(id).querySelectorAll('button')) b.onclick = () => { $(id).querySelectorAll('button').forEach((x) => x.classList.remove('sel')); b.classList.add('sel'); if (id === 'raceLen') syncMenu(); };
 for (const b of $('fieldSel').querySelectorAll('button')) b.onclick = () => { game.fieldPick = b.dataset.v; syncMenu(); };
 rollGrid();
 buildMenu();
+syncMenu(false);
 $('go').onclick = () => { initAudio(); startRace(); };
 $('skip').onclick = (e) => { e.stopPropagation(); if (game.sprintLaps) { skipToLap(); return; } if (game.state === 'pace' && pace.d < T3 + 48) { const k = T3 + 48 - pace.d; pace.d += k; for (const r of riders) r.d += k; cutToTurn4(); } };
 
@@ -4243,7 +4258,7 @@ function startRace() {
   if (game.sprintLaps) { $('hud').classList.add('cine', 'sprintIn'); $('cineBars').classList.add('on'); }   // a cutscene until you're on the bike
   { const f = tp(player.d, player.u); for (let i = 0; i < NSTREAK; i++) seedStreak(i, f.x, f.z, true); }
   game.paceMsg = false; sfx.cheer(3);
-  flash('"RIDERS, MOUNT YOUR SCHWINN BICYCLES!"', 'The call that has started every Little 500 since 1951', 3.6);
+  flash('"RIDERS, MOUNT YOUR SCHWINN BICYCLES!"', game.women ? 'The call that starts the Little 500. The women have answered it since 1988' : 'The call that has started every Little 500 since 1951', 3.6);
 }
 
 function cutToTurn4() {
@@ -4262,14 +4277,14 @@ function paceStep(dt) {
   const leadD = pace.d - 10;
   if (!game.paceMsg && game.t > 3.6) {   // after the call, the PACE LAP card gets its five seconds
     game.paceMsg = true;
-    flash('PACE LAP', `${TEAMS[game.teamIdx].name} starts P3, outside of row 1 · qualified ${fmtQ(game.quals[2])} · ${game.sprintLaps ? `the last ${game.sprintLaps} laps` : `${game.totalLaps} laps`}`, 5);
+    flash(`${raceName()} · PACE LAP`, `${TEAMS[game.teamIdx].name} starts P3, outside of row 1 · qualified ${fmtQ(game.quals[2])} · ${game.sprintLaps ? `the last ${game.sprintLaps} laps` : `${game.totalLaps} laps`}`, 5);
   }
   if (!game.cutDone && game.sprintLaps && game.t > 8.6) {   // after the call and the PACE LAP card have had their time
     // Sprint intro: the call and five seconds of the pace lap, then cut to the pack coming to the line for the green.
     const k = S + LINE - 30 - leadD; pace.d += k; for (const r of riders) { r.d += k; r.u = r.gridU; }
     game.cutDone = true;
     const c = tp(S + LINE + 24, -2.6), f = tp(S + LINE - 36, 4); cam.mode = 'race'; cam.raceLag = 9; cam.racePan = 5; cam.pos.set(c.x, 2.1, c.z); cam.look.set(f.x, 0.8, f.z);
-    cutFlash(); flash('GREEN FLAG NEXT', 'Lap 1 of 200', 3);
+    cutFlash(); flash('GREEN FLAG NEXT', `Lap 1 of ${game.totalLaps}`, 3);
   }
   if (!game.cutDone) {
     if (game.t > 5.5 && cam.mode === 'track') cam.mode = 'heli';
@@ -4514,7 +4529,7 @@ function updateFinCine(rdt) {
     c.banner = true;
     const won = game.winner === player, time = fmtClock(player.finishT - game.greenT);
     $('fb1').textContent = won ? 'YOU WIN!' : 'CHECKERED FLAG';
-    $('fb2').textContent = won ? `LITTLE 500 CHAMPIONS · ${time}` : `P${c.place} ACROSS THE LINE · ${time}`;
+    $('fb2').textContent = won ? `${raceName()} CHAMPIONS · ${time}` : `P${c.place} ACROSS THE LINE · ${time}`;
     const b = $('finBanner'); b.classList.remove('hidden', 'show'); void b.offsetWidth; b.classList.add('show');
     sfx.thud(); buzz(50);
   }
@@ -4585,7 +4600,7 @@ function buildPodium(ranked) {
     const cs = 42; for (let a = 0; a * cs < w; a++) for (let b = 0; b < 2; b++) { c.fillStyle = (a + b) % 2 ? '#131313' : '#f4f4f0'; c.fillRect(a * cs, b * cs, cs, cs); c.fillRect(a * cs, h - (b + 1) * cs, cs, cs); }
     c.fillStyle = '#f3eee0'; c.textAlign = 'center'; c.textBaseline = 'middle';
     c.font = 'italic 900 250px Georgia, "Times New Roman", serif'; c.fillText('Little 500', w / 2, h * 0.43);
-    c.font = '800 76px "Helvetica Neue", Arial, sans-serif'; c.fillText(`CHAMPIONS  ·  ${win.team.name.toUpperCase()}`, w / 2, h * 0.74, w - 120);
+    c.font = '800 76px "Helvetica Neue", Arial, sans-serif'; c.fillText(`${game.women ? "WOMEN'S" : "MEN'S"} CHAMPIONS  ·  ${win.team.name.toUpperCase()}`, w / 2, h * 0.74, w - 120);
   });
   tex.push(bt);
   const back = new THREE.Mesh(new THREE.PlaneGeometry(11, 3.6), new THREE.MeshStandardMaterial({ map: bt, roughness: 0.8, side: THREE.DoubleSide }));
@@ -4680,7 +4695,7 @@ function finish() {
     return `<tr class="${r.isPlayer ? 'me' : ''}"><td>${i + 1}</td><td><span class="dot" style="background:${r.jerseyColor}"></span>${r.team.name}</td><td class="${dd > 0 ? 'up' : dd < 0 ? 'down' : 'flat'}">${dd > 0 ? '▲' + dd : dd < 0 ? '▼' + -dd : '–'}</td><td>${gap}</td><td>${r.penalty ? '+' + r.penalty + 's' : ''}</td></tr>`;
   }).join('');
   $('resPanel').innerHTML = `<h1>${pos === 1 ? '<b>CHAMPIONS!</b>' : pos <= 3 ? `<b>PODIUM</b> · P${pos}` : `P${pos}`} <span class="${delta > 0 ? 'up' : delta < 0 ? 'down' : 'flat'}" style="font-size:.55em">${delta > 0 ? '▲' + delta : delta < 0 ? '▼' + -delta : '±0'}</span></h1>
-    <div class="sub">${p.team.name} · ${p.finLaps} of ${game.totalLaps} laps in ${fmtClock(raceT)} · ${game.sprintLaps ? `took over P${p.startPos} with ${game.sprintLaps} to go` : 'started P3'}${pos === 1 ? ' · the trophy is yours' : ''}</div>
+    <div class="sub">${game.women ? "Women's" : "Men's"} Little 500 · ${p.team.name} · ${p.finLaps} of ${game.totalLaps} laps in ${fmtClock(raceT)} · ${game.sprintLaps ? `took over P${p.startPos} with ${game.sprintLaps} to go` : 'started P3'}${pos === 1 ? ' · the trophy is yours' : ''}</div>
     <h2>RACE AWARDS</h2>
     <div class="stat">${awards}</div>
     <h2>YOUR RACE</h2>

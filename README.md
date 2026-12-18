@@ -13,6 +13,9 @@ A browser bike-race sim of the men's and women's Little 500 at Bill Armstrong St
 - **Women's field:** 10 real 2026 team names in `WOMEN_TEAMS`. Alpha Chi Omega won in 2026, so it wears the champion's yellow. The pole goes around 2:44.
 - **Women's race rules:** 100 laps and 5 required exchanges (one per 20 laps, the same rule as the men's 10 in 200).
 - **Women's riders:** their own faces (arched brows, lashes, fuller lips, no stubble) and their own hair under the helmet: a ponytail, a braid, a low bun, two braids or a tucked bob. The hair changes with the rider at every exchange.
+- **Women's pits:** the crew under each canopy are teammates in team shirts, and most teams have a woman coaching at the fence.
+- **Women's race on screen:** the menu badge, the pace lap card, the finish banner, the podium backdrop and the results all name the race you rode (Women's or Men's Little 500). The starting call notes that the women have answered it since 1988.
+- **History on the infield:** the legends by the podium (both races) now include one of the 1988 winners of the first women's race, next to the two in Theta black and gold from 1987. Women on the sidelines have women's faces too.
 - **Women's pace:** the numbers in `WOMEN_PHYS` (265 W tempo, 680 W sprint, 76 kg) put the winner at about 1:10 in calm air, the real women's pace. The men's numbers are untouched.
 
 ## Controls
