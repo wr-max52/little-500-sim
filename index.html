@@ -67,6 +67,8 @@
   #btns { display:flex; flex-direction:column; align-items:center; gap:12px; }
   #brake { pointer-events:auto; width:92px; height:58px; border-radius:16px; background:radial-gradient(circle at 50% 35%, #5a97ff, #123d8a); border:2px solid rgba(255,255,255,.3); display:flex; flex-direction:column; align-items:center; justify-content:center; font-weight:900; font-size:16px; letter-spacing:.08em; touch-action:none; box-shadow:0 6px 18px rgba(0,0,0,.5), inset 0 2px 6px rgba(255,255,255,.25); cursor:pointer; }
   #brake small { font-size:10px; opacity:.8; letter-spacing:.1em; }
+  #signal { pointer-events:auto; width:92px; height:46px; border-radius:16px; background:radial-gradient(circle at 50% 35%, #ffe066, #b87400); color:#1a0f00; border:2px solid rgba(255,255,255,.45); display:flex; flex-direction:column; align-items:center; justify-content:center; font-weight:900; font-size:15px; letter-spacing:.08em; touch-action:none; box-shadow:0 6px 18px rgba(0,0,0,.5), inset 0 2px 6px rgba(255,255,255,.35); cursor:pointer; user-select:none; -webkit-user-select:none; animation:pulse .6s ease-in-out infinite alternate; }
+  #signal small { font-size:9px; opacity:.85; letter-spacing:.1em; }
   #brake.on { background:radial-gradient(circle at 50% 35%, #ffffff, #9cc0ff); color:#0b2a66; transform:scale(.96); }
   #brake.hint { animation:pulse .6s ease-in-out infinite alternate; }
   @keyframes pulse { from { box-shadow:0 0 0 0 rgba(76,140,255,.9); } to { box-shadow:0 0 0 12px rgba(76,140,255,0); } }
@@ -201,8 +203,8 @@
   <div id="steerHint"><span id="hintL">◀</span><span id="hintR">▶</span></div>
   <div id="controls">
     <div id="laneZone"><div id="laneLbl"><span>◀ INSIDE</span><span>DRAFT ZONE</span><span>OUTSIDE ▶</span></div><canvas id="lane" width="640" height="132"></canvas></div>
-    <div id="keys" class="deskOnly"><kbd>←</kbd><kbd>→</kbd> steer <kbd>Space</kbd> sprint <kbd>↓</kbd> brake <kbd>P</kbd> pause <kbd>M</kbd> mute <kbd>F</kbd> fullscreen <kbd>R</kbd> restart</div>
-    <div id="btns"><div id="brake">BRAKE<small>hold</small></div>
+    <div id="keys" class="deskOnly"><kbd>←</kbd><kbd>→</kbd> steer <kbd>Space</kbd> sprint <kbd>↓</kbd> brake <kbd>E</kbd> signal at your pit <kbd>P</kbd> pause <kbd>M</kbd> mute <kbd>F</kbd> fullscreen <kbd>R</kbd> restart</div>
+    <div id="btns"><div id="signal" class="hidden">SIGNAL<small>your pit</small></div><div id="brake">BRAKE<small>hold</small></div>
     <div id="sprint"><svg viewBox="0 0 130 130"><circle cx="65" cy="65" r="60" fill="none" stroke="rgba(0,0,0,.45)" stroke-width="8"/><circle id="stamRing" cx="65" cy="65" r="60" fill="none" stroke="#ffe066" stroke-width="8" stroke-linecap="round" stroke-dasharray="377" stroke-dashoffset="0"/></svg><span id="sprintLbl">SPRINT</span><small id="stamTxt">30s</small></div></div>
   </div>
 </div>
@@ -217,7 +219,7 @@
 <section id="menu" class="screen">
   <div class="panel">
     <h1>LITTLE <b>500</b><br/>SIM</h1>
-    <div class="sub">Bill Armstrong Stadium · quarter-mile cinder oval · 10-team field. Ride the first set, from the pace lap to your first exchange.</div>
+    <div class="sub">Bill Armstrong Stadium · quarter-mile cinder oval · 10-team field. Ride the first set, from the pace lap to your first exchange. You call the exchange; your coach decides if you've earned it.</div>
     <div id="bootErr" class="hidden" role="alert"></div>
     <div class="col"><h2>YOUR TEAM <span style="opacity:.6">(you start P3, outside of row 1)</span></h2>
     <div id="teams"></div>
@@ -225,19 +227,20 @@
     <canvas id="pitMap" width="680" height="400"></canvas>
     <div class="sub" id="pitInfo" style="margin:4px 0 0"></div>
     </div>
-    <div class="col"><h2>FIRST EXCHANGE AFTER</h2>
+    <div class="col"><h2>RIVALS EXCHANGE AFTER</h2>
     <div class="seg" id="setLen"><button data-v="4">4 laps</button><button data-v="6" class="sel">6 laps</button><button data-v="10">10 laps</button></div>
     <h2>WIND</h2>
     <div class="seg" id="windSel"><button data-v="calm">Calm</button><button data-v="breezy" class="sel">Breezy</button><button data-v="gusty">Gusty</button></div>
     <button class="big" id="go">TO THE LINE <small class="deskOnly">Enter ↵</small></button>
     <ul class="how">
-      <li class="deskOnly"><b>Keyboard:</b> ← → (or A / D) steer, Space toggles the sprint, ↓ (or S) brakes, P pauses, M mutes, F goes fullscreen, R restarts, Enter starts.</li>
+      <li class="deskOnly"><b>Keyboard:</b> ← → (or A / D) steer, Space toggles the sprint, ↓ (or S) brakes, E signals for an exchange, P pauses, M mutes, F goes fullscreen, R restarts, Enter starts.</li>
       <li><b>You auto-pedal. You steer.</b> Hold or tap the <b>left or right side</b> of the screen, slide your finger left and right, or turn on <b>tilt</b> and tip your phone. On a keyboard, use ← →.</li>
       <li>Steer into the <b>green draft zone</b> behind a wheel (it shows on the bar at the bottom) and the wake turns green. You get pulled onto the wheel and held there. Steer to peel off, or sprint to swing out and go around.</li>
       <li><b>Energy:</b> the bar drains slowly while you ride in the wind and grows back slowly on a wheel. <b>SPRINT is a toggle</b> (or press Space). It burns the bar fast, about 22 s from full to empty. Run it dry and you're gassed: no sprint and weaker legs until you recover on a wheel.</li>
       <li><b>BRAKE</b> (the button above SPRINT, or ↓) locks the coaster brake and skids you any time.</li>
       <li>The wind hits whoever is at the front. In a crosswind the draft pocket slides sideways, so follow the green zone.</li>
-      <li><b>Exchange:</b> signal, then <b>burn</b> (sprint off the front), swing outside, and hold <b>BRAKE</b> to skid into your pit. Hand off under 16 mph. If you come in too hot or too deep, your outgoing rider can't stop by the end of the next pit and you take a 2 s penalty.</li>
+      <li><b>Calling the exchange:</b> you decide when to come in. As you ride past your pit, hit <b>SIGNAL</b> (or E). Your coach says yes only if you've burned at least half your energy bar. Otherwise it's "Ride harder!" and you go around again.</li>
+      <li><b>Exchange:</b> once the coach says yes you come in on the next lap: <b>burn</b> (sprint off the front), swing outside, and hold <b>BRAKE</b> to skid into your pit. Hand off under 16 mph. If you come in too hot or too deep, your outgoing rider can't stop by the end of the next pit and you take a 2 s penalty.</li>
       <li><b>Bumps:</b> a light rub is fine, but you'll wobble. Shove into someone, keep leaning on them, or hit a wheel hard and you'll go down and take riders with you. Get back on and chase.</li>
     </ul></div>
   </div>
@@ -302,6 +305,9 @@ const CFG = {
   magnetDraft: 0.08, magnetRange: 8, wheelGap: 0.5, magnetBreak: 0.25,
   bikeLen: 1.8, width: 0.62, latSpeed: 3.0,
   turnMu: 0.55,
+  // Coach: says yes to an exchange only once the energy bar is down to coachEnergy. The rider can
+  // signal from signalLead m before the pit to signalPast m beyond its far end.
+  coachEnergy: 0.5, signalLead: 80, signalPast: 20,
   handoffMax: 7.2, runDecel: 1.8, skidDecel: 3.6, penaltySec: 2, pitLen: 4.88, // a pit is 16 ft
   paceV: 9.5,
 };
@@ -653,11 +659,11 @@ function checkExchange(r, now) {
   if (r.exchanged || !r.active) return;
   const dist = exDist(r);
   const wasArmed = r.armed;
-  r.armed = dist < EX.signal;
-  if (r.armed && !wasArmed) r.signalT = 3;
+  // AI teams come in on a set lap. The player is armed from the moment the coach says yes.
+  r.armed = r.isPlayer ? dist < Infinity : dist < EX.signal;
+  if (r.armed && !wasArmed && !r.isPlayer) r.signalT = 3;
   if (r.signalT > 0) r.signalT -= 1 / 60;
   r.exPhase = dist > EX.burn ? 'signal' : dist > EX.swing ? 'burn' : dist > EX.coast ? 'swing' : 'brake';
-  if (r.isPlayer && r.armed && !wasArmed) flash('EXCHANGE COMING', `Signal the pack. Burn in ${Math.round(dist - EX.burn)} m, pit ${r.pit + 1}`);
   if (r.isPlayer && r.exPhase !== r._lastPhase) {
     if (r.exPhase === 'burn') { flash('BURN!', 'Sprint off the front to open a gap'); buzz(30); }
     if (r.exPhase === 'swing') flash('SWING OUTSIDE', 'Get to the pit lane, outside of the pack');
@@ -674,6 +680,29 @@ function checkExchange(r, now) {
     if (r.v <= CFG.handoffMax) doHandoff(r, now);
     else if (r.isPlayer && !r._hotWarned) { r._hotWarned = true; flash('TOO HOT', 'Under 16 mph to hand off'); }
   }
+}
+
+// The player calls the exchange. Riding past the pit they signal, and the coach answers: yes if at
+// least half the energy bar is gone (come in next lap), otherwise "ride harder" and go around again.
+function pitRel(r) { let rel = lapPos(r.d) - pitLapPos(r.pit); if (rel > S / 2) rel -= S; else if (rel < -S / 2) rel += S; return rel; }
+const canSignal = (r) => game.state === 'race' && game.control && r.active && !r.exchanged && !r.armed;
+function atPit(r) { const rel = pitRel(r); return rel > -CFG.signalLead && rel < CFG.pitLen + CFG.signalPast; }
+function signalExchange() {
+  const r = player;
+  if (!r || game.paused || cine || !canSignal(r)) return;
+  if (!atPit(r)) { flash('NOT AT YOUR PIT', `Signal as you ride past pit ${r.pit + 1} (the blue square on the map)`, 1.8); return; }
+  const used = Math.round((1 - nrg(r)) * 100);
+  if (nrg(r) > CFG.coachEnergy) {
+    r.signalT = 1.2; r.coachNo = (r.coachNo || 0) + 1; buzz([50, 40, 50]); sfx.tone(196, 0.28, 'sawtooth', 0.12, 150);
+    flash('COACH: "RIDE HARDER!"', `Only ${used}% of your energy burned. Get to ${Math.round((1 - CFG.coachEnergy) * 100)}% and signal again next lap`, 3);
+    return;
+  }
+  // Yes: the exchange is the next pass of the pit, a lap from here.
+  const base = LINE + S + pitLapPos(r.pit);
+  r.exLap = Math.ceil((r.d + S / 2 - base) / S);
+  r.armed = true; r.signalT = 3; r.sprint = false; r._lastPhase = 'signal'; r._hotWarned = false;
+  sfx.ding(); buzz(30);
+  flash('COACH: "BRING IT IN!"', `Exchange next lap. Burn in ${Math.round(exDist(r) - EX.burn)} m, pit ${r.pit + 1}`, 3.2);
 }
 
 function doHandoff(r, now) {
@@ -2222,6 +2251,7 @@ const brakeBtn = $('brake');
 brakeBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); initAudio(); input.braking = true; try { brakeBtn.setPointerCapture(e.pointerId); } catch {} });
 for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) brakeBtn.addEventListener(ev, () => (input.braking = false));
 $('sprint').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); sprintPress(); });
+$('signal').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); initAudio(); signalExchange(); });
 addEventListener('pointerup', sprintRelease); addEventListener('pointercancel', sprintRelease);
 const laneEl = $('lane');
 addEventListener('keydown', (e) => {
@@ -2230,6 +2260,7 @@ addEventListener('keydown', (e) => {
   if (['ArrowRight', 'KeyD'].includes(e.code)) input.keyR = true;
   if (['Space', 'ArrowUp', 'KeyW'].includes(e.code)) { e.preventDefault(); sprintPress(); }
   if (['ArrowDown', 'KeyS', 'ShiftLeft', 'ShiftRight'].includes(e.code)) { e.preventDefault(); initAudio(); input.braking = true; }
+  if (e.code === 'KeyE' && !e.metaKey && !e.ctrlKey) signalExchange();
 });
 addEventListener('keyup', (e) => {
   if (['ArrowLeft', 'KeyA'].includes(e.code)) input.keyL = false;
@@ -2382,7 +2413,8 @@ function updateHUD(dt) {
   const p = player, pos = positionOf(p);
   $('hPos').innerHTML = `${pos}<small>/${riders.length}</small>`;
   const lap = clamp(raceLaps(p.d) + 1, 0, 99);
-  $('hLap').innerHTML = game.state === 'pace' ? 'PACE' : p.armed && !p.exchanged ? `<small>PIT</small> ${Math.max(0, exDist(p)).toFixed(0)}<small>m</small>` : `${clamp(lap, 1, p.exLap)}<small>/${p.exLap}</small>`;
+  $('hLap').innerHTML = game.state === 'pace' ? 'PACE' : p.armed && !p.exchanged ? `<small>PIT</small> ${Math.max(0, exDist(p)).toFixed(0)}<small>m</small>` : `<small>LAP</small> ${Math.max(lap, 1)}`;
+  $('signal').classList.toggle('hidden', !(canSignal(p) && atPit(p)) || !!cine);
   $('hTime').textContent = game.greenT ? fmt(game.t - game.greenT) : '0:00.0';
   // Wind relative to the rider: arrow points where the wind blows TO (up = your direction of travel)
   const along = wind.x * p.f.hx + wind.z * p.f.hz, lat = wind.x * p.f.rx + wind.z * p.f.rz;
@@ -2556,7 +2588,7 @@ function startRace() {
   gridTeams.forEach((team, i) => {
     const r = new Rider(team, i, i === 2);
     r.pit = pits[i];
-    r.exLap = r.isPlayer ? N_SET : N_SET - (Math.random() < 0.5 ? 1 : 0);
+    r.exLap = r.isPlayer ? Infinity : N_SET - (Math.random() < 0.5 ? 1 : 0);   // the player calls their own
     const row = Math.floor(i / 3), col = i % 3;
     r.gridD = -row * 3.8; r.gridU = i === 9 ? lanes[0] : lanes[col];
     r.d = frontD + r.gridD; r.u = r.gridU; r.targetU = r.u; r.v = CFG.paceV;
@@ -2948,7 +2980,7 @@ setupWind('breezy');
 loop();
 
 // Test hook (used by the headless check script; harmless in play)
-window.__l5 = { Q, renderer, get pixelRatio() { return pixelRatio; }, cam, camera, exDist, EX, game, input, get order() { return order; }, get riders() { return riders; }, get player() { return player; }, wind, CFG, startRace, lapPos, raceLaps, pitLapPos, S, LINE,
+window.__l5 = { signalExchange, atPit, pitRel, Q, renderer, get pixelRatio() { return pixelRatio; }, cam, camera, exDist, EX, game, input, get order() { return order; }, get riders() { return riders; }, get player() { return player; }, wind, CFG, startRace, lapPos, raceLaps, pitLapPos, S, LINE,
   get cine() { return cine; }, get wreckZone() { return wreckZone; }, bump, startWreck,
   run(sec, fps = 60) { for (let i = 0; i < sec * fps; i++) stepFrame(1 / fps); },   // step frames by hand (headless checks)
   forceWreck() { const o = nearestAhead(player, 40)?.o || riders.find((r) => r !== player && r.active); startWreck(player, o); } };

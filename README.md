@@ -11,6 +11,7 @@ A browser bike-race sim of the men's Little 500 at Bill Armstrong Stadium. It is
 | Steer | Hold or tap the **left / right side** of the screen, **slide** your finger left and right, or turn on **TILT** and tip the phone | ← → or A / D |
 | Sprint on / off | Tap **SPRINT** (it's a toggle) | Space |
 | Brake (coaster-brake skid) | Hold **BRAKE**, the button above SPRINT. It works any time and pulses as you come into your pit | Hold ↓ or S |
+| Signal for an exchange | Tap **SIGNAL**. It shows above BRAKE as you ride past your pit | E |
 | Pause / mute all sound | The ❚❚ and ♪ buttons, top right | P (or Esc) / M |
 | Fullscreen / restart | | F / R |
 | Start, skip the pace lap | **TO THE LINE**, **SKIP TO TURN 4** | Enter |
@@ -27,7 +28,8 @@ You pedal automatically at tempo (335 W), and you steer. A sprint pushes 860 W, 
 - **Start:** the intro opens on the back straight with the pace car leading the field in rows of three, like at Indy. The camera cuts to the pack in Turn 4, the pace car pulls into the infield, and the green flag drops at the start/finish line halfway down the front straight. That's when you take control. You start **P3**, on the outside of row 1.
 - **Field:** 10 teams, not 33. Black Key Bulls wear the champion's yellow jersey (they won in 2024, 2025 and 2026). The pole sitter wears green unless it's the champ. FIJI rides in purple. Every other jersey color is a stand-in, set in the `TEAMS` list.
 - **Pits:** 33 pit slots of 16 ft each, spaced all the way around the outside of the track. Teams pick in qualifying order: P1 and P2 pick before you, and you pick yours on the menu map.
-- **Exchange:** you signal (a hand up for 3 s), then **burn**, a sprint off the front to open a gap. Swing to the outside, lock the coaster brake to skid into your pit, and hand off under 16 mph to a teammate who is already running. Your outgoing rider has to stop by the end of the next pit, or the team takes a 2 s penalty. Too fast through your box means you miss it and go around. Half the AI teams exchange a lap earlier than you, so you can watch how it's done.
+- **Calling the exchange:** you choose when to come in. As you ride past your pit (from 80 m before it to just beyond it) you signal, and your coach answers. If at least half your energy bar is gone, it's "Bring it in!" and you exchange the next time around. If not, it's "Ride harder!" and you stay out; ask again next lap. The threshold is `coachEnergy` in `CFG`. The AI teams still come in on a set lap, picked on the menu.
+- **Exchange:** with the coach's yes your hand goes up for 3 s, then you **burn**, a sprint off the front to open a gap. Swing to the outside, lock the coaster brake to skid into your pit, and hand off under 16 mph to a teammate who is already running. Your outgoing rider has to stop by the end of the next pit, or the team takes a 2 s penalty. Too fast through your box means you miss it and go around. Half the AI teams exchange a lap earlier than the rest.
 - **Bikes:** the spec bike, identical for every team. It's a single speed with a coaster brake and 46x18 gearing, 700c wheels with 32 mm tires and flat rubber pedals (no toe clips). The drop bars are taped and plugged, with no brake levers.
 - **Bots fight back:** sprint past a bot and it answers. It jumps on your wheel and sprints until its tank is empty, then it's gassed. Pick your moment.
 - **Bumps and wrecks:** every touch with another rider makes you wobble. A light rub is fine, and the wobble settles in a couple of seconds (a red glow at the screen edge shows how close you are). A hard swerve into someone, leaning on them, a second hit while you're still wobbling, or plowing into a wheel puts you down. You take the rider you hit with you, and riders right behind pile in. The race drops into slow motion for a crash replay: a low trackside shot, an orbit of the pile-up, then a crane shot as the field rides away. Then it's "Your team wrecked, get on the bike and chase!" and you're back on your bike where it stopped. Tap to skip the replay. You get a couple of seconds of grace before bumps count again, and the crashed AI riders remount and chase too.
@@ -70,4 +72,4 @@ You pedal automatically at tempo (335 W), and you steer. A sprint pushes 860 W, 
 
 ## Tuning
 
-All the numbers are in the `CFG` block at the top of the script: power, CdA, Crr, the energy model (`vo2maxW`, `cpFrac`, `wPrime`), handoff speed and penalty.
+All the numbers are in the `CFG` block at the top of the script: power, CdA, Crr, the energy model (`vo2maxW`, `cpFrac`, `wPrime`), the coach's energy threshold, handoff speed and penalty.
