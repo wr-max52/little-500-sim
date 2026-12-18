@@ -321,7 +321,7 @@
       <li><b>Calling the exchange:</b> you decide when to come in. As you ride past your pit, hit <b>SIGNAL</b> (or E). Your coach says yes once you've burned half your energy bar or ridden 6 laps of your set. Otherwise it's "Ride harder!" and you go around again. Signal with two laps or fewer to go and it's "No time left, good luck": you ride it home.</li>
       <li><b>Exchange:</b> once the coach says yes you come in on the next lap: <b>burn</b> (sprint off the front), swing outside, and hold <b>BRAKE</b> to skid down to about <b>10 mph</b> as you reach your pit. The bike never stops: it's the baton, and it leaves the pit at the speed you hand it off. Your next rider waits on the inside of the pit lane and starts running as you arrive. Pass on their <b>right</b>, between them and the wall, at <b>8 to 12 mph</b> and they take the bike at a run: a clean exchange. Let go of the brake under 10 mph and you soft-pedal back up to it. <b>Too fast</b> and you blow through the pit: the bike has to skid to a crawl while your runner chases it down. <b>Too slow</b> and there's no running exchange: they jog up and the bike leaves at a crawl. <b>Off their line</b> and they have to come across to you. Ride into the back of them and you crash; the exchange still counts and you ride on once you're back up. Go past your pit flat out and it's a miss: go around and try again. You get a short replay and a summary of your set, then you ride on as the next rider with a <b>full energy bar and sprint</b>.</li>
       <li><b>The race:</b> first across the line after the last lap wins. In the full 200 your team has to make at least 10 exchanges, and each one you're short costs 10 s at the finish. <b>Last 5</b> and <b>Last 10</b> drop you into the end of the race: your team makes its last exchange, you get on the bike with fresh legs, and you sprint it home.</li>
-      <li><b>Bumps:</b> a light rub is fine, but you'll wobble. Shove into someone, keep leaning on them, or hit a wheel hard and you'll go down and take riders with you. Get back on and chase.</li>
+      <li><b>Bumps:</b> a light rub is fine, but you'll wobble. Shove into someone, keep leaning on them, or hit a wheel hard and you'll go down and take riders with you. Your front wheel is the weak spot: a touch there costs far more than a knock on your back wheel. Get back on and chase.</li>
     </ul></div>
   </div>
 </section>
@@ -409,6 +409,12 @@ const CFG = {
   // sprinted pass of Turns 3-4 on the last lap; it is nothing at the green flag and grows as the cinders
   // loosen. Turns 1-2 carry slip12 of it, and a rival is slipRival times as likely to go down as you.
   slipV: 0.9, slipMax: 0.03, slip12: 0.4, slipRival: 2,
+  // Front wheel: a touch with your front wheel (riding into the wheel ahead, or overlapping it and
+  // coming together) upsets the bike far more than a knock on the back wheel. frontK scales the wobble
+  // it gives the player and plowV is the closing speed that puts you straight down. A rival whose front
+  // wheel is hit goes down with chance botRear (riding into a wheel, plus botRearV per m/s of closing
+  // speed) or botSide (overlapped and squeezed, plus botSideV for a full-speed swerve).
+  frontK: 1.75, plowV: 2.4, frontLap: 0.3, botRear: 0.05, botRearV: 0.08, botSide: 0.1, botSideV: 0.25,
 };
 
 const CP = CFG.vo2maxW * CFG.cpFrac;      // critical power: the most a rider can hold aerobically
@@ -620,7 +626,14 @@ function resolveCollisions() {
       if (c < CFG.bikeLen && Math.abs(o.u - r.u) < CFG.width) {
         r.d -= CFG.bikeLen - c;
         const closing = r.v - o.v;
-        if ((r.isPlayer || o.isPlayer) && closing > 0.6) bump(r, o, 'rear', closing, simDt);
+        if (closing > 0.6) {
+          if (r.isPlayer || o.isPlayer) bump(r, o, 'rear', closing, simDt);
+          else {   // rival into rival: it's r's front wheel
+            const last = r.bumps.rear, fresh = game.t - last.t > 0.45 || last.with !== o;
+            last.t = game.t; last.with = o;
+            if (fresh) frontTouch(r, 'rear', closing);
+          }
+        }
         if (!r.active) continue;
         if (closing > 2.2) { r.v = o.v * 0.85; r.touchT = 0.6; }
         else if (r.v > o.v) r.v = o.v;
@@ -940,6 +953,10 @@ function runnerGap(r) { const wt = waitingOf(r); return wt && wt.root.visible ? 
 // Exchange spot: the first pass of your pit after completing exLap laps.
 const pitD = (r) => LINE + (r.exLap + 1) * S + pitLapPos(r.pit);
 function exDist(r) { return pitD(r) - r.d; }
+// On the final approach to the pit (from the swing out to the handoff). Under yellow this is the only
+// part of an exchange that is let off the yellow-flag rules: until then a rider coming in holds their
+// place in the line like everyone else.
+const comingIn = (r) => r.armed && exDist(r) < EX.swing;
 function exchangeApproach(r, isAI) {
   const dist = exDist(r);
   r.brake = 0;
@@ -950,7 +967,7 @@ function exchangeApproach(r, isAI) {
   }
   if (dist > EX.burn) return false;                       // still racing (just signalling)
   if (dist > EX.coast) {                                   // the burn
-    if (isAI) { if (nrg(r) > 0.03 && !r.gassed) r.sprint = true; r.power = r.sprint ? r.ai.sprintW * 1.04 : r.ai.tempo; }
+    if (isAI) { if (nrg(r) > 0.03 && !r.gassed && (!game.yellow || dist < EX.swing)) r.sprint = true; r.power = r.sprint ? r.ai.sprintW * 1.04 : r.ai.tempo; }
     else r.power = r.sprint ? CFG.sprintW * 1.04 : CFG.tempoW;
     if (isAI && dist < EX.swing) r.targetU = EX_U;
     return true;
@@ -978,7 +995,7 @@ function checkExchange(r, now) {
   if (r.signalT > 0) r.signalT -= 1 / 60;
   r.exPhase = dist > EX.burn ? 'signal' : dist > EX.swing ? 'burn' : dist > EX.coast ? 'swing' : 'brake';
   if (r.isPlayer && r.exPhase !== r._lastPhase && !game.sprintIn) {
-    if (r.exPhase === 'burn') { flash('BURN!', 'Sprint off the front to open a gap'); buzz(30); }
+    if (r.exPhase === 'burn') { if (game.yellow) flash('PIT NEXT', 'Yellow flag: hold your place until you swing out'); else flash('BURN!', 'Sprint off the front to open a gap'); buzz(30); }
     if (r.exPhase === 'swing') flash('SWING OUTSIDE', 'Pit lane, to the right of your waiting rider');
     if (r.exPhase === 'brake') { flash('SLOW TO 10 MPH', 'Hold BRAKE · match your runner at 8 to 12 mph, on their right'); buzz([20, 20, 20]); }
     r._lastPhase = r.exPhase;
@@ -2733,6 +2750,9 @@ scene.add(paceCar);
 // ---------- Bumps & wrecks ----------
 // Every touch with another rider adds wobble, which bleeds off over time. A light rub costs a little.
 // A hard swerve, leaning on someone or rear-ending a wheel costs a lot. At 1 you're down.
+// Whose front wheel it is matters: a touch on your front wheel costs frontK times as much, while a
+// knock on your back wheel costs what it always did. A rival has no wobble, so a touch on their front
+// wheel is a roll of the dice instead (frontTouch).
 const WOBBLE_DECAY = 0.33;
 function bump(a, b, kind, sev, dt) {
   const p = a.isPlayer ? a : b, other = a.isPlayer ? b : a;
@@ -2745,17 +2765,23 @@ function bump(a, b, kind, sev, dt) {
   const fresh = game.t - last.t > 0.45 || last.with !== other;
   last.t = game.t; last.with = other;
   const speedK = clamp(p.v / 11, 0.4, 1.2);
+  // Who is in front: riding into a wheel it's the rider behind's front wheel; side by side it's the
+  // front wheel of whoever is overlapped from behind. Level with each other it's just shoulders.
+  const lead = kind === 'rear' ? (mine ? 1 : -1) : ahead(other, p) / CFG.bikeLen;
+  const front = lead > CFG.frontLap, otherFront = lead < -CFG.frontLap;
   let add = 0;
   if (kind === 'side') {
     if (fresh) add = (0.2 + 0.36 * sev / CFG.latSpeed) * speedK * (mine ? 1 : 0.5);
     else if (mine) add = dt * 1.2 * (sev / CFG.latSpeed + 0.3) * speedK;   // still leaning on them
+    if (front) add *= CFG.frontK;
   } else {
     if (!fresh) return;
-    add = mine ? 0.15 + sev * 0.25 : 0.08 + sev * 0.12;
-    if (mine && sev > 3.2) add = 2;           // plowed into a wheel
+    add = mine ? (0.15 + sev * 0.25) * CFG.frontK : 0.08 + sev * 0.12;
+    if (mine && sev > CFG.plowV) add = 2;     // plowed into a wheel
   }
   p.wobble += add;
   if (p.wobble >= 1) { startWreck(p, other); return; }
+  if (fresh && otherFront) frontTouch(other, kind, sev);
   if (fresh) {
     sfx.thud(); buzz(40); cam.shake = Math.max(cam.shake, 0.06 + p.wobble * 0.08);
     if (p.wobble > 0.6) flash('WOBBLING!', 'Back off or you\'re going down', 3);
@@ -2849,6 +2875,13 @@ function slipCheck(dt) {
     return;
   }
 }
+// A rival's front wheel touched someone (the player or another rival): sometimes that puts them down.
+function frontTouch(r, kind, sev) {
+  if (game.state !== 'race' || game.winner || cine || game.exClip || game.sprintIn || game.finCine || game.yellow || game.t - game.greenT < 30) return;
+  if (r.isPlayer || !r.active || r.finished || r.armed || r.safeT > 0 || r.u > BOT_U_MAX + 0.2) return;
+  const p = kind === 'rear' ? CFG.botRear + CFG.botRearV * (sev - 0.6) : CFG.botSide + CFG.botSideV * Math.min(1, sev / CFG.latSpeed);
+  if (Math.random() < p) aiCrash(r);
+}
 function aiCrash(r) {
   const side = Math.random() < 0.5 ? -1 : 1, down = [r];
   wreckZone = { t0: game.t, d: r.d, u: r.u };
@@ -2887,15 +2920,15 @@ function updateYellow() {
   }
 }
 // Under yellow: no sprinting, the first rider on the road rolls at yellowV, and nobody comes past the
-// rider in front of them (any lane). Riders coming in to exchange are exempt.
+// rider in front of them (any lane). A rider exchanging is let off only on the final approach to the pit.
 function yellowHold(r) {
-  if (!game.yellow || r.armed || r.finished || !r.active) return;
-  if (r.sprint) { r.sprint = false; if (r.isPlayer && game.control) flash('NO ATTACKS UNDER YELLOW', 'Hold your position', 3); }
+  if (!game.yellow || comingIn(r) || r.finished || !r.active) return;
+  if (r.sprint) { r.sprint = false; if (r.isPlayer && game.control) yellowNo(); }
   let cap = CFG.yellowV + 2;
-  const front = order.find((o) => o.active && !o.armed && !o.finished);
+  const front = order.find((o) => o.active && !comingIn(o) && !o.finished);
   if (front === r) cap = CFG.yellowV;
   else for (const o of riders) {
-    if (o === r || !o.active || o.armed || o.finished || o.d < r.d - S / 2) continue;   // a lapped rider can be passed
+    if (o === r || !o.active || comingIn(o) || o.finished || o.d < r.d - S / 2) continue;   // a lapped rider can be passed
     const c = ahead(o, r);
     if (c > -CFG.bikeLen && c < 6) cap = Math.min(cap, o.v + Math.max(0, c - CFG.bikeLen - 0.6) * 0.8);
   }
@@ -3252,6 +3285,11 @@ function readSteer() {
   const t = touchSteer(); if (t) return t;
   return tiltSteer();
 }
+// Tried to sprint under yellow. The "your team wrecked" banner sits where the message goes, so it makes way.
+function yellowNo() {
+  game.bannerT = 0; $('wreckBanner').classList.add('hidden');
+  flash('YELLOW FLAG', 'No sprinting, no passing', 3); buzz(20);
+}
 function sprintPress() {
   initAudio();
   if (cine) { if (cine.rt > 1.2 && !game.paused) cine.rt = Math.max(cine.rt, 4.9); return; }   // tap to skip the crash replay
@@ -3261,7 +3299,7 @@ function sprintPress() {
   if (!player || game.state !== 'race' || player.finished || game.paused) return;
   if (!game.control) return;
   if (player.sprint) { player.sprint = false; return; }
-  if (game.yellow && !player.armed) { flash('YELLOW FLAG', 'No attacks: hold your position until the green', 3); return; }
+  if (game.yellow && !comingIn(player)) { yellowNo(); return; }
   if (player.gassed) { flash('GASSED', 'Get on a wheel to recover'); return; }
   if (nrg(player) < CFG.sprintMin) { flash('EMPTY', 'Get on a wheel to recover'); return; }
   player.sprint = true; sfx.whoosh(); buzz(15);
