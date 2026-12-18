@@ -279,20 +279,31 @@
   /* The fact card keeps a fixed minimum height so the logo does not jump when a longer fact comes in */
   #bootFact { width:min(520px,100%); min-height:118px; box-sizing:border-box; padding:14px 18px 16px; border-radius:14px; border:1px solid rgba(255,255,255,.16); border-left:4px solid var(--crimson); background:rgba(255,255,255,.06); box-shadow:0 12px 40px rgba(0,0,0,.5); opacity:0; transform:translateY(8px); transition:opacity .7s ease, transform .7s ease; }
   #bootFact.in { opacity:1; transform:none; }
+  /* The first card fades in by CSS 1 s after the page starts, since the stadium build keeps the page's timers busy. Keep the 1s in step with FACT_IN_MS. */
+  #bootFact.first { animation:bootFactIn .7s ease 1s both; }
+  @keyframes bootFactIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }
   #bootFact .k { font-size:11px; font-weight:800; letter-spacing:.18em; color:#ff6b6b; margin-bottom:6px; }
   #bootFact .t { font-size:clamp(14px,3.9vw,17px); line-height:1.42; font-weight:600; color:var(--cream); }
   #bootStat { position:absolute; left:0; right:0; bottom:calc(22px + env(safe-area-inset-bottom)); text-align:center; font-size:12px; font-weight:800; letter-spacing:.16em; text-transform:uppercase; color:rgba(243,238,224,.72); transition:opacity .3s ease; }
   #bootStat.out { opacity:0; }
   #bootStat::after { content:'...'; display:inline-block; width:1.6em; text-align:left; animation:bootDots 1.2s steps(4, end) infinite; overflow:hidden; vertical-align:bottom; }
   @keyframes bootDots { from { width:0; } to { width:1.6em; } }
+  /* Shown in place of the status line if loading fails or runs past BOOT_FAIL_MS */
+  #bootFail { display:none; flex-direction:column; align-items:center; gap:12px; text-align:center; }
+  #boot.fail #bootFail { display:flex; }
+  #boot.fail #bootStat { display:none; }
+  #boot.fail .logo { animation:none; }
+  #bootFail .m { font-size:clamp(18px,5vw,24px); font-weight:900; color:var(--cream); }
+  #bootFail button { font:inherit; font-size:14px; font-weight:900; letter-spacing:.14em; text-transform:uppercase; padding:11px 26px; border-radius:999px; border:0; background:var(--crimson); color:#fff; cursor:pointer; box-shadow:0 8px 24px rgba(0,0,0,.5); }
   @media (max-height:420px) { #boot { gap:10px; padding-bottom:44px; } #boot .logo { font-size:clamp(34px,13vh,60px); } #bootFact { min-height:0; padding:9px 14px 10px; } #bootStat { bottom:12px; } }
-  @media (prefers-reduced-motion: reduce) { #boot .logo, #bootStat::after { animation:none; } #bootFact, #bootStat { transition:none; } #bootFact { transform:none; } }
+  @media (prefers-reduced-motion: reduce) { #boot .logo, #bootStat::after { animation:none; } #bootFact, #bootStat { transition:none; } #bootFact { transform:none; } #bootFact.first { animation:bootFactIn .01s linear 1s both; } }
 </style>
 </head>
 <body>
 <div id="boot" role="status" aria-label="Little 500 Sim is loading">
   <div class="logo">LITTLE <b>500</b></div>
-  <div id="bootFact"><div class="k">DID YOU KNOW?</div><div class="t" id="bootFactT"></div></div>
+  <div id="bootFact" class="first"><div class="k">DID YOU KNOW?</div><div class="t" id="bootFactT"></div></div>
+  <div id="bootFail" role="alert"><div class="m">Please refresh your page</div><button type="button" onclick="location.reload()">Refresh</button></div>
   <div id="bootStat" aria-hidden="true">Pumping tires</div>
 </div>
 <script>
@@ -300,8 +311,15 @@
 // BOOT_FACTS: one card at a time, in a new random order on every load, swapped every FACT_MS.
 // BOOT_JOBS: the "getting the track ready" line at the bottom, swapped every JOB_MS.
 // To add a fact or a job, add a string to its list. Keep facts to about two sentences so the card fits on a phone.
+// Timing, counted from when the page started loading:
+//   FACT_IN_MS   the first fact card fades in at 1 s (a CSS animation on #bootFact.first, so change the 1s there too)
+//   BOOT_MIN_MS  the loading screen stays up at least 3 s, even when the game is ready sooner
+//   BOOT_FAIL_MS if the game is not ready by 6 s (or an error stops it sooner), the screen says
+//                "Please refresh your page". If the game does finish later, it still fades to the menu.
+// The game calls window.__bootReady() when the menu is drawn; the error catcher calls window.__bootFail().
 (function () {
   var FACT_MS = 12000, FACT_FADE_MS = 700, JOB_MS = 2200, JOB_FADE_MS = 300;
+  var FACT_IN_MS = 1000, BOOT_MIN_MS = 3000, BOOT_FAIL_MS = 6000;
   var BOOT_FACTS = [
     'The first Little 500 was run in 1951. Howdy Wilcox Jr. modeled it on the Indianapolis 500, which his father won in 1919.',
     'The men race 200 laps of a quarter mile cinder track. That is 50 miles, shared by a team of four.',
@@ -336,6 +354,9 @@
   function alive() { return document.getElementById('boot'); }   // the game (or the error message) removes #boot when loading ends
   function nextFact() {
     if (!alive()) return clearInterval(factTimer);
+    if (card.classList.contains('first')) {       // hand the first card from its CSS animation to the class, then fade it out as usual
+      card.classList.add('in'); card.classList.remove('first'); void card.offsetWidth;
+    }
     card.classList.remove('in');                                  // fade the old card out, swap the text, fade the new one in
     setTimeout(function () { fi = (fi + 1) % facts.length; text.textContent = facts[fi]; card.classList.add('in'); }, FACT_FADE_MS);
   }
@@ -344,9 +365,26 @@
     stat.classList.add('out');
     setTimeout(function () { stat.textContent = jobs[ji]; ji = (ji + 1) % jobs.length; stat.classList.remove('out'); }, JOB_FADE_MS);
   }
+  function now() { return performance.now(); }   // ms since the page started loading
   text.textContent = facts[0];
-  requestAnimationFrame(function () { requestAnimationFrame(function () { card.classList.add('in'); }); });   // two frames, so the first fade in plays
-  var factTimer = setInterval(nextFact, FACT_MS), jobTimer = setInterval(nextJob, JOB_MS);
+  var factTimer;
+  setTimeout(function () { if (alive()) factTimer = setInterval(nextFact, FACT_MS); }, Math.max(0, FACT_IN_MS - now()));   // a new card every FACT_MS after the first
+  var jobTimer = setInterval(nextJob, JOB_MS);
+  var ready = false;
+  // The game is ready: fade out, but not before BOOT_MIN_MS
+  window.__bootReady = function () {
+    if (ready) return; ready = true;
+    setTimeout(function () {
+      var b = alive(); if (!b) return;
+      b.classList.add('done'); setTimeout(function () { if (b.parentNode) b.parentNode.removeChild(b); }, 500);
+    }, Math.max(0, BOOT_MIN_MS - now()));
+  };
+  // Loading failed or is taking too long: stop the crew line and ask for a refresh
+  window.__bootFail = function () {
+    var b = alive(); if (!b || ready || window.__l5) return;   // __l5: the game is built and about to call __bootReady
+    clearInterval(jobTimer); b.classList.add('fail'); b.setAttribute('aria-label', 'Please refresh your page');
+  };
+  setTimeout(window.__bootFail, Math.max(0, BOOT_FAIL_MS - now()));
 })();
 </script>
 <canvas id="c"></canvas>
@@ -495,15 +533,17 @@
   var why = '';
   function show() {
     if (window.__l5) return;
-    var boot = document.getElementById('boot'); if (boot) boot.parentNode.removeChild(boot);   // drop the logo so the error shows
+    if (window.__bootFail) window.__bootFail();   // the loading screen says "Please refresh your page"; the reason waits on the menu below it
     var el = document.getElementById('bootErr'); if (!el) return;
     el.textContent = 'The game could not start in this browser. ' + (why || 'The 3D engine did not load.') + ' Try reloading, turning off content blockers for this page, or another browser (Chrome, Edge, Firefox or Safari, up to date).';
     el.classList.remove('hidden');
     var go = document.getElementById('go'); if (go) go.disabled = true;
   }
   window.__l5fail = function (m) { why = m; show(); };
-  addEventListener('error', function (e) { if (!window.__l5 && !why && e.message) why = e.message + '.'; });
-  addEventListener('unhandledrejection', function (e) { if (!window.__l5 && !why) why = String((e.reason && e.reason.message) || e.reason) + '.'; });
+  // An error before the game is ready puts "Please refresh your page" up at once. If the game still finishes, it goes on to the menu.
+  function early() { if (window.__bootFail) window.__bootFail(); }
+  addEventListener('error', function (e) { if (!window.__l5 && e.message) { if (!why) why = e.message + '.'; early(); } });
+  addEventListener('unhandledrejection', function (e) { if (!window.__l5) { if (!why) why = String((e.reason && e.reason.message) || e.reason) + '.'; early(); } });
   addEventListener('load', function () { setTimeout(show, 6000); });
 })();
 </script>
@@ -5422,8 +5462,8 @@ function resize() { renderer.setSize(innerWidth, innerHeight, false); setFov(); 
 addEventListener('resize', resize); resize();
 setupWind('breezy');
 loop();
-// The stadium's first frame is drawn and the menu is filled in: fade the loading logo out to the menu.
-requestAnimationFrame(() => requestAnimationFrame(() => { const b = $('boot'); if (!b) return; b.classList.add('done'); setTimeout(() => b.remove(), 500); }));
+// The stadium's first frame is drawn and the menu is filled in: tell the loading screen (it waits out its 3 s minimum).
+requestAnimationFrame(() => requestAnimationFrame(() => window.__bootReady()));
 
 // Test hook (used by the headless check script; harmless in play)
 window.__l5 = { THREE, scene, setYear, yearField, fieldYears, rollGrid, buildMenu, L500, get TEAMS() { return TEAMS; }, tp, get mascot() { return mascot; }, buildRider, buildPerson, simStep, STEP, aiCrash, pitCrew, runnerGap, pull, get podium() { return podium; }, skipFinish, rideOn, music, TRACKS, ahead, finishRider, signalExchange, atPit, pitRel, Q, renderer, get pixelRatio() { return pixelRatio; }, cam, camera, exDist, EX, game, input, get order() { return order; }, get riders() { return riders; }, get player() { return player; }, wind, CFG, startRace, skipSprintIn, skipToLap, lapPos, raceLaps, pitLapPos, S, LINE,
