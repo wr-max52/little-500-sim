@@ -403,6 +403,11 @@ const CFG = {
   // Yellow flag: the leader rolls at yellowV (about 18 mph) and nobody passes. crashRate is how often a
   // rival goes down on their own, per second in a tight pack on a straight. Turn 3 is several times worse.
   yellowV: 8.2, crashRate: 1e-5,   // a rival on the front pulls at this times its tempo, then sits up and lets the next one through
+  // Sprinting through a turn on loose cinders can wash the wheels out. It takes a sprint at more than
+  // slipV of the speed the turn will hold. slipMax is the player's chance of going down over one whole
+  // sprinted pass of Turns 3-4 on the last lap; it is nothing at the green flag and grows as the cinders
+  // loosen. Turns 1-2 carry slip12 of it, and a rival is slipRival times as likely to go down as you.
+  slipV: 0.9, slipMax: 0.03, slip12: 0.4, slipRival: 2,
 };
 
 const CP = CFG.vo2maxW * CFG.cpFrac;      // critical power: the most a rider can hold aerobically
@@ -2747,10 +2752,10 @@ function crashRider(r, side) {
   puff(f.x, 0.3, f.z, 1.6); cinders(f.x, 0.2, f.z, 26, f.hx * v, f.hz * v);
 }
 
-function startWreck(p, other) {
-  const side = Math.sign(p.u - other.u) || 1;
+function startWreck(p, other, why = '') {   // other: who you tangled with (nobody if you lost it on your own)
+  const side = other ? Math.sign(p.u - other.u) || 1 : 1;   // on your own the bike slides to the outside
   wreckZone = { t0: game.t, d: p.d, u: p.u };
-  crashRider(p, side); crashRider(other, -side);
+  crashRider(p, side); if (other) crashRider(other, -side);
   // Riders right on your wheel go down with you; a few more just behind can't avoid it and pile in.
   const behind = riders.filter((r) => r.active && ahead(p, r) > -1.5 && ahead(p, r) < 24 && Math.abs(r.u - p.u) < 3.2).sort((a, b) => ahead(p, a) - ahead(p, b));
   let n = 0;
@@ -2759,7 +2764,7 @@ function startWreck(p, other) {
     if (ahead(p, r) < 2.4) { crashRider(r); n++; }
     else if (Math.random() < 0.85) { r.pileUp = true; n++; }
   }
-  startCine(p);
+  startCine(p); cine.why = why;
   startYellow();
 }
 // The player's crash replay. pit: they rode into their own waiting rider at the exchange.
@@ -2781,6 +2786,27 @@ function aiCrashCheck(dt) {
     const z = turnZone(r.d), where = z === 3 ? 5 : z === 4 ? 2.5 : z === 1 ? 1.5 : 1;
     const legs = r.gassed || nrg(r) < 0.1 ? 2 : 1, fight = r.sprint ? 2 : 1;
     if (Math.random() < CFG.crashRate * n * where * legs * fight * late * dt) { aiCrash(r); return; }
+  }
+}
+// Washing out on the loose cinders: anyone sprinting through a turn near its limit, player or rival,
+// alone or in the pack. The chance is spread over the length of the turn, so a sprint through all of
+// Turns 3-4 on the last lap is slipMax for the player. See the slip numbers in CFG.
+const slipChance = (r) => {
+  const z = turnZone(r.d); if (!z || !r.sprint) return 0;
+  if (r.v < CFG.slipV * Math.sqrt(grip(r.d) * CFG.g * (R0 + r.u))) return 0;
+  const worn = clamp(game.leadLap / game.totalLaps, 0, 1);
+  return CFG.slipMax * worn ** 1.5 * (z >= 3 ? 1 : CFG.slip12) * (r.isPlayer ? 1 : CFG.slipRival);
+};
+function slipCheck(dt) {
+  if (game.state !== 'race' || game.winner || cine || game.exClip || game.sprintIn || game.finCine || game.yellow || game.t - game.greenT < 30) return;
+  for (const r of riders) {
+    if (!r.active || r.finished || r.armed || r.safeT > 0 || (r.isPlayer && !game.control)) continue;
+    const p = slipChance(r); if (!p) continue;
+    const arc = r.v * R0 / (R0 + r.u) * dt / (Math.PI * R0);   // the share of the turn covered this step
+    if (Math.random() >= p * arc) continue;
+    if (r.isPlayer) startWreck(r, null, `LOST IT ON THE LOOSE CINDERS IN TURN${turnZone(r.d) >= 3 ? 'S 3-4' : 'S 1-2'}`);
+    else aiCrash(r);
+    return;
   }
 }
 function aiCrash(r) {
@@ -2997,7 +3023,7 @@ function showWreckBanner() {
   const down = riders.filter((r) => r.crashed || r.pileUp).length;
   $('wb1').textContent = cine.pit ? 'HIT YOUR RIDER' : 'YOUR TEAM WRECKED';
   $('wb2').textContent = cine.pit ? 'EXCHANGE MADE · GET UP AND CHASE!' : 'GET ON THE BIKE AND CHASE!';
-  $('wb3').textContent = cine.pit ? 'PASS TO THEIR RIGHT, BY THE WALL' : down > 1 ? `${down} RIDERS DOWN` : '';
+  $('wb3').textContent = cine.pit ? 'PASS TO THEIR RIGHT, BY THE WALL' : down > 1 ? `${down} RIDERS DOWN` : cine.why || '';
   const b = $('wreckBanner'); b.classList.remove('hidden', 'show'); void b.offsetWidth; b.classList.add('show');
   sfx.thud(); buzz(50);
 }
@@ -4261,7 +4287,7 @@ function simStep(dt) {
   resolveCollisions();
   for (const r of act) updateEnergy(r, dt);
   updateWrecks(dt);
-  aiCrashCheck(dt); updateYellow();
+  aiCrashCheck(dt); slipCheck(dt); updateYellow();
   for (const r of act) {
     const lp = raceLaps(r.d);
     if (lp > r.lastLaps) {
@@ -4540,7 +4566,7 @@ requestAnimationFrame(() => requestAnimationFrame(() => { const b = $('boot'); i
 
 // Test hook (used by the headless check script; harmless in play)
 window.__l5 = { THREE, scene, buildRider, buildPerson, simStep, STEP, aiCrash, pitCrew, runnerGap, pull, get podium() { return podium; }, skipFinish, rideOn, music, TRACKS, ahead, finishRider, signalExchange, atPit, pitRel, Q, renderer, get pixelRatio() { return pixelRatio; }, cam, camera, exDist, EX, game, input, get order() { return order; }, get riders() { return riders; }, get player() { return player; }, wind, CFG, startRace, skipSprintIn, skipToLap, lapPos, raceLaps, pitLapPos, S, LINE,
-  get cine() { return cine; }, get wreckZone() { return wreckZone; }, bump, startWreck,
+  get cine() { return cine; }, get wreckZone() { return wreckZone; }, bump, startWreck, slipChance, slipCheck,
   run(sec, fps = 60) { for (let i = 0; i < sec * fps; i++) stepFrame(1 / fps); },   // step frames by hand (headless checks)
   forceWreck() { const o = nearestAhead(player, 40)?.o || riders.find((r) => r !== player && r.active); startWreck(player, o); } };
 </script>
