@@ -417,7 +417,7 @@
         <li><b>Calling one:</b> you decide when to come in. Signal as you ride past your pit. Your coach says yes once you've burned half your energy bar or ridden 6 laps of your set. Otherwise it's "Ride harder!" and you go around again.</li>
         <li><b>Late in the race:</b> signal with two laps or fewer to go and it's "No time left, good luck". You ride it home.</li>
         <li><b>Last 5</b> and <b>Last 10</b> drop you into the end of the men's or the women's race, whichever you pick: your team makes its last exchange, you get on the bike with fresh legs, and you sprint it home.</li>
-        <li><b>Open track</b> is practice with no race: no pace lap, no flags to win, no finish. The field is already riding (drafting, attacking, exchanging) and your coach says "run exchanges": your team hands off, you get on, and you ride as long as you like. The coach says yes every time you signal. There's a lap counter and an exchange counter, and the <b>☰</b> button takes you back to the menu.</li>
+        <li><b>Open track</b> is the warm up before the race: no pace lap, no flags to win, no finish. The field is already riding (drafting, attacking, exchanging) and your coach says "run exchanges": your team hands off, you get on, and you ride as long as you like. The coach says yes every time you signal. There's a lap counter and an exchange counter, and the <b>☰</b> button takes you back to the menu.</li>
       </ul>
       <h2>HOW TO RIDE</h2>
       <ul>
@@ -4429,7 +4429,7 @@ function syncMenu(picked = true) {   // picked: a button was pressed (false for 
   if (game.fieldPick) setField(game.fieldPick === 'women');
   $('fieldNote').textContent = need ? '(pick one to ride)' : !v ? `(open track with the ${game.fieldPick === 'women' ? "women's" : "men's"} field)` : `(the last ${v} of ${game.fieldPick === 'women' ? 100 : 200} laps)`;
   $('fieldTag').innerHTML = need ? 'Pick the <b>men\'s</b> or the <b>women\'s</b> race'
-    : !v ? `<b>OPEN TRACK</b> · ${game.women ? "women's" : "men's"} field · no race, just laps and exchanges`
+    : !v ? `<b>OPEN TRACK</b> · ${game.women ? "women's" : "men's"} field · the warm up before the race`
     : game.women ? '<b>WOMEN\'S LITTLE 500</b> · 100 laps, 25 miles · raced since 1988' : '<b>MEN\'S LITTLE 500</b> · 200 laps, 50 miles · raced since 1951';
   if ($('bootErr').classList.contains('hidden')) $('go').disabled = need;
 }
@@ -4452,7 +4452,7 @@ function startRace() {
   if (len < 100 && !game.fieldPick) return;   // Last 5 / Last 10 with no race picked yet
   setField(len === 100 || (len < 100 && game.fieldPick === 'women'));
   game.sprintLaps = len < 100 ? len : 0;
-  // Open track: no race. The lap count never runs out, so nothing that waits for the closing laps or the finish ever happens.
+  // Open track: the warm up before the race. The lap count never runs out, so nothing that waits for the closing laps or the finish ever happens.
   game.open = len === 0; game.lapBase = 0; $('bMenu').classList.toggle('hidden', !game.open);
   game.totalLaps = game.open ? Infinity : game.women ? 100 : 200; game.reqEx = game.open ? 0 : game.totalLaps / 20;   // one exchange per 20 laps
   Object.assign(CFG, game.women ? WOMEN_PHYS : MEN_PHYS); CP = CFG.vo2maxW * CFG.cpFrac;
@@ -4562,7 +4562,7 @@ function goGreen() {
 // the riders on their own: a trackside camera watching the race come past, then the camera at your pit as they skid
 // in. The handoff clip follows, and when it ends you're the fresh rider with the laps left to race.
 const SPRINT_LAP_S = 38, SPRINT_LAP_S_W = 41;   // a real Little 500 lap averages about 38 s, exchanges included (about 41 s in the women's race)
-// Open track: no call to the bikes, no pace lap, no green flag. The field is already out there riding
+// Open track (the warm up before the race): no call to the bikes, no pace lap, no green flag. The field is already out there riding
 // (the same spread as the sprint intro) and your team comes straight in for an exchange: the same two
 // shots and handoff clip, and then you're on the bike. Rivals keep riding sets and exchanging for good.
 function startOpen() {
@@ -4764,7 +4764,7 @@ function rideOn() {
     music.pending = { track: music.track, bar: 8 };   // the drop
     if (game.open) { game.greenT = game.t; game.lapBase = raceLaps(p.d); }   // the clock and the lap counter start when you get on
     game.lineSnap = snapLine(); $('bLine').classList.remove('hidden');
-    if (game.open) { flash('YOU\'RE ON THE BIKE', 'Open track · no race, just laps · signal at your pit to exchange', 3.6); sfx.whoosh(); buzz([40, 30, 40]); return; }
+    if (game.open) { flash('YOU\'RE ON THE BIKE', 'Open track · the warm up before the race · signal at your pit to exchange', 3.6); sfx.whoosh(); buzz([40, 30, 40]); return; }
     flash('YOU\'RE ON THE BIKE', `${game.sprintLaps} laps to go · P${pos}${lead !== p ? ` · ${Math.max(1, Math.round(lead.d - p.d))} m to the leader` : ''} · fresh legs, full energy bar`, 3.6); sfx.whoosh(); buzz([40, 30, 40]);
     return;
   }
