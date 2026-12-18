@@ -501,7 +501,7 @@
       <ul>
         <li><b>Draft:</b> steer in behind a wheel and its wake turns green. You get pulled onto the wheel and held there. Steer to peel off, or sprint to swing out and go around.</li>
         <li><b>Wind:</b> it hits whoever is at the front. In a crosswind the draft pocket slides sideways, so follow the green wake.</li>
-        <li><b>Energy:</b> the tall tank beside SPRINT drains slowly in the wind and grows back slowly on a wheel. Sprinting burns it fast, about 22 s from full to empty. Run it dry and you're gassed: no sprint and weaker legs until you recover on a wheel.</li>
+        <li><b>Energy:</b> the tall tank beside SPRINT drains slowly in the wind and grows back quickly on a wheel. Sprinting burns it fast, about 22 s from full to empty. Run it dry and you're gassed: no sprint and weaker legs until you recover on a wheel.</li>
         <li><b>Bumps:</b> a light rub is fine, but you'll wobble. Shove into someone, keep leaning on them, or hit a wheel hard and you'll go down and take riders with you. Your front wheel is the weak spot: a touch there costs far more than a knock on your back wheel. Get back on and chase.</li>
       </ul>
       <h2>THE EXCHANGE, STEP BY STEP</h2>
@@ -580,7 +580,7 @@ const CFG = {
   // same speed costs up to 100 W less, so the bar grows. A sprint is about 2.4x VO2 max and empties
   // the bar in ~22 s. Empty it and you're gassed (no sprint, gasPower of your watts) until the bar
   // is back to gassedUntil.
-  vo2maxW: 360, cpFrac: 0.87, wPrime: 12000, recoverK: 0.5, draftRecover: 1.5, effortTau: 1.2, airShare: 0.7,
+  vo2maxW: 360, cpFrac: 0.87, wPrime: 12000, recoverK: 0.5, draftRecover: 2.0, effortTau: 1.2, airShare: 0.7,
   gasPower: 0.85, gassedUntil: 0.12, sprintMin: 0.05,
   // Wheel magnet: how deep a draft grabs you, from how far back, the gap you're held at and how
   // much steering breaks the pull.
