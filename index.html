@@ -34,15 +34,31 @@
   #gust { color:var(--warn); font-weight:800; font-size:11px; letter-spacing:.1em; }
   #mini { position:absolute; left:calc(var(--sl) + 8px); top:calc(var(--st) + 62px); width:112px; height:72px; background:var(--hud); border-radius:9px; border:1px solid var(--line); }
   #draftWrap { position:absolute; left:128px; right:128px; top:calc(var(--st) + 66px); text-align:center; max-width:340px; margin:0 auto; }
-  #draftBar { height:8px; border-radius:4px; background:rgba(0,0,0,.5); overflow:hidden; border:1px solid rgba(255,255,255,.2); }
-  #draftFill { height:100%; width:0%; background:linear-gradient(90deg,#7ad8ff,#3ee07a); transition:width .12s; }
-  #draftTxt { font-size:12.5px; font-weight:800; margin-top:4px; text-shadow:0 1px 4px rgba(0,0,0,.9); letter-spacing:.05em; }
-  #draftTxt.wind { color:#ffc2a3; }
+  /* Draft meter: a thin bar at the top that grows from the middle outwards. Full and green means you're tucked right in. */
+  #draftBar { position:relative; height:8px; border-radius:4px; background:rgba(0,0,0,.5); overflow:hidden; border:1px solid rgba(255,255,255,.2); transition:border-color .2s, box-shadow .2s; }
+  #draftBar::after { content:''; position:absolute; left:50%; top:0; bottom:0; width:2px; margin-left:-1px; background:rgba(255,255,255,.55); }
+  #draftFill { height:100%; width:100%; transform:scaleX(0); transform-origin:50% 50%; background:linear-gradient(90deg, #5fc3f0, #c9f0ff 50%, #5fc3f0); transition:transform .14s linear; }
+  #draftWrap.full #draftBar { border-color:rgba(62,224,122,.9); box-shadow:0 0 12px rgba(62,224,122,.75); animation:draftLock .35s ease-out; }
+  #draftWrap.full #draftFill { background:linear-gradient(90deg, #22b85c, #7dffac 50%, #22b85c); }
+  @keyframes draftLock { from { box-shadow:0 0 26px 4px rgba(62,224,122,1); } }
+  #draftTxt { font-size:11.5px; font-weight:800; margin-top:4px; text-shadow:0 1px 4px rgba(0,0,0,.9); letter-spacing:.05em; white-space:nowrap; }
+  #draftTxt.wind { color:#ffc2a3; opacity:.85; }
   #draftTxt.in { color:var(--good); }
-  #nrgBar { height:8px; margin-top:5px; border-radius:4px; background:rgba(0,0,0,.5); overflow:hidden; border:1px solid rgba(255,255,255,.2); }
-  #nrgFill { height:100%; width:100%; background:#3ee07a; transition:width .2s linear, background .3s; }
-  #nrgTxt { font-size:12.5px; font-weight:800; margin-top:4px; text-shadow:0 1px 4px rgba(0,0,0,.9); letter-spacing:.05em; white-space:nowrap; }
-  #nrgTxt.rec { color:var(--good); } #nrgTxt.drain { color:#ffc2a3; } #nrgTxt.burn { color:var(--bad); }
+  /* Energy tank: a tall segmented cell beside the sprint button that drains from the top. The notch at half is where the coach lets you come in. */
+  #nrg { position:absolute; right:calc(100% + 12px); bottom:0; width:18px; display:flex; flex-direction:column; align-items:center; gap:3px; pointer-events:none; filter:drop-shadow(0 2px 5px rgba(0,0,0,.6)); }
+  #nrgTrend { height:16px; font-size:11px; line-height:8px; font-weight:900; text-align:center; text-shadow:0 1px 3px #000; }
+  #nrgTrend.rec { color:var(--good); } #nrgTrend.drain { color:#ffc2a3; } #nrgTrend.burn { color:var(--bad); }
+  #nrgTank { position:relative; width:16px; height:150px; border-radius:6px; background:rgba(0,0,0,.6); border:1.5px solid rgba(255,255,255,.45); overflow:hidden; }
+  #nrgFill { position:absolute; left:0; right:0; bottom:0; height:100%; background:#3ee07a; transition:height .2s linear, background .3s; }
+  #nrgTank::before { content:''; position:absolute; inset:0; z-index:1; background:repeating-linear-gradient(0deg, transparent 0 calc(10% - 2px), rgba(0,0,0,.7) calc(10% - 2px) 10%); }
+  #nrgTank::after { content:''; position:absolute; left:0; right:0; top:50%; height:2px; margin-top:-1px; z-index:2; background:#fff; opacity:.8; }
+  #nrgIco { width:14px; height:16px; fill:#ffe066; }
+  #nrg.burn #nrgFill { animation:nrgBurn .28s linear infinite alternate; }
+  #nrg.low #nrgTank { border-color:var(--bad); animation:nrgLow .5s ease-in-out infinite alternate; }
+  #nrg.gassed #nrgTank { border-color:#888; animation:none; } #nrg.gassed #nrgIco { fill:#888; }
+  @keyframes nrgBurn { to { filter:brightness(1.6); } }
+  @keyframes nrgLow { to { box-shadow:0 0 12px 2px rgba(255,77,77,.9); } }
+  @media (prefers-reduced-motion: reduce) { #nrg.burn #nrgFill, #nrg.low #nrgTank, #draftWrap.full #draftBar { animation:none; } }
   #msg { position:absolute; left:50%; top:31%; transform:translate(-50%,-50%); text-align:center; font-weight:900; font-style:italic; font-size:clamp(22px,6.4vw,54px); text-shadow:0 2px 14px rgba(0,0,0,.75), 0 0 2px rgba(0,0,0,.6); letter-spacing:.02em; opacity:0; transition:opacity .25s; width:92vw; }
   #msg small { display:block; font-style:normal; font-size:clamp(12px,3.4vw,18px); font-weight:700; opacity:.92; margin-top:4px; letter-spacing:.01em; }
   #msg.show { opacity:1; }
@@ -58,7 +74,7 @@
   #sys button { width:34px; height:30px; border-radius:8px; border:1px solid var(--line); background:var(--hud); color:var(--cream); font-size:12px; font-weight:800; padding:0; cursor:pointer; }
   #sys button.off { opacity:.45; text-decoration:line-through; }
   #sys #bLine { width:auto; padding:0 9px; white-space:nowrap; }
-  #speed { position:absolute; left:50%; transform:translateX(-50%); bottom:calc(var(--sb) + 134px); max-width:40vw; overflow:hidden; background:var(--hud); border:1px solid var(--line); border-radius:9px; padding:4px 12px; font-weight:800; font-variant-numeric:tabular-nums; font-size:15px; white-space:nowrap; }
+  #speed { position:absolute; left:calc(var(--sl) + 10px); bottom:calc(var(--sb) + 116px); overflow:hidden; background:var(--hud); border:1px solid var(--line); border-radius:9px; padding:4px 12px; font-weight:800; font-variant-numeric:tabular-nums; font-size:15px; white-space:nowrap; }
   #speed span { opacity:.6; font-weight:600; }
 
   #controls { position:absolute; left:0; right:0; bottom:0; padding:0 calc(var(--sr) + 10px) calc(var(--sb) + 12px) calc(var(--sl) + 10px); display:flex; justify-content:space-between; align-items:flex-end; pointer-events:none; }
@@ -72,7 +88,7 @@
   #steerHint span { background:rgba(0,0,0,.35); border-radius:50%; width:56px; height:56px; display:flex; align-items:center; justify-content:center; transition:background .1s, transform .1s; }
   #steerHint span.on { background:rgba(255,224,102,.85); color:#1a0f00; transform:scale(1.12); }
   #steerHint.show { opacity:.9; }
-  #btns { display:flex; flex-direction:column; align-items:center; gap:12px; }
+  #btns { position:relative; display:flex; flex-direction:column; align-items:center; gap:12px; }
   #brake { pointer-events:auto; width:92px; height:58px; border-radius:16px; background:radial-gradient(circle at 50% 35%, #5a97ff, #123d8a); border:2px solid rgba(255,255,255,.3); display:flex; flex-direction:column; align-items:center; justify-content:center; font-weight:900; font-size:16px; letter-spacing:.08em; touch-action:none; box-shadow:0 6px 18px rgba(0,0,0,.5), inset 0 2px 6px rgba(255,255,255,.25); cursor:pointer; }
   #brake small { font-size:10px; opacity:.8; letter-spacing:.1em; }
   #signal { pointer-events:auto; width:92px; height:46px; border-radius:16px; background:radial-gradient(circle at 50% 35%, #ffe066, #b87400); color:#1a0f00; border:2px solid rgba(255,255,255,.45); display:flex; flex-direction:column; align-items:center; justify-content:center; font-weight:900; font-size:15px; letter-spacing:.08em; touch-action:none; box-shadow:0 6px 18px rgba(0,0,0,.5), inset 0 2px 6px rgba(255,255,255,.35); cursor:pointer; user-select:none; -webkit-user-select:none; animation:pulse .6s ease-in-out infinite alternate; }
@@ -82,13 +98,12 @@
   @keyframes pulse { from { box-shadow:0 0 0 0 rgba(76,140,255,.9); } to { box-shadow:0 0 0 12px rgba(76,140,255,0); } }
   #sprint { pointer-events:auto; position:relative; width:112px; height:112px; border-radius:50%; background:radial-gradient(circle at 50% 35%, #cf2020, #6d0000); border:2px solid rgba(255,255,255,.3); display:flex; align-items:center; justify-content:center; flex-direction:column; font-weight:900; font-size:16px; letter-spacing:.07em; touch-action:none; box-shadow:0 6px 20px rgba(0,0,0,.5), inset 0 2px 6px rgba(255,255,255,.25); cursor:pointer; }
   html.zoomed body, html.zoomed #sprint, html.zoomed #brake, html.zoomed #signal { touch-action:pinch-zoom; }
-  #sprint svg { position:absolute; inset:-9px; width:130px; height:130px; transform:rotate(-90deg); pointer-events:none; }
   #sprint small { font-size:12px; opacity:.85; font-weight:700; font-variant-numeric:tabular-nums; }
   #sprint.on { background:radial-gradient(circle at 50% 35%, #ffe066, #e08a00); color:#1a0f00; }
   #sprint.brake { background:radial-gradient(circle at 50% 35%, #5a97ff, #123d8a); }
   #sprint.gassed { filter:grayscale(.8) brightness(.7); }
   #sprint.locked { opacity:.45; }
-  #skip { pointer-events:auto; position:absolute; left:50%; transform:translateX(-50%); bottom:calc(var(--sb) + 190px); white-space:nowrap; background:var(--hud); color:var(--cream); border:1px solid rgba(255,255,255,.3); border-radius:20px; padding:8px 14px; font-weight:800; font-size:13px; cursor:pointer; }
+  #skip { pointer-events:auto; position:absolute; left:50%; transform:translateX(-50%); bottom:calc(var(--sb) + 214px); white-space:nowrap; background:var(--hud); color:var(--cream); border:1px solid rgba(255,255,255,.3); border-radius:20px; padding:8px 14px; font-weight:800; font-size:13px; cursor:pointer; }
   #keys { display:none; position:absolute; left:50%; bottom:calc(var(--sb) + 10px); transform:translateX(-50%); font-size:11.5px; opacity:.8; white-space:nowrap; text-shadow:0 1px 3px #000; }
   kbd { display:inline-block; min-width:20px; text-align:center; font:700 11px/1 ui-monospace, Menlo, monospace; padding:4px 6px; margin:0 3px 0 10px; border-radius:5px; background:rgba(12,12,14,.7); border:1px solid rgba(255,255,255,.3); border-bottom-width:2px; }
   #pause { position:fixed; inset:0; z-index:8; display:flex; align-items:center; justify-content:center; background:rgba(0,0,0,.5); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); cursor:pointer; }
@@ -176,15 +191,15 @@
     #mini { top:calc(var(--st) + 50px); width:90px; height:58px; } #exCount { top:calc(var(--st) + 112px); } #gaps { top:calc(var(--st) + 138px); } #exCard { padding:10px 12px; } #exCard .note { margin-top:5px; }
     #sys { top:calc(var(--st) + 50px); } #flagPole, .desk #flagPole { position:relative; top:auto; right:auto; height:30px; } #toggles { top:calc(var(--st) + 86px); gap:4px; } #toggles button { padding:5px 10px; font-size:11px; } #skip { bottom:calc(var(--sb) + 50px); }
     #draftWrap { top:calc(var(--st) + 10px); left:250px; right:170px; max-width:260px; }
-    #speed { bottom:calc(var(--sb) + 12px); font-size:13px; }
+    #speed { left:50%; transform:translateX(-50%); max-width:40vw; bottom:calc(var(--sb) + 12px); font-size:13px; }
     #laneZone { width:min(36vw, 300px); padding-top:14px; } #lane { height:50px; }
-    #sprint { width:92px; height:92px; font-size:14px; } #sprint svg { inset:-8px; width:108px; height:108px; } #btns { gap:10px; } #brake { width:84px; height:44px; font-size:14px; } #brake small { display:none; } #steerHint { top:40%; } #pitMap { max-width:440px; margin:0 auto; }
+    #sprint { width:92px; height:92px; font-size:14px; } #btns { gap:10px; } #nrgTank { height:112px; } #brake { width:84px; height:44px; font-size:14px; } #brake small { display:none; } #steerHint { top:40%; } #pitMap { max-width:440px; margin:0 auto; }
     #msg { top:36%; font-size:clamp(20px,5vw,34px); }
     .panel { padding:12px 14px; } h1 { font-size:28px; } h1 br { display:none; } #teams { grid-template-columns:repeat(5,1fr); } .team { font-size:11px; padding:6px; gap:6px; } .jersey { width:18px; height:18px; }
     .how { display:none; } .big { margin-top:10px; padding:11px; } h2 { margin:10px 0 6px; }
   }
   /* ---------- Narrow phones in portrait ---------- */
-  @media (max-width: 380px) { .box { padding:4px 7px 5px; } .box .v { font-size:17px; } #windTxt .v { font-size:13px; } #draftWrap { left:124px; right:10px; top:calc(var(--st) + 104px); } #flagPole, .desk #flagPole { position:relative; top:auto; right:auto; height:30px; } #sprint { width:100px; height:100px; } #sprint svg { width:118px; height:118px; } }
+  @media (max-width: 380px) { .box { padding:4px 7px 5px; } .box .v { font-size:17px; } #windTxt .v { font-size:13px; } #draftWrap { left:124px; right:10px; top:calc(var(--st) + 104px); } #flagPole, .desk #flagPole { position:relative; top:auto; right:auto; height:30px; } #sprint { width:100px; height:100px; } #laneZone { width:52vw; } #nrg { right:calc(100% + 9px); } }
 
   /* ---------- Computer: bigger type, lane bar centred, keyboard hints ---------- */
   @media (min-width: 900px) and (min-height: 560px) {
@@ -193,12 +208,13 @@
     #mini { left:16px; top:calc(var(--st) + 92px); width:176px; height:113px; } #exCount { left:16px; top:calc(var(--st) + 213px); font-size:13px; padding:6px 12px; } #gaps { left:16px; top:calc(var(--st) + 250px); font-size:12px; min-width:150px; padding:6px 12px 7px; } #gaps .h { font-size:10px; }
     #sys { right:16px; top:calc(var(--st) + 92px); } #sys button { width:38px; height:34px; font-size:13px; } #flagPole, .desk #flagPole { position:relative; top:auto; right:auto; width:44px; height:36px; }
     #toggles { right:16px; top:calc(var(--st) + 138px); } #toggles button { font-size:13px; padding:8px 14px; } #skip { bottom:calc(var(--sb) + 160px); font-size:14px; padding:9px 16px; }
-    #draftWrap { top:calc(var(--st) + 22px); left:0; right:0; max-width:420px; } #draftBar, #nrgBar { height:10px; } #draftTxt, #nrgTxt { font-size:14px; }
+    #draftWrap { top:calc(var(--st) + 22px); left:0; right:0; max-width:420px; } #draftBar { height:10px; border-radius:5px; } #draftTxt { font-size:13px; }
     #keys { display:block; }
+    @media (max-width: 1139px) { #draftWrap { top:calc(var(--st) + 98px); } }   /* not wide enough to sit between the boxes */
     #controls { justify-content:center; padding-bottom:calc(var(--sb) + 44px); }
     #laneZone { width:440px; } #lane { height:72px; } #laneLbl { font-size:11px; }
-    #btns { position:absolute; right:26px; bottom:34px; gap:14px; } #brake { width:112px; height:60px; font-size:17px; } #sprint { width:124px; height:124px; font-size:18px; } #sprint svg { inset:-10px; width:144px; height:144px; }
-    #speed { left:26px; transform:none; bottom:34px; max-width:none; font-size:26px; padding:10px 18px; border-radius:12px; } #speed span { font-size:14px; }
+    #btns { position:absolute; right:26px; bottom:34px; gap:14px; } #brake { width:112px; height:60px; font-size:17px; } #sprint { width:124px; height:124px; font-size:18px; } #nrg { right:calc(100% + 16px); width:22px; } #nrgTank { width:20px; height:176px; }
+    #speed { left:26px; bottom:34px; font-size:26px; padding:10px 18px; border-radius:12px; } #speed span { font-size:14px; }
     .panel { width:min(900px, 100%); padding:28px 30px; }
     #menu .panel { display:grid; grid-template-columns:1.15fr 1fr; column-gap:30px; align-items:start; }
     #menu .panel > h1, #menu .panel > .sub, #bootErr { grid-column:1 / -1; } #menu h1 br { display:none; }
@@ -251,7 +267,7 @@
   <canvas id="mini" width="224" height="144"></canvas>
   <div id="exCount">EXCH 0/10</div>
   <div id="gaps"></div>
-  <div id="draftWrap"><div id="draftBar"><div id="draftFill"></div></div><div id="draftTxt">IN THE WIND</div><div id="nrgBar"><div id="nrgFill"></div></div><div id="nrgTxt">ENERGY 100%</div></div>
+  <div id="draftWrap"><div id="draftBar"><div id="draftFill"></div></div><div id="draftTxt">IN THE WIND</div></div>
   <div id="sys"><div id="flagPole" title="Flag status"><div id="flag"></div></div><button id="bLine" class="hidden" title="Restart at the line (L)">⟲ LINE</button><button id="bPause" title="Pause (P)">❚❚</button><button id="bMute" title="Mute all sound (M)">♪</button><button id="bFull" class="deskOnly" title="Fullscreen (F)">⛶</button></div>
   <div id="msg"></div>
   <div id="speed">0.0 <span>mph</span> · 0% <span>VO₂max</span></div>
@@ -262,7 +278,8 @@
     <div id="laneZone"><div id="laneLbl"><span>◀ INSIDE</span><span>OUTSIDE ▶</span></div><canvas id="lane" width="640" height="132"></canvas></div>
     <div id="keys" class="deskOnly"><kbd>←</kbd><kbd>→</kbd> steer <kbd>Space</kbd> sprint <kbd>↓</kbd> brake <kbd>E</kbd> signal at your pit <kbd>P</kbd> pause <kbd>M</kbd> mute <kbd>F</kbd> fullscreen <kbd>R</kbd> restart <kbd>L</kbd> back to the line</div>
     <div id="btns"><div id="signal" class="hidden">SIGNAL<small>your pit</small></div><div id="brake">BRAKE<small>hold</small></div>
-    <div id="sprint"><svg viewBox="0 0 130 130"><circle cx="65" cy="65" r="60" fill="none" stroke="rgba(0,0,0,.45)" stroke-width="8"/><circle id="stamRing" cx="65" cy="65" r="60" fill="none" stroke="#ffe066" stroke-width="8" stroke-linecap="round" stroke-dasharray="377" stroke-dashoffset="0"/></svg><span id="sprintLbl">SPRINT</span><small id="stamTxt">30s</small></div></div>
+    <div id="nrg" title="Energy"><div id="nrgTrend"></div><div id="nrgTank"><div id="nrgFill"></div></div><svg id="nrgIco" viewBox="0 0 14 16"><path d="M8.5 0 1 9h4.5L4 16l9-10H8z"/></svg></div>
+    <div id="sprint"><span id="sprintLbl">SPRINT</span><small id="stamTxt">30s</small></div></div>
   </div>
 </div>
 
@@ -298,10 +315,10 @@
       <li class="deskOnly"><b>Keyboard:</b> ← → (or A / D) steer, Space toggles the sprint, ↓ (or S) brakes, E signals for an exchange, P pauses, M mutes, F goes fullscreen, R restarts, L takes you back to the green flag, Enter starts.</li>
       <li><b>You auto-pedal. You steer.</b> Hold or tap the <b>left or right side</b> of the screen, slide your finger left and right, or turn on <b>tilt</b> and tip your phone. On a keyboard, use ← →.</li>
       <li>Steer in behind a wheel and its wake turns green: you're in the draft. You get pulled onto the wheel and held there. Steer to peel off, or sprint to swing out and go around.</li>
-      <li><b>Energy:</b> the bar drains slowly while you ride in the wind and grows back slowly on a wheel. <b>SPRINT is a toggle</b> (or press Space). It burns the bar fast, about 22 s from full to empty. Run it dry and you're gassed: no sprint and weaker legs until you recover on a wheel.</li>
+      <li><b>Energy:</b> the tall tank beside SPRINT drains slowly while you ride in the wind and grows back slowly on a wheel. <b>SPRINT is a toggle</b> (or press Space). It burns the tank fast, about 22 s from full to empty. Run it dry and you're gassed: no sprint and weaker legs until you recover on a wheel.</li>
       <li><b>BRAKE</b> (the button above SPRINT, or ↓) locks the coaster brake and skids you any time.</li>
       <li>The wind hits whoever is at the front. In a crosswind the draft pocket slides sideways, so follow the green wake.</li>
-      <li><b>Calling the exchange:</b> you decide when to come in. As you ride past your pit, hit <b>SIGNAL</b> (or E). Your coach says yes once you've burned half your energy bar or ridden 6 laps of your set. Otherwise it's "Ride harder!" and you go around again.</li>
+      <li><b>Calling the exchange:</b> you decide when to come in. As you ride past your pit, hit <b>SIGNAL</b> (or E). Your coach says yes once you've burned half your energy bar or ridden 6 laps of your set. Otherwise it's "Ride harder!" and you go around again. Signal with two laps or fewer to go and it's "No time left, good luck": you ride it home.</li>
       <li><b>Exchange:</b> once the coach says yes you come in on the next lap: <b>burn</b> (sprint off the front), swing outside, and hold <b>BRAKE</b> to skid into your pit. Your next rider waits on the inside of the pit lane: pass on their <b>right</b>, between them and the wall, and hand off under 16 mph. Pass on their left and there's no exchange. Ride into them and you crash; the exchange still counts and you ride on once you're back up. If you come in too hot or too deep, your outgoing rider can't stop by the end of the next pit and you take a 2 s penalty. You get a short replay and a summary of your set, then you ride on as the next rider with a <b>full energy bar and sprint</b>.</li>
       <li><b>The race:</b> first across the line after the last lap wins. In the full 200 your team has to make at least 10 exchanges, and each one you're short costs 10 s at the finish. <b>Last 5</b> and <b>Last 10</b> drop you into the end of the race: your team makes its last exchange, you get on the bike with fresh legs, and you sprint it home.</li>
       <li><b>Bumps:</b> a light rub is fine, but you'll wobble. Shove into someone, keep leaning on them, or hit a wheel hard and you'll go down and take riders with you. Get back on and chase.</li>
@@ -366,7 +383,7 @@ const CFG = {
   gasPower: 0.85, gassedUntil: 0.12, sprintMin: 0.05,
   // Wheel magnet: how deep a draft grabs you, from how far back, the gap you're held at and how
   // much steering breaks the pull.
-  magnetDraft: 0.08, magnetRange: 8, wheelGap: 0.5, magnetBreak: 0.25,
+  magnetDraft: 0.08, draftFull: 0.36, magnetRange: 8, wheelGap: 0.5, magnetBreak: 0.25,
   // Bots: the gap they hold behind another bot and behind you, and the room they leave beside you.
   botGap: 0.6, botGapPlayer: 1.0, botRoom: 1.5, pullOff: 0.8,   // pullOff: how far you steer off your line before the line on your wheel comes through
   bikeLen: 1.8, width: 0.62, latSpeed: 3.0,
@@ -977,6 +994,13 @@ function signalExchange() {
   const r = player;
   if (!r || game.paused || cine || !canSignal(r)) return;
   if (!atPit(r)) { flash('NOT AT YOUR PIT', `Signal as you ride past pit ${r.pit + 1} (the PIT tag on the map)`, 3); return; }
+  // Too late: no exchanges in the last two laps, so a signal on lap 198 of 200 or later gets a no.
+  const base = LINE + S + pitLapPos(r.pit), lapN = Math.ceil((r.d + S / 2 - base) / S);
+  if (lapN >= game.totalLaps - 2) {
+    r.signalT = 1.2; buzz([50, 40, 50]); sfx.tone(196, 0.28, 'sawtooth', 0.12, 150);
+    flash('COACH: "NO TIME LEFT, GOOD LUCK!"', 'Too late to exchange. Ride it home', 3.2);
+    return;
+  }
   const used = Math.round((1 - nrg(r)) * 100), setLaps = (r.d - r.set.d0) / S;
   const cheap = game.yellow && setLaps >= 2;   // under yellow the pack isn't racing: a cheap exchange
   if (nrg(r) > CFG.coachEnergy && setLaps < CFG.coachLaps && !cheap) {
@@ -985,8 +1009,6 @@ function signalExchange() {
     return;
   }
   // Yes: the exchange is the next pass of the pit, a lap from here.
-  const base = LINE + S + pitLapPos(r.pit), lapN = Math.ceil((r.d + S / 2 - base) / S);
-  if (lapN >= game.totalLaps) { r.signalT = 1.2; flash('COACH: "NO TIME!"', 'The finish comes before your next pass of the pit. Ride it home', 3); return; }
   r.exLap = lapN;
   r.armed = true; r.signalT = 3; r.sprint = false; r._lastPhase = 'signal'; r._hotWarned = false; r._sideWarned = false;
   sfx.ding(); buzz(30);
@@ -3397,7 +3419,9 @@ function updateHUD(dt) {
   $('gust').textContent = wind.gust > 0.4 ? 'GUST!' : '';
   // Draft meter
   const pct = Math.round(p.draft * 100);
-  $('draftFill').style.width = `${clamp(p.draft / 0.6, 0, 1) * 100}%`;
+  const dFill = clamp(p.draft / CFG.draftFull, 0, 1);   // full bar = sat right on a wheel
+  $('draftFill').style.transform = `scaleX(${dFill.toFixed(3)})`;
+  $('draftWrap').classList.toggle('full', dFill >= 1);
   const dt2 = $('draftTxt');
   const inD = p.draft > 0.12;
   if (inD) { dt2.className = 'in'; dt2.textContent = `${p.onWheel ? 'ON THE WHEEL OF' : 'DRAFTING'} ${p.draftFrom?.team.short || ''} · −${pct}% drag`; }
@@ -3412,15 +3436,13 @@ function updateHUD(dt) {
   brakeBtn.classList.toggle('on', input.braking); brakeBtn.classList.toggle('hint', nearPit && !input.braking);
   const e = nrg(p), ePct = Math.round(e * 100), eCol = e < 0.2 ? '#ff4d4d' : e < 0.5 ? '#ffe066' : '#3ee07a';
   $('stamTxt').textContent = `${ePct}%`;
-  $('stamRing').style.strokeDashoffset = 377 * (1 - e);
-  $('stamRing').style.stroke = p.gassed ? '#777' : eCol;
-  // Energy bar: the reserve and which way it's moving. Effort as a share of VO2 max goes by the speed.
-  $('nrgFill').style.width = `${e * 100}%`; $('nrgFill').style.background = eCol;
+  // Energy tank: the reserve and which way it's moving. Effort as a share of VO2 max goes by the speed.
+  $('nrgFill').style.height = `${e * 100}%`; $('nrgFill').style.background = p.gassed ? '#777' : eCol;
   const flow = CP - p.effortW, vo2 = Math.round((p.effortW / CFG.vo2maxW) * 100);
-  const nt = $('nrgTxt');
-  const trend = p.gassed ? 'GASSED' : p.sprint ? '▼▼ SPRINT BURN' : flow < -4 ? '▼ BURNING' : flow > 4 ? (e >= 0.999 ? 'FULL' : '▲ RECOVERING') : 'HOLDING';
-  nt.className = p.gassed || p.sprint ? 'burn' : flow < -4 ? 'drain' : flow > 4 ? 'rec' : '';
-  nt.textContent = `ENERGY ${ePct}% · ${trend}`;
+  const trend = p.gassed ? '' : p.sprint ? 'burn' : flow < -4 ? 'drain' : flow > 4 && e < 0.999 ? 'rec' : '';
+  const nt = $('nrgTrend'), arrows = trend === 'burn' ? '▼<br>▼' : trend === 'drain' ? '<br>▼' : trend === 'rec' ? '<br>▲' : '';
+  if (nt.className !== trend) { nt.className = trend; nt.innerHTML = arrows; }
+  const ng = $('nrg'); ng.classList.toggle('burn', trend === 'burn'); ng.classList.toggle('low', e < 0.2 && !p.gassed); ng.classList.toggle('gassed', p.gassed);
   $('speed').innerHTML = `${(p.v * MPS_TO_MPH).toFixed(1)} <span>mph</span> · ${vo2}% <span>VO₂max</span>`;
   $('wobV').style.opacity = p.active ? (clamp(p.wobble, 0, 1) * (0.75 + 0.25 * Math.sin(game.t * 14))).toFixed(2) : 0;
   drawLane(); drawMini();
