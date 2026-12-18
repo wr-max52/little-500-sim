@@ -1448,9 +1448,9 @@ function limbGeo(prof, back = 0) {
 const LIMB = {
   thigh: limbGeo([[0, 1.12], [0.25, 1.2], [0.7, 0.92], [1, 0.74]]),
   shin: limbGeo([[0, 0.98], [0.28, 1.16], [0.62, 0.8], [1, 0.6]], 0.5),
-  upper: limbGeo([[0, 0.98], [0.3, 1.04], [1, 0.8]]),
+  upper: limbGeo([[0, 0.9], [0.3, 1.02], [1, 0.8]]),
   fore: limbGeo([[0, 0.92], [0.25, 1], [1, 0.62]]),
-  torso: limbGeo([[0, 0.9], [0.28, 0.8], [0.7, 1], [0.88, 0.94], [1, 0.74]]),
+  torso: limbGeo([[0, 0.9], [0.28, 0.8], [0.7, 1], [0.88, 0.97], [1, 0.84]]),
   foot: limbGeo([[0, 0.85], [0.35, 1], [1, 0.72]]),
 };
 const shadeHex = (hex, k) => '#' + new THREE.Color(hex).multiplyScalar(k).getHexString();
@@ -1607,13 +1607,13 @@ function buildPerson(shirtMat, skin, { helmet = null, shorts = '#151515', sleeve
     const lean = run ? 0.16 * amp : 0.02;
     Sh.set(H.x + lean, H.y + 0.52, 0);
     place(P.torso, _a.set(H.x, H.y, 0), _b.copy(Sh), 0.108, 0.176);
-    place(P.yoke, _a.set(Sh.x, Sh.y - 0.02, -0.16), _b.set(Sh.x, Sh.y - 0.02, 0.16));
+    place(P.yoke, _a.set(Sh.x, Sh.y - 0.025, -0.15), _b.set(Sh.x, Sh.y - 0.025, 0.15));
     for (let i = 0; i < 2; i++) {
       const side = i ? 1 : -1, p = ph + i * Math.PI + Math.PI;
       const hx = Sh.x + (run ? Math.sin(p) * 0.28 * amp : cheer ? 0.07 + Math.sin(p) * 0.07 : 0.03), hy = cheer ? Sh.y + 0.5 + Math.sin(ph * 2 + i) * 0.05 : Sh.y - (run ? 0.42 : 0.56);
       ik(Sh.x, Sh.y, hx, hy, 0.3, 0.3, cheer ? 1 : -1, E, Hd);
-      const z = side * 0.205;
-      place(P.ua[i], _a.set(Sh.x, Sh.y - 0.02, z), _b.set(E.x, E.y, z));
+      const z = side * 0.192;
+      place(P.ua[i], _a.set(Sh.x, Sh.y - 0.035, z), _b.set(E.x, E.y, z));
       place(P.fa[i], _a.set(E.x, E.y, z), _b.set(Hd.x, Hd.y, z));
       P.hand[i].position.set(Hd.x, Hd.y - (cheer ? -0.02 : 0.02), z); P.hand[i].scale.set(0.03, 0.04, 0.02);
     }
@@ -1722,7 +1722,7 @@ function buildRider(team, num) {
     const ang = cheer ? 1.2 : lerp(0.72, 0.5, st) - (braking ? -0.15 : 0);   // cheer: sitting up, no hands
     Sh.set(H.x + Math.cos(ang) * 0.55, H.y + Math.sin(ang) * 0.55, 0);
     place(B.torso, _a.set(H.x, H.y, 0), _b.copy(Sh), 0.108, 0.176);
-    place(B.yoke, _a.set(Sh.x - 0.01, Sh.y - 0.015, -0.158), _b.set(Sh.x - 0.01, Sh.y - 0.015, 0.158));
+    place(B.yoke, _a.set(Sh.x - 0.01, Sh.y - 0.02, -0.15), _b.set(Sh.x - 0.01, Sh.y - 0.02, 0.15));
     for (let i = 0; i < 2; i++) {
       const z = i ? 0.2 : -0.2;
       let hx = lerp(0.535, 0.575, st), hy = lerp(0.895, 0.86, st);
@@ -1730,7 +1730,7 @@ function buildRider(team, num) {
       if (up) { hx = Sh.x + (cheer ? 0.05 + 0.05 * Math.sin(phase * 2 + i * 2.2) : 0.1); hy = Sh.y + 0.55; }
       ik(Sh.x, Sh.y, hx, hy, 0.3, 0.32, up ? 1 : -1, E, Hd);
       const zz = cheer ? z * 1.8 : up ? -0.32 : z;
-      place(B.ua[i], _a.set(Sh.x, Sh.y - 0.01, z * 0.98), _b.set(E.x, E.y, (z + zz) / 2));
+      place(B.ua[i], _a.set(Sh.x, Sh.y - 0.02, z * 0.94), _b.set(E.x, E.y, (z + zz) / 2));
       place(B.fa[i], _a.set(E.x, E.y, (z + zz) / 2), _b.set(Hd.x, Hd.y, zz));
       B.hand[i].position.set(Hd.x + 0.01, Hd.y, zz);
     }
@@ -2732,8 +2732,8 @@ function updateCamera(dt, target) {
     _cp.set(_cl.x - f.rx * 9 - f.hx * 3, 3.2, _cl.z - f.rz * 9 - f.hz * 3);
     cam.pos.lerp(_cp, 1 - Math.exp(-dt * 2.5)); cam.look.lerp(_t.set(_cl.x + f.hx * 2, 0.9, _cl.z + f.hz * 2), 1 - Math.exp(-dt * 4));
   } else if (cam.mode === 'race') {
-    // Race shot: a fixed camera on the infield edge, panning as the leaders come past.
-    cam.look.lerp(_t.set(_cl.x - f.hx * 9, 0.8, _cl.z - f.hz * 9), 1 - Math.exp(-dt * 5));
+    // Race shot: a fixed camera at the trackside, panning as the leaders come past.
+    { const lag = cam.raceLag ?? 9; cam.look.lerp(_t.set(_cl.x - f.hx * lag, 0.8, _cl.z - f.hz * lag), 1 - Math.exp(-dt * (cam.racePan ?? 5))); }
   } else if (cam.mode === 'exch') {
     // Exchange clip: a fixed camera on the apron just past the pit, panning with the bike.
     if (game.exClip) cam.pos.copy(game.exClip.cam);
@@ -3368,7 +3368,7 @@ function paceStep(dt) {
     // Sprint intro: a few seconds of the pace lap, then cut to the pack coming to the line for the green.
     const k = S + LINE - 30 - leadD; pace.d += k; for (const r of riders) { r.d += k; r.u = r.gridU; }
     game.cutDone = true;
-    const c = tp(S + LINE + 24, -2.6), f = tp(S + LINE - 36, 4); cam.mode = 'race'; cam.pos.set(c.x, 2.1, c.z); cam.look.set(f.x, 0.8, f.z);
+    const c = tp(S + LINE + 24, -2.6), f = tp(S + LINE - 36, 4); cam.mode = 'race'; cam.raceLag = 9; cam.racePan = 5; cam.pos.set(c.x, 2.1, c.z); cam.look.set(f.x, 0.8, f.z);
     cutFlash(); flash('GREEN FLAG NEXT', 'Lap 1 of 200', 2.4);
   }
   if (!game.cutDone) {
@@ -3430,8 +3430,9 @@ function startSprint() {
   game.control = false; input.steer = 0; input.braking = false; touches.clear(); acc = 0;
   const o = tp(pD + 13, W + 2.2);
   game.sprintIn = { rt: 0, shot: 0, pit: new THREE.Vector3(o.x, 1.9, o.z) };
-  // Shot 1: the race, from the infield edge up the track. The leaders come at the camera and sweep past.
-  { const c = tp(p.d + 36, -2.6), f = tp(p.d - 9, p.u); cam.mode = 'race'; cam.pos.set(c.x, 2.1, c.z); cam.look.set(f.x, 0.8, f.z); cam.shake = 0; }
+  // Shot 1: the race, from low by the outside wall looking up the track. Your rider comes at the camera and
+  // sweeps past, then the chase. (From the infield edge a corner marshal stands in the way in the turns.)
+  { const c = tp(p.d + 26, W - 0.7), f = tp(p.d - 2, p.u); cam.mode = 'race'; cam.raceLag = 2; cam.racePan = 9; cam.pos.set(c.x, 1.3, c.z); cam.look.set(f.x, 0.8, f.z); cam.shake = 0; }
   $('hud').classList.add('cine', 'sprintIn'); $('cineBars').classList.add('on');
   { const f = tp(p.d, p.u); for (let i = 0; i < NSTREAK; i++) seedStreak(i, f.x, f.z, true); }
   cutFlash();
