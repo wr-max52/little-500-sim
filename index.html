@@ -3527,7 +3527,9 @@ const fmt = (t) => { const m = Math.floor(t / 60), s = t - m * 60; return `${m}:
 const fmtClock = (t) => (t < 600 ? fmt(t) : `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`);   // long races drop the tenths
 function positionOf(r) { return order.indexOf(r) + 1; }
 const miniCtx = $('mini').getContext('2d'), laneCtx = laneEl.getContext('2d');
-let lastDraftIn = false;
+let lastDraftIn = false, windRot = 0, windSec = -1, windLight = false;
+// Where the wind blows to, clockwise from straight up the track (0 = on your back, 180 = on your nose).
+const WIND_KINDS = ['TAILWIND', 'TAIL-CROSS →', 'CROSS → OUT', 'HEAD-CROSS →', 'HEADWIND', '← HEAD-CROSS', 'CROSS ← IN', '← TAIL-CROSS'];
 function updateHUD(dt) {
   if (!player) return;
   msgT -= dt; if (msgT <= 0) $('msg').classList.remove('show');
@@ -3543,8 +3545,17 @@ function updateHUD(dt) {
   $('hTime').textContent = game.greenT ? fmtClock((p.finished ? p.finishT : game.t) - game.greenT) : '0:00.0';
   // Wind relative to the rider: arrow points where the wind blows TO (up = your direction of travel)
   const along = wind.x * p.f.hx + wind.z * p.f.hz, lat = wind.x * p.f.rx + wind.z * p.f.rz;
-  $('windArrow').style.transform = `rotate(${(Math.atan2(lat, along) * 180) / Math.PI}deg)`;
-  const kind = Math.abs(lat) > Math.abs(along) ? (lat > 0 ? 'CROSS → OUT' : 'CROSS ← IN') : along < 0 ? 'HEADWIND' : 'TAILWIND';
+  // Turn the short way to the new angle. atan2 wraps at ±180°, which is dead ahead in a headwind, and the
+  // arrow's CSS transition would otherwise swing the long way round through "tailwind" each time it crossed.
+  windRot += ((((Math.atan2(lat, along) * 180) / Math.PI - windRot) % 360 + 540) % 360) - 180;
+  $('windArrow').style.transform = `rotate(${windRot.toFixed(1)}deg)`;
+  // Eight directions, so a quartering wind is named for both things it does to you. The label holds
+  // until the wind is 5° past the edge of its sector (and a light wind until it is back over 3.5 mph),
+  // so it doesn't flicker on a boundary. Under 3 mph the wind is too weak to matter: it just says so.
+  const wDeg = (windRot % 360 + 360) % 360, wMph = wind.speed * MPS_TO_MPH;
+  if (windSec < 0 || Math.abs(((wDeg - windSec * 45 + 540) % 360) - 180) > 27.5) windSec = Math.round(wDeg / 45) % 8;
+  windLight = wMph < (windLight ? 3.5 : 3);
+  const kind = windLight ? 'LIGHT WIND' : WIND_KINDS[windSec];
   $('windKind').textContent = kind; $('windSpd').innerHTML = `${(wind.speed * MPS_TO_MPH).toFixed(0)}<small> mph</small>`;
   $('gust').textContent = wind.gust > 0.4 ? 'GUST!' : '';
   // Draft meter
