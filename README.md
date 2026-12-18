@@ -92,7 +92,7 @@ You pedal automatically at tempo (335 W), and you steer. A sprint pushes 860 W, 
     - **Perfect** (fast and tight): their run goes into the bike. It leaves the pit 4.5 mph quicker than you brought it in, and they are pedalling in 0.3 s. The risk is the point: 12 mph is the limit, and over it you blow through.
     - **Great** (fast but wide, or on pace and tight): 1.8 mph quicker out of the pit.
     - **Good** (one of the two): the bike keeps its speed, as before.
-    - **Exchange stat:** the window and the mount belong to the rider taking the bike. A good one runs faster and gets up to speed sooner, so the top of the window moves with them (about 12.5 mph for a Wild Ace, 11.2 for a Workhorse, 12 for a standard rider), and they are on the pedals sooner at every grade (about 10% quicker for a Wild Ace, 16% slower for a Workhorse). The gauge shows the window of the rider who is waiting. Fast and on pace do not move.
+    - **Exchange stat:** the window and the mount belong to the rider taking the bike. A good one runs faster and gets up to speed sooner, so the top of the window moves with them (about 12.4 mph for a Wild Ace, 11.4 for a Workhorse, 12 for a standard rider), and they are on the pedals sooner at every grade (about 10% quicker for a Wild Ace, 16% slower for a Workhorse). The gauge shows the window of the rider who is waiting. Fast and on pace do not move.
     - **Rough** (slow side and wide): still a running exchange, but the fresh rider is 0.8 s getting on the pedals.
 
     The push and the mount time for each grade are in `LAUNCH`, and the rivals are graded the same way.
@@ -163,13 +163,38 @@ The women's fields are `L500.F` and the men's are `L500.M`. The men's / women's 
 
 ### Rider stats
 
-Each of a team's four riders has a build (Sprinter, Lap Eater, Workhorse, Wild Ace) and five stats from 0 to 99, where 75 is the rider described above. A stat moves its number by `1 + span × (stat − 75) / 25`.
+Every team has one of each of four builds, dealt at random to riders 1 to 4. Each rider has five stats from 0 to 99, where 75 is the rider described above, and every build adds up to 375.
 
-- **Sprint** scales sprint power and max force (span 0.06): a Sprinter kicks at about 895 W, a Lap Eater at about 837 W. Rivals keep their own random spread on top.
-- **Endurance** scales critical power (span 0.04). Tempo power is the same for everyone, so a Lap Eater rides the same speed in the wind but the bar drains slower.
-- **Recovery** scales the refill below critical power, on the bike and in the pit (span 0.25), so the three resting riders fill at different speeds.
+| Build | Sprint | Endurance | Recovery | Handles | Exchange |
+|---|---|---|---|---|---|
+| Sprinter | 92 | 64 | 70 | 74 | 75 |
+| Lap Eater | 64 | 92 | 76 | 73 | 70 |
+| Workhorse | 72 | 76 | 92 | 68 | 67 |
+| Wild Ace | 73 | 66 | 66 | 90 | 80 |
 
-`tools/check_stats.js` rides each build headless and checks all of this: an all-75 rider is exactly the stock rider, and each build is better at what its top stat names. Run it with `node tools/check_stats.js` (it needs `playwright` and `three@0.170.0`, like `tools/check_yellow.js`).
+A stat moves a number the sim already has by `1 + span × (stat − 75) / 25`, so a rider of all 75s is exactly the stock rider. The builds are the `BUILDS` table and the spans are `STAT` in `CFG`.
+
+- **Sprint** scales sprint power and max force (span 0.10): a Sprinter kicks at about 918 W, a Lap Eater at about 822 W. From tempo the Sprinter is about half a second quicker over 200 m. Rivals keep their own random spread on top.
+- **Endurance** scales critical power (span 0.04). Tempo power is the same for everyone, so a Lap Eater rides the same speed in the wind but the bar drains slower: after 5 laps alone it has about 76% left and a Sprinter about 51%.
+- **Recovery** scales the refill below critical power, on the bike and in the pit (span 0.25), so the three resting riders fill at different speeds. From empty, 10 laps in the pit gives a Workhorse about 47% back and a Wild Ace about 36%.
+- **Handles** scales the odds, not the grip (span 0.25): the wobble from a bump and how fast it settles, washing out in a sprinted turn, going down in the pack, and the bike going down in the pit lane. A Wild Ace has about 15% less of each, a Workhorse about 7% more.
+- **Exchange** belongs to the rider taking the bike. It scales how fast they can run (span 0.15), which moves the top of the handoff window: about 12.4 mph for a Wild Ace, 11.4 for a Workhorse, 12 for a stock rider. It also scales the mount time (span 0.5): a Wild Ace is on the pedals about 10% sooner.
+
+**Coaches** use the builds. The Lap Eater starts a full race, the Sprinter is kept in the pit from 30 laps to go and takes the last exchange (it is the last one once a team has exchanged inside the final 14 laps), and in between the pick weighs freshness and fit. Each rival coach has a small leaning of their own toward each rider (`coachFav`), so the teams do not all send the same build at the same time.
+
+**How it balances.** Over 36 headless races of each in calm air, against the same field with every stat at 75:
+
+| | Builds | All 75s |
+|---|---|---|
+| Men's winner | 2:14:03 | 2:14:21 |
+| Women's winner | 1:10:29 | 1:10:44 |
+| Wrecks a race (men's / women's) | 8.1 / 3.0 | 7.4 / 3.9 |
+| Yellows a race (men's / women's) | 0.58 / 0.19 | 0.56 / 0.39 |
+| Time in a draft | 32% | 32% |
+
+Each build's average speed on the bike is within 2% of the others, a team finishes on its Sprinter close to nine times in ten, and the Wild Ace has the best handoffs (about two in three are Great or better, against one in six for the Workhorse). Wrecks are few enough that two batches of the same field differ by a wreck or so a race, so the wreck and yellow rows are level within chance.
+
+`tools/check_stats.js` checks all of this headless. `node tools/check_stats.js` rides each build and takes a few seconds; `node tools/check_stats.js --batch 12` also runs the races in the table (about 3 minutes). It needs `playwright` and `three@0.170.0`, like `tools/check_yellow.js`.
 
 ## Seeing the wind and the draft
 
@@ -189,4 +214,4 @@ Each of a team's four riders has a build (Sprinter, Lap Eater, Workhorse, Wild A
 
 ## Tuning
 
-All the numbers are in the `CFG` block at the top of the script: power, CdA, Crr, the energy model (`vo2maxW`, `cpFrac`, `wPrime`), how much each rider stat moves its number (`STAT`), the coach's energy threshold, the opening laps with no exchanges and how long a rider takes to rest (`noExMen`, `noExWomen`, `restLaps`), the handoff speed window (`handV`, `handLo`, `handHi`), how hard rivals pull and chase (`pullK`, `chaseK`), the yellow-flag pace and crash rate (`yellowV`, `yellowCatch`, `crashRate`), how much grip the cinders lose (`looseBy`, `turn34`), and the odds of washing out in a sprinted turn (`slipV`, `slipMax`, `slip12`, `slipRival`).
+All the numbers are in the `CFG` block at the top of the script: power, CdA, Crr, the energy model (`vo2maxW`, `cpFrac`, `wPrime`), how much each rider stat moves its number (`STAT`), the coach's energy threshold, the opening laps with no exchanges and how long a rider takes to rest (`noExMen`, `noExWomen`, `restLaps`), the handoff speed window (`handV`, `handLo`, `handHi`), how hard rivals pull and chase (`pullK`, `chaseK`), the yellow-flag pace and crash rate (`yellowV`, `yellowCatch`, `crashRate`), how much grip the cinders lose (`looseBy`, `turn34`), and the odds of washing out in a sprinted turn (`slipV`, `slipMax`, `slip12`, `slipRival`). The four builds are the `BUILDS` table just under `CFG`, and the coach's pick is `sprinterMin`, `saveLaps`, `coachLow`, `coachHigh` and `coachFav`.
