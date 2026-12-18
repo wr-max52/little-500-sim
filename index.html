@@ -249,7 +249,7 @@
 <div id="exCard" class="hidden"></div>
 <div id="cineBars"></div>
 <div id="hitFlash"></div>
-<div id="wreckBanner" class="slamB hidden"><div class="wb1">YOUR TEAM WRECKED</div><br/><div class="wb2">GET ON THE BIKE AND CHASE!</div><div class="wb3" id="wb3"></div></div>
+<div id="wreckBanner" class="slamB hidden"><div class="wb1" id="wb1">YOUR TEAM WRECKED</div><br/><div class="wb2" id="wb2">GET ON THE BIKE AND CHASE!</div><div class="wb3" id="wb3"></div></div>
 
 <div id="finBanner" class="slamB hidden"><div class="wb1" id="fb1"></div><br/><div class="wb2" id="fb2"></div></div>
 <div id="fade"></div>
@@ -278,7 +278,7 @@
       <li><b>BRAKE</b> (the button above SPRINT, or ↓) locks the coaster brake and skids you any time.</li>
       <li>The wind hits whoever is at the front. In a crosswind the draft pocket slides sideways, so follow the green wake.</li>
       <li><b>Calling the exchange:</b> you decide when to come in. As you ride past your pit, hit <b>SIGNAL</b> (or E). Your coach says yes once you've burned half your energy bar or ridden 6 laps of your set. Otherwise it's "Ride harder!" and you go around again.</li>
-      <li><b>Exchange:</b> once the coach says yes you come in on the next lap: <b>burn</b> (sprint off the front), swing outside, and hold <b>BRAKE</b> to skid into your pit. Hand off under 16 mph. If you come in too hot or too deep, your outgoing rider can't stop by the end of the next pit and you take a 2 s penalty. You get a short replay and a summary of your set, then you ride on as the next rider with a <b>full energy bar and sprint</b>.</li>
+      <li><b>Exchange:</b> once the coach says yes you come in on the next lap: <b>burn</b> (sprint off the front), swing outside, and hold <b>BRAKE</b> to skid into your pit. Your next rider waits on the inside of the pit lane: pass on their <b>right</b>, between them and the wall, and hand off under 16 mph. Pass on their left and there's no exchange. Ride into them and you crash; the exchange still counts and you ride on once you're back up. If you come in too hot or too deep, your outgoing rider can't stop by the end of the next pit and you take a 2 s penalty. You get a short replay and a summary of your set, then you ride on as the next rider with a <b>full energy bar and sprint</b>.</li>
       <li><b>The race:</b> first across the line after the last lap wins. In the full 200 your team has to make at least 10 exchanges, and each one you're short costs 10 s at the finish. <b>Last 5</b> and <b>Last 10</b> drop you into the end of the race: your team makes its last exchange, you get on the bike with fresh legs, and you sprint it home.</li>
       <li><b>Bumps:</b> a light rub is fine, but you'll wobble. Shove into someone, keep leaning on them, or hit a wheel hard and you'll go down and take riders with you. Get back on and chase.</li>
     </ul></div>
@@ -777,6 +777,9 @@ function aiControl(r, dt) {
 // last turn ahead of your pit, then lock the coaster brake and skid into your 16-ft pit. Your teammate
 // is already running and hops on. The outgoing rider has to stop by the end of the next pit.
 const EX = { signal: 430, burn: 270, swing: 110, coast: 55 };
+// The waiting rider stands on the inside of the pit lane and the bike comes in on their right, between
+// them and the wall. Within WAIT_HIT of them is a collision; EX_U is the line the bots ride in on.
+const WAIT_U = PIT_U + 0.45, WAIT_HIT = 0.5, EX_U = W - 0.8;
 // Exchange spot: the first pass of your pit after completing exLap laps.
 const pitD = (r) => LINE + (r.exLap + 1) * S + pitLapPos(r.pit);
 function exDist(r) { return pitD(r) - r.d; }
@@ -787,16 +790,16 @@ function exchangeApproach(r, isAI) {
   if (dist > EX.coast) {                                   // the burn
     if (isAI) { if (nrg(r) > 0.03 && !r.gassed) r.sprint = true; r.power = r.sprint ? r.ai.sprintW * 1.04 : r.ai.tempo; }
     else r.power = r.sprint ? CFG.sprintW * 1.04 : CFG.tempoW;
-    if (isAI && dist < EX.swing) r.targetU = W - 1.1;
+    if (isAI && dist < EX.swing) r.targetU = EX_U;
     return true;
   }
   r.sprint = false; r.power = 0;                           // stop pedalling, set up the skid
   if (isAI) {
-    r.targetU = W - 1.1;
+    r.targetU = EX_U;
     const hv = r.ai.hv, vDes = Math.sqrt(hv * hv + 2 * CFG.skidDecel * Math.max(dist + 1.0, 0));
     r.brake = r.v > vDes + 0.1 ? CFG.skidDecel : 0;
     const near = nearestAhead(r, 6);
-    if (near && Math.abs(near.o.u - r.u) < 1 && near.o.v < r.v - 0.5 && dist > 8) r.targetU = W - 3.3;
+    if (near && Math.abs(near.o.u - r.u) < 1 && near.o.v < r.v - 0.5 && dist > 20) r.targetU = W - 3.3;
   }
   if (r.v < 1.8 && dist > 0) r.power = 160;               // roll up to the pit
   return true;
@@ -814,13 +817,13 @@ function checkExchange(r, now) {
   r.exPhase = dist > EX.burn ? 'signal' : dist > EX.swing ? 'burn' : dist > EX.coast ? 'swing' : 'brake';
   if (r.isPlayer && r.exPhase !== r._lastPhase && !game.sprintIn) {
     if (r.exPhase === 'burn') { flash('BURN!', 'Sprint off the front to open a gap'); buzz(30); }
-    if (r.exPhase === 'swing') flash('SWING OUTSIDE', 'Get to the pit lane, outside of the pack');
+    if (r.exPhase === 'swing') flash('SWING OUTSIDE', 'Pit lane, to the right of your waiting rider');
     if (r.exPhase === 'brake') { flash('SKID IT IN', 'Hold BRAKE · hand off under 16 mph'); buzz([20, 20, 20]); }
     r._lastPhase = r.exPhase;
   }
   if (game.sprintIn && r.isPlayer && dist < -CFG.pitLen + 0.3) { r.v = Math.min(r.v, CFG.handoffMax); doHandoff(r, now); return; }   // the intro's handoff always happens
   if (dist < -CFG.pitLen - 0.5) {                          // went past the pit without handing off
-    r.exLap++; r._hotWarned = false; r.misses = (r.misses || 0) + 1;
+    r.exLap++; r._hotWarned = false; r._sideWarned = false; r.misses = (r.misses || 0) + 1;
     // The player gets one more lap to make the exchange. A second miss calls it off and costs time.
     if (r.isPlayer) {
       buzz([60, 40, 60]);
@@ -832,7 +835,10 @@ function checkExchange(r, now) {
     return;
   }
   if (dist <= 0 && dist >= -CFG.pitLen - 0.4 && r.u >= PIT_U - 0.3) {
-    if (r.v <= CFG.handoffMax) doHandoff(r, now);
+    const off = r.u - WAIT_U;                              // + is to the right of the waiting rider
+    if (Math.abs(off) < WAIT_HIT) doHandoff(r, now, off < 0 ? -1 : 1);   // rode into them: down you go, but the bike changes hands
+    else if (off < 0) { if (r.isPlayer && !r._sideWarned) { r._sideWarned = true; flash('WRONG SIDE', 'Pass to the right of your rider, by the wall'); } }
+    else if (r.v <= CFG.handoffMax) doHandoff(r, now);
     else if (r.isPlayer && !r._hotWarned) { r._hotWarned = true; flash('TOO HOT', 'Under 16 mph to hand off'); }
   }
 }
@@ -857,29 +863,37 @@ function signalExchange() {
   const base = LINE + S + pitLapPos(r.pit), lapN = Math.ceil((r.d + S / 2 - base) / S);
   if (lapN >= game.totalLaps) { r.signalT = 1.2; flash('COACH: "NO TIME!"', 'The finish comes before your next pass of the pit. Ride it home', 3); return; }
   r.exLap = lapN;
-  r.armed = true; r.signalT = 3; r.sprint = false; r._lastPhase = 'signal'; r._hotWarned = false;
+  r.armed = true; r.signalT = 3; r.sprint = false; r._lastPhase = 'signal'; r._hotWarned = false; r._sideWarned = false;
   sfx.ding(); buzz(30);
   flash('COACH: "BRING IT IN!"', `Exchange next lap. Burn in ${Math.round(exDist(r) - EX.burn)} m, pit ${r.pit + 1}`, 3.2);
 }
 
-function doHandoff(r, now) {
+// hit: the bike ran into the waiting rider (the side it glanced off to). The exchange still counts and
+// the fresh rider carries on, but only after picking the bike up off the cinders.
+function doHandoff(r, now, hit = 0) {
   const vh = r.v, into = r.d - pitD(r);
   const stopDist = (vh * vh) / (2 * CFG.runDecel) + 0.4;
   const avail = PIT_SP + CFG.pitLen - into;                // to the end of the next pit
-  const pen = stopDist > avail ? CFG.penaltySec : 0;
+  const pen = !hit && stopDist > avail ? CFG.penaltySec : 0;
   r.penalty += pen;
   const posBefore = positionOf(r), done = r.set;
   r.exCount++; r.armed = false; r.freshT = 25; r.brake = 0; r.ease = 0; r.onWheel = null; r.lock = null;
-  r.misses = 0; r.signalT = 0; r._lastPhase = null; r._hotWarned = false; r.wobble = 0;
-  r.handoff = { vh, pen, t: now, posBefore, stopDist, avail };
+  r.misses = 0; r.signalT = 0; r._lastPhase = null; r._hotWarned = false; r._sideWarned = false; r.wobble = 0;
+  r.handoff = { vh, pen, t: now, posBefore, stopDist, avail, hit: !!hit };
   r.exLap = r.isPlayer ? Infinity : nextExLap(r.exLap, r);    // rivals ride another set; the player calls their own
   r.v = Math.max(vh * 0.85, 3);                            // fresh rider was already running
   r.energy = CFG.wPrime; r.effortW = 0; r.gassed = false; r.sprint = false;   // fresh rider: full bar, sprint ready
   r.targetU = 3; r.ai.lead = 0; r.ai.attack = 0; r.ai.bridging = false; r.ai.chase = false;
   r.set = newSet(r, posBefore);
-  spawnWalker(r, vh);
+  if (!hit) spawnWalker(r, vh);
   const crew = pitCrew.find((c) => c.rider === r); if (crew?.waiting) crew.waiting.root.visible = false;
   r.model.setLook(r.exCount % 2);
+  if (hit) {
+    crashRider(r, hit);
+    if (r.isPlayer) { startCine(r, true); if (!music.final) music.pending = { track: (music.track + 1) % FINAL_TRACK, bar: 8 }; }
+    else if (Math.abs(ahead(r, player)) < 45) sfx.crash(0.5);
+    return;
+  }
   if (r.isPlayer) { $('msg').classList.remove('show'); msgT = 0; onPlayerExchange(r, done); }
 }
 // Rivals ride sets of 5 to 10 laps, picked fresh each time, and stop when the finish is too close to
@@ -1752,8 +1766,8 @@ function buildPits() {
       p.root.position.set(o.x, 0.02, o.z); p.root.rotation.y = Math.atan2(-o.hz, o.hx) - Math.PI / 2 + rand(-0.4, 0.4); group.add(p.root); crew.push(p);
     }
     const waiting = buildPerson(jerseyMat(team, r.num), SKINS[(Math.random() * SKINS.length) | 0], { helmet: '#f5f5f5', sleeve: team.color });
-    const o = tp(sc - 1, W + 0.6); waiting.root.position.set(o.x, 0.03, o.z); waiting.root.rotation.y = Math.atan2(-o.hz, o.hx); group.add(waiting.root);
-    waiting.cur = { s: sc - 1, u: W + 0.6 }; waiting.ph = 0;
+    const o = tp(sc + 0.3, W + 0.6); waiting.root.position.set(o.x, 0.03, o.z); waiting.root.rotation.y = Math.atan2(-o.hz, o.hx); group.add(waiting.root);
+    waiting.cur = { s: sc + 0.3, u: W + 0.6 }; waiting.ph = 0;
     pitCrew.push({ group, crew, waiting, team, rider: r });
   }
 }
@@ -2358,8 +2372,12 @@ function startWreck(p, other) {
     if (ahead(p, r) < 2.4) { crashRider(r); n++; }
     else if (Math.random() < 0.85) { r.pileUp = true; n++; }
   }
+  startCine(p);
+}
+// The player's crash replay. pit: they rode into their own waiting rider at the exchange.
+function startCine(p, pit = false) {
   const f = tp(p.d, p.u);
-  cine = { rt: 0, d0: p.d, u0: p.u, side: p.u < W / 2 ? 1 : -1, focus: null, a0: null, banner: false, f0: f };
+  cine = { rt: 0, d0: p.d, u0: p.u, side: p.u < W / 2 ? 1 : -1, focus: null, a0: null, banner: false, f0: f, pit };
   game.control = false; input.braking = false; game.timeScale = 0.28;
   $('msg').classList.remove('show'); msgT = 0;
   $('hud').classList.add('cine'); $('cineBars').classList.add('on');
@@ -2504,7 +2522,9 @@ function showWreckBanner() {
   if (!cine || cine.banner) return;
   cine.banner = true;
   const down = riders.filter((r) => r.crashed || r.pileUp).length;
-  $('wb3').textContent = down > 1 ? `${down} RIDERS DOWN` : '';
+  $('wb1').textContent = cine.pit ? 'HIT YOUR RIDER' : 'YOUR TEAM WRECKED';
+  $('wb2').textContent = cine.pit ? 'EXCHANGE MADE · GET UP AND CHASE!' : 'GET ON THE BIKE AND CHASE!';
+  $('wb3').textContent = cine.pit ? 'PASS TO THEIR RIGHT, BY THE WALL' : down > 1 ? `${down} RIDERS DOWN` : '';
   const b = $('wreckBanner'); b.classList.remove('hidden', 'show'); void b.offsetWidth; b.classList.add('show');
   sfx.thud(); buzz(50);
 }
@@ -3048,7 +3068,11 @@ function drawLane() {
   }
   // You and where you're steering to
   x.fillStyle = '#ffe066'; x.beginPath(); x.moveTo(ux(p.u), h - 48); x.lineTo(ux(p.u) - 11, h - 18); x.lineTo(ux(p.u) + 11, h - 18); x.fill();
-  if (p.armed && exDist(p) < EX.swing + 20) { x.fillStyle = 'rgba(80,140,255,.5)'; x.fillRect(ux(PIT_U), 10, ux(W) - ux(PIT_U), h - 20); }
+  if (p.armed && exDist(p) < EX.swing + 20) {   // the lane to bring it in on, and your waiting rider to its left
+    const x0 = ux(WAIT_U + WAIT_HIT);
+    x.fillStyle = 'rgba(80,140,255,.5)'; x.fillRect(x0, 10, ux(W) - x0, h - 20);
+    x.fillStyle = p.jerseyColor; x.strokeStyle = '#fff'; x.lineWidth = 2; x.beginPath(); x.arc(ux(WAIT_U), 27, 8, 0, 6.3); x.fill(); x.stroke();
+  }
 }
 function drawMini() {
   const x = miniCtx, w = 224, h = 144; x.clearRect(0, 0, w, h);
@@ -3784,13 +3808,15 @@ function render(dt) {
     if (!wt) continue;
     if (!wt.root.visible) {   // the next rider steps up to the line once the team's exchange is on
       if (!(r.armed && exDist(r) < 260 && exDist(r) > 30)) continue;
-      wt.cur.s = pitS(r.pit) - 1; wt.cur.u = W + 0.6; wt.root.visible = true;
+      wt.cur.s = pitS(r.pit) + 0.3; wt.cur.u = W + 0.6; wt.root.visible = true;
     }
     let moving = false;
     if (r && r.armed) {
+      // Out to the inside of the pit lane, leaving the wall side open for the bike, then running as it arrives.
       const gap = exDist(r);
-      if (gap < 30 && gap > -6) { wt.cur.u = lerp(wt.cur.u, W - 0.5, 1 - Math.exp(-dt * 2)); }
-      if (gap < 7 && gap > -6) { wt.cur.s += Math.max(r.v * 0.75, 2) * dt; moving = true; }
+      if (gap < 80 && gap > -6) { wt.cur.u = lerp(wt.cur.u, WAIT_U, 1 - Math.exp(-dt * 2)); }
+      else if (gap > 80) { wt.cur.s = pitS(r.pit) + 0.3; wt.cur.u = lerp(wt.cur.u, W + 0.6, 1 - Math.exp(-dt * 2)); }   // missed it: back to the wall for the next pass
+      if (gap < 1.5 && gap > -6) { wt.cur.s += Math.max(r.v * 0.75, 2) * dt; moving = true; }
     }
     const f = tp(wt.cur.s, wt.cur.u); wt.root.position.set(f.x, 0.03, f.z); wt.root.rotation.y = Math.atan2(-f.hz, f.hx);
     wt.ph += dt * 7; wt.anim(moving ? 'run' : 'stand', wt.ph, 0.7);
