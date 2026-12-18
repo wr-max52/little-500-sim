@@ -2041,7 +2041,52 @@ ribbon(0, W, 0.03, new THREE.MeshStandardMaterial({ map: cinderTex, bumpMap: cin
 const concreteTex = pixTex(256, 256, (u, v, o) => { const l = 0.66 + 0.14 * (fbm(u, v, 4, 4) - 0.5) + 0.07 * (Math.random() - 0.5); o[0] = l * 1.02; o[1] = l; o[2] = l * 0.95; });
 const curbMat = new THREE.MeshStandardMaterial({ map: concreteTex, roughness: 0.85 });
 ribbon(-0.32, 0, 0.09, curbMat);                                                                   // inside curb
-ribbon(-1.5, -0.32, 0.025, new THREE.MeshStandardMaterial({ color: 0x7c7a6c, roughness: 1 }));     // gutter
+// Gutter: a poured concrete channel inside the curb. It is dished and damp down the middle, jointed every
+// 2 m, with cinders washed in against the curb and the infield grass creeping over the far edge.
+// One tile is 8 m long; the top of the texture is the curb side.
+{
+  const gutterTex = pixTex(512, 128, (u, c, o) => {
+    const grit = Math.random(), blot = fbm(u, c, 6, 4);
+    let l = 0.5 + 0.1 * (blot - 0.5) + 0.05 * (grit - 0.5);
+    const mid = 0.46 + 0.05 * (fbm(u, 0.5, 4, 2) - 0.5);                       // the low line wanders a little
+    const dish = Math.exp(-(((c - mid) / 0.24) ** 2)), wet = Math.exp(-(((c - mid) / 0.05) ** 2)) * (0.35 + 0.65 * fbm(u, 0.2, 12, 2));
+    l -= 0.09 * dish + 0.1 * wet;
+    const ju = (u * 4) % 1, jd = Math.min(ju, 1 - ju) * 2;                     // meters to the nearest joint
+    if (jd < 0.02) l -= 0.2; else if (jd < 0.05) l -= 0.05;
+    if (c < 0.07) l -= 0.16 * (1 - c / 0.07);                                  // shade under the curb
+    let r = l * 1.03, g = l, b = l * 0.94 + 0.02 * wet;
+    if (c < 0.34 && grit > 1 - 0.3 * (1 - c / 0.34) * (0.4 + blot)) { const k = 0.2 + 0.08 * Math.random(); r = k * 1.08; g = k * 0.98; b = k * 0.9; }   // spilled cinders
+    const edge = 0.9 + 0.12 * (fbm(u, 0.7, 20, 3) - 0.5);                      // ragged grass line
+    if (c > edge) { const k = 0.75 + 0.3 * grit, t = sstep(edge, edge + 0.03, c); r += (0.27 * k - r) * t; g += (0.42 * k - g) * t; b += (0.15 * k - b) * t; }
+    else if (c > edge - 0.05) { r *= 0.8; g *= 0.8; b *= 0.74; }               // dirt along the grass
+    o[0] = r; o[1] = g; o[2] = b;
+  });
+  gutterTex.repeat.x = Math.round(S / 8) / (S / 8);                            // a whole number of tiles round the lap, so no seam
+  ribbon(-1.5, -0.32, 0.025, new THREE.MeshStandardMaterial({ map: gutterTex, bumpMap: gutterTex, bumpScale: 0.8, roughness: 0.93, envMapIntensity: 0.4 }), 400, true);
+  // Drainage grates in Turns 1 and 3: cast iron in a concrete collar, bars across the gutter.
+  const grateTex = canvasTex(256, 160, (x, w, h) => {
+    x.fillStyle = '#8d8a7e'; x.fillRect(0, 0, w, h);                           // collar
+    for (let i = 0; i < 900; i++) { x.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,245,.07)' : 'rgba(0,0,0,.09)'; x.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
+    x.strokeStyle = 'rgba(30,28,24,.55)'; x.lineWidth = 3; x.strokeRect(1.5, 1.5, w - 3, h - 3);
+    const fx = 22, fy = 18, fw = w - 44, fh = h - 36;
+    x.fillStyle = '#1b1a19'; x.fillRect(fx - 3, fy - 3, fw + 6, fh + 6);       // gap round the frame
+    x.fillStyle = '#3a3835'; x.fillRect(fx, fy, fw, fh);                       // iron
+    const n = 11, sw = (fw - 20) / n;
+    for (let i = 0; i < n; i++) for (const [sy, sh] of [[fy + 9, fh / 2 - 13], [fy + fh / 2 + 4, fh / 2 - 13]]) {
+      const sx = fx + 10 + i * sw + sw * 0.22;
+      x.fillStyle = '#060606'; x.fillRect(sx, sy, sw * 0.56, sh);              // slot
+      x.fillStyle = 'rgba(255,255,255,.10)'; x.fillRect(sx + sw * 0.56, sy, 1.5, sh);   // lit edge of the bar
+    }
+    for (let i = 0; i < 260; i++) { x.fillStyle = `rgba(${120 + Math.random() * 40},${60 + Math.random() * 25},30,.16)`; x.fillRect(fx + Math.random() * fw, fy + Math.random() * fh, 3, 3); }   // rust
+    const st = x.createRadialGradient(w / 2, h / 2, fh * 0.4, w / 2, h / 2, w * 0.6); st.addColorStop(0, 'rgba(20,18,14,.30)'); st.addColorStop(1, 'rgba(20,18,14,0)'); x.fillStyle = st; x.fillRect(0, 0, w, h);   // damp round the inlet
+  });
+  const grateMat = new THREE.MeshStandardMaterial({ map: grateTex, roughness: 0.8, metalness: 0.15, envMapIntensity: 0.4, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const grateGeo = new THREE.PlaneGeometry(1.15, 0.72);
+  for (const s0 of [T1, T3]) for (const f of [0.2, 0.5, 0.8]) {
+    const o = tp(s0 + f * (Math.PI / 2) * R0, -0.9);
+    const m = new THREE.Mesh(grateGeo, grateMat); m.rotation.set(-Math.PI / 2, 0, Math.atan2(-o.hz, o.hx)); m.position.set(o.x, 0.033, o.z); m.receiveShadow = true; scene.add(m);
+  }
+}
 ribbon(W, W + 0.14, 0.045, new THREE.MeshStandardMaterial({ color: 0xeeeeea, roughness: 0.9 }));   // outside line
 // The pit apron out to the fence is cinders too: looser and a shade paler than the racing surface, scuffed by feet.
 const apronTex = pixTex(256, 256, (u, v, o) => { const n = fbm(u, v, 5, 4), grit = Math.random(); let l = 0.37 + 0.09 * (n - 0.5) + 0.16 * (grit - 0.5); if (grit > 0.985) l += 0.12; o[0] = l * 1.08; o[1] = l * 0.98; o[2] = l * 0.9; });
