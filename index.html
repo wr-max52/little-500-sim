@@ -417,11 +417,12 @@ const nrg = (r) => r.energy / CFG.wPrime; // energy bar, 0..1
 // ---------- Teams ----------
 // Real 2025–26 men's field names. Black Key Bulls won in 2024, 2025 and 2026, so they wear the
 // champion's yellow jersey. FIJI picks purple (its house color). The fastest qualifier gets the
-// green jersey. Other colors are stand-ins, set in this one list.
+// green jersey. Cutters lead the list and always ride in white, even from the pole. Other colors
+// are stand-ins, set in this one list.
 const TEAMS = [
+  { name: 'CUTTERS', short: 'CUT', color: '#f4f4f0', accent: '#c8102e', white: true },
   { name: 'Black Key Bulls', short: 'BKB', color: '#ffd400', accent: '#111111', champ: true },
   { name: 'Sigma Alpha Epsilon', short: 'SAE', color: '#1f3a93', accent: '#d4af37' },
-  { name: 'CUTTERS', short: 'CUT', color: '#c8102e', accent: '#ffffff' },
   { name: 'Phi Gamma Delta', short: 'FIJI', color: '#6a2c91', accent: '#ffffff' },
   { name: 'Phi Delta Theta', short: 'PDT', color: '#0b2545', accent: '#9fb7d9' },
   { name: 'Delta Tau Delta', short: 'DTD', color: '#7fb3e0', accent: '#4b2a7b' },
@@ -3667,9 +3668,6 @@ function rollGrid() {
   const mine = lerp(others[1].q, others[2].q, rand(0.2, 0.8));
   game.grid = [others[0].t, others[1].t, TEAMS[game.teamIdx], ...others.slice(2).map((o) => o.t)];
   game.quals = [others[0].q, others[1].q, mine, ...others.slice(2).map((o) => o.q)];
-  // The Spring Series winner rides in white (not the champ, not the pole).
-  const sp = [...Array(game.grid.length).keys()].filter((i) => i > 0 && !game.grid[i].champ);
-  game.spring = game.grid[sp[(Math.random() * sp.length) | 0]];
   const taken = new Set();
   const aiPick = () => { // AI picks a free pit at random, avoiding neighbors
     let best = 0, bs = -1;
@@ -3770,8 +3768,8 @@ function startRace() {
     const row = Math.floor(i / 3), col = i % 3;
     r.gridD = -row * 3.8; r.gridU = i === 9 ? lanes[0] : lanes[col];
     r.d = frontD + r.gridD; r.u = r.gridU; r.targetU = r.u; r.v = CFG.paceV;
-    // Jerseys: defending champion in yellow, pole in green (unless the pole is the champ).
-    r.jerseyTeam = team.champ ? team : i === 0 ? { ...team, color: GREEN_JERSEY, accent: '#ffffff' } : team === game.spring ? { ...team, color: '#f4f4f0', accent: team.color } : team;
+    // Jerseys: defending champion in yellow, Cutters in white, pole in green (unless the pole is either of them).
+    r.jerseyTeam = !team.champ && !team.white && i === 0 ? { ...team, color: GREEN_JERSEY, accent: '#ffffff' } : team;
     r.jerseyColor = r.jerseyTeam.color;
     r.num = i + 1; r.model = buildRider(r.jerseyTeam, r.num); scene.add(r.model.root);
     r.wake = buildWake();
