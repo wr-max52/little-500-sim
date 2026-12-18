@@ -1683,22 +1683,24 @@ function jerseyMat(team, num) {
 // Limb shapes. Each is a lathed profile one unit long (joint a at the bottom, b at the top) whose radius
 // is a multiple of the limb's own r, so a thigh tapers to the knee and a calf swells and thins to the ankle.
 // `back` pushes the swell to one side (the calf muscle, the chest).
-function limbGeo(prof, back = 0) {
-  const N = 16, pts = [], e = 0.1;
+function limbGeo(prof, back = 0, N = 16, R = 14) {
+  const pts = [], e = 0.1;
   const rad = (t) => { let i = 0; while (i < prof.length - 2 && t > prof[i + 1][0]) i++; const [t0, k0] = prof[i], [t1, k1] = prof[i + 1]; return lerp(k0, k1, sstep(t0, t1, t)); };
   for (let i = 0; i <= N; i++) { const t = i / N; let k = rad(t); if (t < e) k *= Math.sqrt(1 - ((e - t) / e) ** 2); if (t > 1 - e) k *= Math.sqrt(1 - ((t - 1 + e) / e) ** 2); pts.push(new THREE.Vector2(Math.max(k, 0.02), t - 0.5)); }
-  const g = new THREE.LatheGeometry(pts, 14);
+  const g = new THREE.LatheGeometry(pts, R);
   if (back) { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const t = p.getY(i) + 0.5; p.setX(i, p.getX(i) + back * Math.max(rad(t) - 0.75, 0) * Math.sin(Math.PI * t)); } }
   return g;
 }
-const LIMB = {
-  thigh: limbGeo([[0, 1.12], [0.25, 1.2], [0.7, 0.92], [1, 0.74]]),
-  shin: limbGeo([[0, 0.98], [0.28, 1.16], [0.62, 0.8], [1, 0.6]], 0.5),
-  upper: limbGeo([[0, 0.9], [0.3, 1.02], [1, 0.8]]),
-  fore: limbGeo([[0, 0.92], [0.25, 1], [1, 0.62]]),
-  torso: limbGeo([[0, 0.9], [0.28, 0.8], [0.7, 1], [0.88, 0.97], [1, 0.84]]),
-  foot: limbGeo([[0, 0.85], [0.35, 1], [1, 0.72]]),
+const LIMB_PROF = {
+  thigh: [[[0, 1.12], [0.25, 1.2], [0.7, 0.92], [1, 0.74]], 0],
+  shin: [[[0, 0.98], [0.28, 1.16], [0.62, 0.8], [1, 0.6]], 0.5],
+  upper: [[[0, 0.9], [0.3, 1.02], [1, 0.8]], 0],
+  fore: [[[0, 0.92], [0.25, 1], [1, 0.62]], 0],
+  torso: [[[0, 0.9], [0.28, 0.8], [0.7, 1], [0.88, 0.97], [1, 0.84]], 0],
+  foot: [[[0, 0.85], [0.35, 1], [1, 0.72]], 0],
 };
+const limbSet = (N, R) => Object.fromEntries(Object.entries(LIMB_PROF).map(([k, [prof, back]]) => [k, limbGeo(prof, back, N, R)]));
+const LIMB = limbSet(16, 14);
 const shadeHex = (hex, k) => '#' + new THREE.Color(hex).multiplyScalar(k).getHexString();
 // A limb in two colours: `top` from joint a down to `split` (a sleeve, a pair of shorts), `low` below it (skin).
 function splitMat(top, low, split, band = null) {
@@ -1858,16 +1860,18 @@ function buildHead(parent, skin, { helmet = null, shades = false, look = null } 
 // Standing / running person (pit crew, waiting rider, outgoing rider). Faces +x.
 // look: one of a team's riders (see makeRoster), in their own helmet, glasses, shoes, socks and gloves.
 // bare: that rider off duty, with no helmet, glasses or gloves. band: cuff colour on sleeves and shorts.
-function buildPerson(shirtMat, skin, { helmet = null, shorts = '#151515', sleeve = null, look = null, bare = false, band = null } = {}) {
+// pants: long trousers in that colour instead of shorts. long: sleeves to the wrist.
+function buildPerson(shirtMat, skin, { helmet = null, shorts = '#151515', sleeve = null, look = null, bare = false, band = null, pants = null, long = false } = {}) {
   if (look) { skin = look.skin; helmet = bare ? null : look.helmet; }
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
-  const sk = mat(skin), sh = mat(shorts), shoe = mat('#e9e9e6', { roughness: 0.5 }), yoke = sleeve ? mat(sleeve) : shirtMat;
-  const leg = splitMat(shorts, skin, helmet ? 0.82 : 0.7), arm = splitMat(sleeve || '#' + shirtMat.color.getHexString(), skin, 0.5);
+  const sk = mat(skin), sh = mat(pants || shorts), shoe = mat('#e9e9e6', { roughness: 0.5 }), yoke = sleeve ? mat(sleeve) : shirtMat;
+  const cuff = pants ? mat(pants) : null, slv = long ? mat(sleeve || '#' + shirtMat.color.getHexString()) : null;
+  const leg = cuff || splitMat(shorts, skin, helmet ? 0.82 : 0.7), arm = slv || splitMat(sleeve || '#' + shirtMat.color.getHexString(), skin, 0.5);
   const two = (m, r, geo) => [mkLimb(body, m, r, true, geo), mkLimb(body, m, r, true, geo)];
   const P = {
-    thigh: two(leg, 0.078, LIMB.thigh), shin: two(sk, 0.05, LIMB.shin), foot: two(shoe, 0.05, LIMB.foot),
+    thigh: two(leg, 0.078, LIMB.thigh), shin: two(cuff || sk, 0.05, LIMB.shin), foot: two(shoe, 0.05, LIMB.foot),
     hips: mkLimb(body, sh, 0.098), torso: mkLimb(body, shirtMat, 0.15, true, LIMB.torso), yoke: mkLimb(body, yoke, 0.052),
-    ua: two(arm, 0.049, LIMB.upper), fa: two(sk, 0.04, LIMB.fore), hand: [mkBall(body, sk, 0.034), mkBall(body, sk, 0.034)],
+    ua: two(arm, 0.049, LIMB.upper), fa: two(slv || sk, 0.04, LIMB.fore), hand: [mkBall(body, sk, 0.034), mkBall(body, sk, 0.034)],
     neck: mkLimb(body, sk, 0.043), head: buildHead(body, skin, { helmet, shades: !!look && !bare, look }),
     sock: look ? two(null, 0.036) : null,
   };
@@ -1875,7 +1879,7 @@ function buildPerson(shirtMat, skin, { helmet = null, shorts = '#151515', sleeve
   function setLook(L) {
     const m = mat(L.skin), lg = splitMat(shorts, L.skin, helmet ? 0.82 : 0.7, band), am = splitMat(sleeve || '#' + shirtMat.color.getHexString(), L.skin, 0.5, band);
     const sm = mat(L.shoe, { roughness: 0.4 }), gm = L.glove && !bare ? mat(L.glove) : m, so = mat(L.sock);
-    for (let i = 0; i < 2; i++) { P.thigh[i].material = lg; P.ua[i].material = am; P.shin[i].material = P.fa[i].material = m; P.foot[i].material = sm; P.hand[i].material = gm; P.sock[i].material = so; }
+    for (let i = 0; i < 2; i++) { P.thigh[i].material = cuff || lg; P.ua[i].material = slv || am; P.shin[i].material = cuff || m; P.fa[i].material = slv || m; P.foot[i].material = sm; P.hand[i].material = gm; P.sock[i].material = cuff || so; }
     P.neck.material = m; P.head.setLook(L);
   }
   if (look) setLook(look);
@@ -1918,6 +1922,149 @@ function buildPerson(shirtMat, skin, { helmet = null, shorts = '#151515', sleeve
   anim('stand', 0);
   return { root, anim, head: P.head, setLook };
 }
+
+// ---------- Sideline people ----------
+// Everyone standing around the infield is built like the riders are (buildPerson), then dressed: hats,
+// glasses, longer hair, something in their hands. What they wear on their head goes on the head group,
+// which faces +x; props go on the body.
+function wearables(p, o) {
+  const hg = p.head.g, hairM = mat(o.hair, { roughness: 0.92 }), add = (geo, m, x, y, z, rz = 0) => { const k = new THREE.Mesh(geo, m); k.position.set(x, y, z); k.rotation.z = rz; k.castShadow = true; hg.add(k); return k; };
+  const dome = (m, sx, sy, sz, z = 0) => { const k = add(DOME, m, 0, 0.043, z, -0.1); k.scale.set(sx, sy, sz); return k; };
+  if (o.cap) {            // ball cap, or a cotton cycling cap with its short peak flipped up and a stripe over the crown
+    const cm = mat(o.cap, { roughness: 0.85 }), cyc = !!o.stripe;
+    dome(cm, 0.118, cyc ? 0.088 : 0.094, 0.1);
+    const peak = add(SPH, cm, cyc ? 0.118 : 0.15, cyc ? 0.062 : 0.042, 0, cyc ? 0.55 : -0.16); peak.scale.set(cyc ? 0.04 : 0.075, 0.005, cyc ? 0.058 : 0.07);
+    if (cyc) o.stripe.forEach((c, i) => dome(mat(c, { roughness: 0.85 }), 0.1195, 0.0895, 0.011, (i - (o.stripe.length - 1) / 2) * 0.021));
+  }
+  if (o.hat) {            // a snap-brim hat
+    const hm = mat(o.hat, { roughness: 0.9 });
+    add(HAT_CROWN, hm, -0.005, 0.128, 0, -0.06).scale.z = 0.9; add(HAT_BRIM, hm, -0.005, 0.088, 0, -0.06).scale.z = 0.92; add(HAT_BAND, mat('#1d1a18'), -0.005, 0.1, 0, -0.06).scale.z = 0.9;
+  }
+  if (o.glasses) {        // wire rims, a bridge and two temples
+    const gm = mat(o.glasses, { roughness: 0.35, metalness: 0.5 });
+    for (const sd of [-1, 1]) {
+      const r = add(RIM_GEO, gm, 0.091, 0.008, sd * 0.034); r.rotation.y = sd * -0.32; r.castShadow = false;
+      place(mkLimb(hg, gm, 0.0022, false), _a.set(0.086, 0.012, sd * 0.052), _b.set(-0.012, 0.014, sd * 0.084));
+    }
+    place(mkLimb(hg, gm, 0.0022, false), _a.set(0.097, 0.012, -0.014), _b.set(0.097, 0.012, 0.014));
+  }
+  if (o.shades) add(SHADES, LENSES[0], 0, 0.016, 0);
+  if (o.do === 'pony') { add(SPH, hairM, -0.098, 0.05, 0).scale.setScalar(0.03); place(mkLimb(hg, hairM, 0.026), _a.set(-0.105, 0.045, 0), _b.set(-0.15, -0.11, 0)); }
+  if (o.do === 'bob' || o.do === 'long') {   // a shell of hair round the back and sides, open over the face
+    const sh = add(HAIR_SHELL, mat(o.hair, { roughness: 0.92, side: THREE.DoubleSide }), -0.004, 0, 0); sh.scale.set(0.115, 0.129, 0.099);
+    if (o.do === 'long') place(mkLimb(hg, hairM, 0.03), _a.set(-0.08, -0.02, 0), _b.set(-0.105, -0.2, 0), 0.03, 0.082);
+  }
+  if (o.do === 'curls') add(SPH, hairM, -0.012, 0.04, 0).scale.set(0.124, 0.118, 0.112);
+  // In the hands (poses 'rail' and 'stand'): a camera at the chest, a coach's whiteboard, a tie for a suit.
+  const prop = (geo, m, x, y, z) => { const k = new THREE.Mesh(geo, m); k.position.set(x, y, z); k.castShadow = true; p.root.add(k); return k; };
+  if (o.prop === 'camera') { prop(BOX, mat('#17181a', { roughness: 0.5 }), 0.4, 1.17, 0).scale.set(0.09, 0.1, 0.15); const l = prop(LENS_GEO, mat('#0c0c0d', { roughness: 0.4 }), 0.5, 1.17, 0); l.scale.set(0.14, 0.04, 0.04); }
+  if (o.prop === 'board') { prop(BOX, mat('#2a2c30'), 0.41, 1.2, 0).scale.set(0.02, 0.44, 0.6); const f = prop(BOARD_FACE, boardMat(), 0.422, 1.2, 0); f.castShadow = false; }
+  if (o.tie) { prop(BOX, mat('#f4f2ea'), 0.118, 1.37, 0).scale.set(0.02, 0.1, 0.1); prop(BOX, mat(o.tie), 0.128, 1.27, 0).scale.set(0.012, 0.26, 0.045); }
+}
+const DOME = new THREE.SphereGeometry(1, 16, 7, 0, Math.PI * 2, 0, Math.PI / 2), BOX = new THREE.BoxGeometry(1, 1, 1);
+const HAT_CROWN = new THREE.CylinderGeometry(0.088, 0.102, 0.085, 16), HAT_BRIM = new THREE.CylinderGeometry(0.165, 0.165, 0.008, 20), HAT_BAND = new THREE.CylinderGeometry(0.1, 0.103, 0.022, 16);
+const RIM_GEO = new THREE.TorusGeometry(0.0175, 0.0026, 5, 14); RIM_GEO.rotateY(Math.PI / 2);
+const HAIR_SHELL = new THREE.SphereGeometry(1, 16, 9, Math.PI + 1.2, Math.PI * 2 - 2.4, 0, Math.PI * 0.7);
+const LENS_GEO = new THREE.CylinderGeometry(1, 0.85, 1, 10); LENS_GEO.rotateZ(-Math.PI / 2);
+const BOARD_FACE = new THREE.PlaneGeometry(0.56, 0.4); BOARD_FACE.rotateY(Math.PI / 2);
+function boardMat() {
+  if (!matCache.has('board')) matCache.set('board', new THREE.MeshStandardMaterial({ roughness: 0.5, map: canvasTex(256, 192, (x, w, h) => {
+    x.fillStyle = '#f7f7f3'; x.fillRect(0, 0, w, h); x.fillStyle = '#1b1c20'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.font = '900 86px "Marker Felt", "Comic Sans MS", sans-serif'; x.fillText('+4 SEC', w / 2, 70, w - 24); x.fillStyle = '#c8102e'; x.font = '900 64px "Marker Felt", "Comic Sans MS", sans-serif'; x.fillText('GO!', w / 2, 146);
+  }) }));
+  return matCache.get('board');
+}
+// A wool jersey from another era: one colour, a band round the chest with a word on it front and back.
+function retroJersey(base, band, word, ink) {
+  const k = 'retro' + base + band + word;
+  if (!matCache.has(k)) matCache.set(k, new THREE.MeshStandardMaterial({ roughness: 0.85, map: canvasTex(256, 256, (x, w, h) => {
+    x.fillStyle = base; x.fillRect(0, 0, w, h); x.fillStyle = band; x.fillRect(0, 78, w, 62); x.fillRect(0, 0, w, 12);
+    x.fillStyle = ink; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '900 40px Georgia, "Times New Roman", serif';
+    x.fillText(word, w * 0.25, 111, 104); x.fillText(word, w * 0.75, 111, 104);
+  }) }));
+  return matCache.get(k);
+}
+// o: skin, hair, eye, stubble, shirt (a colour) or jersey (a material, with sleeve), shorts or pants, long,
+// shoe, sock, the wearables above, size [x, y, z], pose, turn (head), reach.
+function buildFolk(o) {
+  const L = { skin: o.skin, hair: o.hair, eye: o.eye || EYES[0], stubble: o.stubble || 0, helmet: null, lens: null, shoe: o.shoe || '#e9e9e6', sock: o.sock || '#f2f2f2', glove: null };
+  const p = buildPerson(o.jersey || mat(o.shirt), o.skin, { look: L, bare: true, shorts: o.shorts || '#2b3a55', pants: o.pants || null, sleeve: o.sleeve || null, long: !!o.long, band: o.band || null });
+  wearables(p, o);
+  if (o.size) p.root.scale.set(...o.size);
+  p.anim(o.pose || 'stand', o.ph ?? 0.6, 1, o.turn || 0, o.reach || 0);
+  return p;
+}
+// The well-known faces of the race, standing where you would find them on race day. Nobody is named and
+// nothing is lettered with a name: each is a build, a head of hair and the colours they are known in.
+const ICONS = {
+  // The rider who won it in 1962 doing most of the laps himself, and loved all things Italian: silver
+  // hair, glasses, a cotton cycling cap in green, white and red, an old wool jersey.
+  champ62: { skin: '#f1c7a5', hair: '#d6d3cb', eye: EYES[3], glasses: '#b9bcc0', cap: '#f4f2ea', stripe: ['#1c8a43', '#f4f2ea', '#c8102e'], jersey: retroJersey('#a3161c', '#f4f2ea', '1962', '#1d5a34'), sleeve: '#a3161c', pants: '#b9a57e', shoe: '#2a2a2a', size: [0.98, 0.97, 1] },
+  // Two of the four in black and gold who tried to qualify for the men's race in 1987 and got a women's race started.
+  gold87a: { skin: '#f6d6bd', hair: '#c9a35e', eye: EYES[3], do: 'pony', jersey: retroJersey('#141414', '#e8b923', 'THETA', '#141414'), sleeve: '#141414', shorts: '#141414', band: '#e8b923', shoe: '#f0f0ee', size: [0.9, 0.95, 0.88], turn: 0.5 },
+  gold87b: { skin: '#f1c7a5', hair: '#4a3524', eye: EYES[1], do: 'bob', jersey: retroJersey('#141414', '#e8b923', 'THETA', '#141414'), sleeve: '#141414', shorts: '#141414', band: '#e8b923', shoe: '#f0f0ee', size: [0.92, 0.93, 0.9], turn: -0.5, pose: 'cheer', ph: 2.2 },
+  // The coach who has run the white-and-red team's pit since the nineties, at the fence in a cap and dark glasses.
+  pitBoss: { skin: '#e0ac85', hair: '#8f8b84', eye: EYES[3], stubble: 0.14, cap: '#1b1c20', shades: true, shirt: '#23262c', sleeve: '#f4f4f0', shorts: '#c8b48a', shoe: '#2a2a2a', size: [1.03, 1, 1.06] },
+  // His co-coach, down in the pit with the whiteboard.
+  boardMan: { skin: '#f1c7a5', hair: '#2a1d14', eye: EYES[0], stubble: 0.5, cap: '#c8102e', shirt: '#c8102e', shorts: '#1c1c1f', shoe: '#2a2a2a', prop: 'board', pose: 'rail', size: [1.02, 1.01, 1.04] },
+  // The sprinter off the track team who brought a new team and a new way of riding the race.
+  sprinter: { skin: '#5e3a26', hair: '#16120f', eye: EYES[0], stubble: 0.14, shirt: '#e8b923', sleeve: '#141414', pants: '#1c1c1f', shoe: '#f0f0ee', size: [1, 1.06, 0.98], turn: -0.3 },
+  // The man who started it all in 1951, dressed for 1951.
+  founder: { skin: '#f1c7a5', hair: '#6f6a62', eye: EYES[2], glasses: '#2a2420', hat: '#6b6258', shirt: '#6f7379', long: true, pants: '#6f7379', tie: '#8f0a0a', shoe: '#2a1d14', sock: '#2a2a2a', size: [1.02, 0.99, 1.05], turn: 0.25 },
+};
+// Bakes posed, finished figures into a few static meshes: one per material for each patch of ground,
+// so a crowd of them costs draw calls by the outfit, not by the limb, and the far ones are culled.
+// Nobody on the infield is seen as close as a rider, so their limbs and hands go in with fewer faces.
+const BAKE_LOD = new Map([[SPH, new THREE.SphereGeometry(1, 10, 7)], [CYL, (() => { const g = new THREE.CapsuleGeometry(1, 5, 3, 8); g.scale(1, 1 / 7, 1); return g; })()]]);
+for (const [k, g] of Object.entries(limbSet(10, 10))) BAKE_LOD.set(LIMB[k], g);
+function bakeStatic(roots, cell = 70) {
+  const by = new Map(), out = new THREE.Group();
+  for (const root of roots) {
+    root.updateMatrixWorld(true); const key = Math.round(root.position.x / cell) + ',' + Math.round(root.position.z / cell);
+    root.traverse((m) => {
+      if (!m.isMesh || !m.visible) return;
+      const src = BAKE_LOD.get(m.geometry) || m.geometry, g = src.index ? src.toNonIndexed() : src.clone(); g.applyMatrix4(m.matrixWorld);
+      let zone = by.get(m.material); if (!zone) by.set(m.material, zone = new Map());
+      if (!zone.has(key)) zone.set(key, []); zone.get(key).push(g);
+    });
+  }
+  for (const [material, zone] of by) for (const list of zone.values()) {
+    const n = list.reduce((t, g) => t + g.attributes.position.count, 0), pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2);
+    let k = 0;
+    for (const g of list) { pos.set(g.attributes.position.array, k * 3); nor.set(g.attributes.normal.array, k * 3); if (g.attributes.uv) uv.set(g.attributes.uv.array, k * 2); k += g.attributes.position.count; g.dispose(); }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    const mesh = new THREE.Mesh(geo, material); mesh.castShadow = true; mesh.matrixAutoUpdate = false; out.add(mesh);
+  }
+  return out;
+}
+// The bison: the mascot in the suit, big shaggy head and horns, crimson jersey, working the inside of the
+// front straight. Built on a person so it can stand, look about and jump up and down like one.
+function buildBison() {
+  const FUR = '#5b3a22', DARK = '#2c1b10', fur = mat(FUR, { roughness: 1 }), dark = mat(DARK, { roughness: 1 }), horn = mat('#ece3cf', { roughness: 0.45 });
+  const p = buildPerson(jerseyMat({ color: '#990000', accent: '#f3eee0', short: 'HOOSIERS' }, '00'), FUR, { pants: FUR, sleeve: '#990000' });
+  const hg = p.head.g; for (const k of hg.children) k.visible = false;
+  const ball = (par, m, x, y, z, sx, sy, sz) => { const k = new THREE.Mesh(SPH, m); k.position.set(x, y, z); k.scale.set(sx, sy, sz); k.castShadow = true; par.add(k); return k; };
+  ball(hg, fur, 0.01, 0.03, 0, 0.165, 0.16, 0.15);                                   // the head
+  ball(hg, dark, -0.03, 0.14, 0, 0.14, 0.1, 0.15);                                   // a mop of dark wool on top
+  ball(hg, mat('#8a6240', { roughness: 0.95 }), 0.135, -0.045, 0, 0.1, 0.085, 0.1);  // muzzle
+  ball(hg, mat('#141210', { roughness: 0.4 }), 0.222, -0.022, 0, 0.034, 0.03, 0.062);
+  const cone = new THREE.ConeGeometry(1, 1, 8);
+  ball(hg, dark, 0.1, -0.13, 0, 0.06, 0.09, 0.07);                                   // beard
+  for (const sd of [-1, 1]) {
+    ball(hg, mat('#f7f5ee', { roughness: 0.3 }), 0.132, 0.075, sd * 0.062, 0.032, 0.036, 0.03);
+    ball(hg, mat('#0d0b0a', { roughness: 0.3 }), 0.157, 0.073, sd * 0.06, 0.014, 0.018, 0.015);
+    place(mkLimb(hg, dark, 0.012, false), _a.set(0.15, 0.125, sd * 0.03), _b.set(0.135, 0.14, sd * 0.1));   // brows, set for business
+    ball(hg, fur, -0.03, 0.06, sd * 0.165, 0.03, 0.045, 0.02);                       // ears
+    place(mkLimb(hg, horn, 0.03), _a.set(-0.01, 0.13, sd * 0.12), _b.set(0, 0.165, sd * 0.225));
+    const tip = new THREE.Mesh(cone, horn); tip.userData.r = 0.03; tip.userData.cap = 0; tip.castShadow = true; hg.add(tip); place(tip, _a.set(0, 0.15, sd * 0.22), _b.set(0.03, 0.31, sd * 0.235));
+  }
+  ball(p.root, dark, -0.07, 1.43, 0, 0.19, 0.2, 0.25);                               // the hump
+  place(mkLimb(p.root, fur, 0.016), _a.set(-0.11, 0.95, 0), _b.set(-0.24, 0.62, 0)); ball(p.root, dark, -0.25, 0.58, 0, 0.035, 0.06, 0.035);   // tail
+  p.root.scale.set(1.2, 1.14, 1.3);
+  return p;
+}
+let mascot = null;
 
 // ---------- Rider + bike model ----------
 // Faces local +x, +z is the rider's right (outside of the track). Legs follow the cranks with IK,
@@ -2219,12 +2366,12 @@ function buildPits() {
     // Crew in team shirts under the canopy, watching the race over the fence.
     const crew = [];
     for (const [ds, du] of [[1.1, WALL_U + 1.3], [2.6, WALL_U + 2.1]]) {
-      const p = buildPerson(mat(team.color, { roughness: 0.7 }), anySkin(), { shorts: ['#2b3a55', '#3a3a3a', '#c8b48a'][(Math.random() * 3) | 0] }); const o = tp(sc + ds, du);
+      const p = team.name === 'CUTTERS' && !crew.length ? buildFolk(ICONS.boardMan) : buildPerson(mat(team.color, { roughness: 0.7 }), anySkin(), { shorts: ['#2b3a55', '#3a3a3a', '#c8b48a'][(Math.random() * 3) | 0] }); const o = tp(sc + ds, du);
       p.root.position.set(o.x, 0.02, o.z); p.root.rotation.y = along(o) + IN + rand(-0.4, 0.4); group.add(p.root); crew.push(p);
     }
     // The coach: at the fence with their forearms on the rail, facing the track, watching their rider round.
     const coachD = sc + 3.9, oCoach = tp(coachD, WALL_U + 0.4);
-    const coach = buildPerson(mat(darkText(team.color) ? '#23262c' : '#f3f3f0', { roughness: 0.7 }), anySkin(), { shorts: '#c8b48a', sleeve: team.color });   // a polo that stands out from the team shirts around them
+    const coach = team.name === 'CUTTERS' ? buildFolk(ICONS.pitBoss) : buildPerson(mat(darkText(team.color) ? '#23262c' : '#f3f3f0', { roughness: 0.7 }), anySkin(), { shorts: '#c8b48a', sleeve: team.color });   // a polo that stands out from the team shirts around them
     coach.root.position.set(oCoach.x, 0.02, oCoach.z); coach.root.rotation.y = along(oCoach) + IN; coach.anim('rail', 0); group.add(coach.root);
     coach.d = coachD; coach.ph = rand(0, 6.28); coach.look = 0;
     // The alternates wait in the pit, on the track side of the fence and clear of the exchange: in kit and
@@ -2257,7 +2404,7 @@ function buildPits() {
 // What fills the infield on race day: the mechanics' tent with bikes up on work stands, timing and
 // scoring by the line, the medical tent and its ambulance, TV camera towers, the winners' podium,
 // water tents, carts, photographers and corner marshals. Everything static is merged into one
-// vertex-coloured mesh, the lettering shares one texture and the people are three instanced meshes,
+// vertex-coloured mesh, the lettering shares one texture and the people are baked together by outfit,
 // so the whole infield costs a handful of draw calls.
 // Placed in track coordinates (s along, u out from the inside edge, so u < 0 is infield). Two lanes
 // stay empty: the pace car's way off the track (it cuts in through Turn 3, then runs u = -16 round
@@ -2283,6 +2430,7 @@ function buildPits() {
   };
   const hoop = (F, hex, R, r, x, y, z, flatOn = false, ry = 0) => { const g = new THREE.TorusGeometry(R, r, 5, 18); if (flatOn) g.rotateX(Math.PI / 2); if (ry) g.rotateY(ry); g.translate(x, y, z); put(F, g, hex); };
   const tyre = (F, x, y, z, axisZ = true) => { const g = new THREE.CylinderGeometry(y, y, 0.2, 10); if (axisZ) g.rotateX(Math.PI / 2); else g.rotateZ(Math.PI / 2); g.translate(x, y, z); put(F, g, '#17181a'); };
+  // shirt: a colour (who they are follows from it: mechanic, official, medic, press, marshal, fan), or one of ICONS.
   const person = (F, x, z, yaw, shirt, y = 0) => { _v.set(x, y, z).applyMatrix4(F.m); folk.push({ x: _v.x, y: _v.y, z: _v.z, yaw: F.yaw + yaw, shirt }); };
   const people = (F, n, x0, x1, z0, z1, shirts, yaw = null) => { for (let i = Math.max(1, Math.round(n * Q.crowd)); i > 0; i--) person(F, rand(x0, x1), rand(z0, z1), yaw == null ? rand(0, 6.28) : yaw + rand(-0.5, 0.5), pick(shirts)); };
   const flagAt = (F, x, z, color) => { _v.set(x, 0, z).applyMatrix4(F.m); makeFlag(_v.x, 5.2, _v.z, 1.7, 1.05, color); };
@@ -2427,6 +2575,11 @@ function buildPits() {
     flagAt(F, -4.4, -1.2, CRIMSON); flagAt(F, 4.6, -1.2, CRIMSON);
     people(F, 3, 2.4, 4.6, 0.9, 1.6, OFFICIAL, 0);
   }
+  { // The legends, out along the inside of the straight in front of the podium to watch this year's race
+    const F = at(65.2, -4.4);
+    person(F, -3.1, 0, 0.15, ICONS.champ62); person(F, -1.5, 0.15, 0.3, ICONS.gold87a); person(F, -0.7, 0.05, -0.2, ICONS.gold87b);
+    person(F, 1.4, 0.1, -0.1, ICONS.sprinter); person(F, 3.0, -0.1, -0.25, ICONS.founder);
+  }
   { // Water for the riders
     const F = at(79, -8);
     tent(F, 3, 3, CRIMSON, { label: 6 }); table(F, WHITE, 2.2, 0.7, 0, 0.9, 0.76, WHITE);
@@ -2485,29 +2638,40 @@ function buildPits() {
   const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(sq.pos, 3)); sg.setAttribute('uv', new THREE.Float32BufferAttribute(sq.uv, 2)); sg.computeVertexNormals();
   scene.add(new THREE.Mesh(sg, new THREE.MeshStandardMaterial({ map: atlas, roughness: 0.8 })));
 
-  // People on their feet: shirt and arms, trousers and shoes, head and hands, tinted per person.
-  const part = (g, x, y, z) => { g.translate(x, y, z); return g; };
-  const torso = new THREE.CylinderGeometry(0.2, 0.16, 0.58, 7, 1, true); torso.scale(1, 1, 0.62);
-  const sh = new THREE.SphereGeometry(0.2, 7, 4, 0, Math.PI * 2, 0, Math.PI / 2); sh.scale(1, 0.38, 0.62);
-  const arm = (sx) => { const g = new THREE.CylinderGeometry(0.05, 0.045, 0.56, 6); g.rotateZ(sx * 0.1); return part(g, sx * 0.25, 1.12, 0); };
-  const shirtGeo = flat(mergeGeos([part(torso, 0, 1.11, 0), part(sh, 0, 1.4, 0), arm(-1), arm(1)]), 1);
-  const leg = (sx) => flat(part(new THREE.BoxGeometry(0.14, 0.78, 0.16), sx * 0.09, 0.45, 0), 1);
-  const shoe = (sx) => flat(part(new THREE.BoxGeometry(0.13, 0.07, 0.26), sx * 0.09, 0.035, 0.04), 0.5);
-  const legsGeo = mergeGeos([leg(-1), leg(1), shoe(-1), shoe(1)]);
-  const head = paint(part(new THREE.SphereGeometry(0.105, 8, 6), 0, 1.585, 0), (x, y, z, o) => { o[0] = o[1] = o[2] = y > 1.64 || (z < -0.02 && y > 1.565) ? 0.22 : 1; });
-  const hand = (sx) => flat(part(new THREE.SphereGeometry(0.05, 6, 4), sx * 0.28, 0.82, 0), 1);
-  const headGeo = mergeGeos([head, hand(-1), hand(1)]);
-  const n = folk.length, PANTS = ['#2b3a55', '#3a3a3a', '#c8b48a', '#1c1c1f', '#4a5d7a'];
-  const shirts = new THREE.InstancedMesh(shirtGeo, crowdMat, n), legs = new THREE.InstancedMesh(legsGeo, crowdMat, n), heads = new THREE.InstancedMesh(headGeo, crowdMat, n);
-  const m = new THREE.Matrix4(), sc = new THREE.Vector3();
-  folk.forEach((p, i) => {
-    m.compose(_v.set(p.x, p.y, p.z), _q.setFromAxisAngle(UPV, p.yaw), sc.set(rand(0.95, 1.1), rand(0.94, 1.07), 1));
-    shirts.setMatrixAt(i, m); legs.setMatrixAt(i, m); heads.setMatrixAt(i, m);
-    shirts.setColorAt(i, _c.set(p.shirt).multiplyScalar(rand(0.85, 1)));
-    legs.setColorAt(i, _c.set(pick(PANTS)));
-    heads.setColorAt(i, _c.set(pick(SKINS)).multiplyScalar(rand(0.85, 1)));
+  // People on their feet, each built like a rider and dressed for their job, then baked (see bakeStatic).
+  // Faces come from a small pool so the infield shares its face textures.
+  const GREYS = ['#b9b6ae', '#8f8b84'], FACES = [];
+  for (let i = 0; i < 18; i++) {
+    const skin = SKINS[i % SKINS.length], dk = skin === SKINS[3] || skin === SKINS[4], old = i % 6 === 5 || i === 12;
+    FACES.push({ skin, hair: old ? GREYS[i % 2] : dk ? HAIRS[i % 3] : HAIRS[(i * 5 + 1) % HAIRS.length], eye: dk ? EYES[i % 2] : EYES[(i * 3) % EYES.length], stubble: i < 12 ? 0 : i % 3 ? 0.14 : 0.5 });
+  }
+  const KHAKI = '#c8b48a', NAVY = '#1d2a44', SHORTS = ['#2b3a55', '#3a3a3a', KHAKI, '#1c1c1f'], CAPS = ['#8f0a0a', '#f4f2ea', '#1b1c20', '#2f4d8a'];
+  const chance = (k) => Math.random() < k;
+  const dress = (shirt) => {
+    const woman = chance(0.45), f = woman ? FACES[(Math.random() * 12) | 0] : pick(FACES);
+    const o = { ...f, shirt, size: woman ? [rand(0.88, 0.94), rand(0.91, 0.97), rand(0.85, 0.92)] : [rand(0.97, 1.06), rand(0.96, 1.06), rand(0.96, 1.1)], turn: rand(-0.5, 0.5), shoe: pick(['#e9e9e6', '#2a2a2a', '#9aa0a6']) };
+    if (woman) o.do = pick(['pony', 'pony', 'bob', 'long', f.skin === SKINS[4] ? 'curls' : 'bob']);
+    if (chance(0.22)) o.glasses = pick(['#2a2420', '#b9bcc0']); else if (chance(0.3)) o.shades = true;
+    const cap = (k, c) => { if (chance(k) && o.do !== 'curls') o.cap = c || pick(CAPS); };
+    if (shirt === '#f2d21f') { o.long = true; o.pants = '#1c1c1f'; cap(0.8, '#f2d21f'); }                                        // corner marshal
+    else if (shirt === DARK) { o.pants = '#1c1c1f'; o.pose = 'rail'; cap(0.6, '#1b1c20'); o.turn = 0; }                          // on a camera tower
+    else if (MECH.includes(shirt)) { if (chance(0.6)) o.pants = '#2a2d33'; else o.shorts = '#3a3a3a'; cap(0.5); }
+    else if (MEDIC.includes(shirt)) { o.pants = NAVY; o.shoe = '#2a2a2a'; }
+    else if (PRESS.includes(shirt)) { if (chance(0.5)) o.pants = pick(['#3a3a3a', KHAKI]); else o.shorts = pick(SHORTS); if (chance(0.7)) { o.prop = 'camera'; o.pose = 'rail'; o.turn *= 0.4; } cap(0.4); }
+    else if (OFFICIAL.includes(shirt)) { if (chance(0.55)) o.pants = KHAKI; else o.shorts = KHAKI; cap(0.3, '#8f0a0a'); }
+    else { o.shorts = pick(SHORTS); cap(0.3); if (chance(0.2)) { o.pose = 'cheer'; o.ph = rand(0, 6.28); } }                      // a fan
+    return o;
+  };
+  const built = folk.map((q) => {
+    const p = buildFolk(typeof q.shirt === 'string' ? dress(q.shirt) : q.shirt);
+    p.root.position.set(q.x, q.y + 0.02, q.z); p.root.rotation.y = q.yaw - Math.PI / 2;   // a person faces +x, the frame's forward is +z
+    return p.root;
   });
-  shirts.castShadow = legs.castShadow = true; scene.add(shirts, legs, heads);
+  scene.add(bakeStatic(built));
+
+  // The bison, in front of the camera tower, right on the inside of the front straight.
+  mascot = buildBison();
+  { const o = tp(55.2, -3.6); mascot.root.position.set(o.x, 0.02, o.z); mascot.yaw = Math.atan2(-o.hz, o.hx) - Math.PI / 2; mascot.root.rotation.y = mascot.yaw; mascot.t = 0; scene.add(mascot.root); }
 }
 
 // Outgoing riders hopping off and running it out
@@ -4506,6 +4670,11 @@ function render(dt) {
     const f = tp(w.d, w.u); w.p.root.position.set(f.x, 0.02, f.z); w.p.root.rotation.y = Math.atan2(-f.hz, f.hx);
     w.ph += dt * (2 + w.v * 2.2); w.p.anim(w.v > 0.3 ? 'run' : 'stand', w.ph, clamp(w.v / 4, 0.3, 1));
   }
+  if (mascot) {   // the bison: looks up and down the straight, and every so often jumps about with its arms up
+    const b = mascot; b.t += dt; const hype = b.t % 9 > 5.5;
+    b.anim(hype ? 'cheer' : 'stand', b.t * 9, 1, hype ? 0 : Math.sin(b.t * 0.7) * 0.7);
+    b.root.rotation.y = b.yaw + (hype ? Math.sin(b.t * 2.2) * 0.5 : 0);
+  }
   for (const c of pitCrew) {
     const r = c.rider, wt = c.waiting;
     if (r === player && c.fill) {   // your pit's ground breathes in your team's color while you're due in
@@ -4682,7 +4851,7 @@ loop();
 requestAnimationFrame(() => requestAnimationFrame(() => { const b = $('boot'); if (!b) return; b.classList.add('done'); setTimeout(() => b.remove(), 500); }));
 
 // Test hook (used by the headless check script; harmless in play)
-window.__l5 = { THREE, scene, buildRider, buildPerson, simStep, STEP, aiCrash, pitCrew, runnerGap, pull, get podium() { return podium; }, skipFinish, rideOn, music, TRACKS, ahead, finishRider, signalExchange, atPit, pitRel, Q, renderer, get pixelRatio() { return pixelRatio; }, cam, camera, exDist, EX, game, input, get order() { return order; }, get riders() { return riders; }, get player() { return player; }, wind, CFG, startRace, skipSprintIn, skipToLap, lapPos, raceLaps, pitLapPos, S, LINE,
+window.__l5 = { THREE, scene, tp, get mascot() { return mascot; }, buildRider, buildPerson, simStep, STEP, aiCrash, pitCrew, runnerGap, pull, get podium() { return podium; }, skipFinish, rideOn, music, TRACKS, ahead, finishRider, signalExchange, atPit, pitRel, Q, renderer, get pixelRatio() { return pixelRatio; }, cam, camera, exDist, EX, game, input, get order() { return order; }, get riders() { return riders; }, get player() { return player; }, wind, CFG, startRace, skipSprintIn, skipToLap, lapPos, raceLaps, pitLapPos, S, LINE,
   get cine() { return cine; }, get wreckZone() { return wreckZone; }, bump, startWreck, slipChance, slipCheck,
   run(sec, fps = 60) { for (let i = 0; i < sec * fps; i++) stepFrame(1 / fps); },   // step frames by hand (headless checks)
   forceWreck() { const o = nearestAhead(player, 40)?.o || riders.find((r) => r !== player && r.active); startWreck(player, o); } };
