@@ -25,6 +25,9 @@ A browser bike-race sim of the men's and women's Little 500 at Bill Armstrong St
 - The line at the bottom says what the crew is doing (pumping tires, raking the cinders, taping handlebars) and changes every 2.2 seconds.
 - The text lives in two lists near the top of `index.html`: `BOOT_FACTS` and `BOOT_JOBS`. Add a string to either list to add a line. Keep a fact to about two sentences so the card fits on a phone.
 - The timing is set by `FACT_MS` and `JOB_MS`, just above the lists.
+- The first fact card fades in **1 second** after the page starts, and the loading screen stays up for at least **3 seconds**, even when the game is ready sooner.
+- If loading hits an error, or the game is not ready after **6 seconds**, the screen says **Please refresh your page** with a Refresh button. If the game does finish after that, it still fades to the menu.
+- Those three times are `FACT_IN_MS`, `BOOT_MIN_MS` and `BOOT_FAIL_MS`. The 1 second fade in is a CSS animation (`#bootFact.first`) because building the stadium holds up the page's timers, so change it there too.
 
 ## Controls
 
