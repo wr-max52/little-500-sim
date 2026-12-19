@@ -601,7 +601,7 @@ const CFG = {
   tempoW: 335, sprintW: 860, maxForce: 420,
   // Rider stats: how far a stat of 99 moves its number from a stat of 75 (about; 1 + span * (stat - 75) / 25).
   // recPit is Recovery's span in the pit, wider than on the bike (rec) so a good recoverer comes back on clearly fresher.
-  STAT: { spr: 0.06, end: 0.04, rec: 0.25, recPit: 0.6, han: 0.25, excRun: 0.2, excMount: 0.5 },
+  STAT: { spr: 0.10, end: 0.04, rec: 0.25, recPit: 0.6, han: 0.25, excRun: 0.15, excMount: 0.5 },
   // Energy (VO2 max model). vo2maxW is the power at the rider's aerobic ceiling. About
   // 87% of it (critical power, 313 W) can be held on oxygen alone. Any watt above that comes out of
   // a fixed anaerobic reserve (wPrime, joules), and riding below it pays the reserve back at
@@ -615,7 +615,7 @@ const CFG = {
   gasPower: 0.85, gassedUntil: 0.12, sprintMin: 0.05,
   // The coach's pick (see coachPick): the Sprinter rides the last set if they have sprinterMin of their bar, and is kept in the pit from
   // saveLaps to go. Nobody under coachLow is sent while another rider has over coachHigh.
-  sprinterMin: 0.6, saveLaps: 30, coachLow: 0.2, coachHigh: 0.6,
+  sprinterMin: 0.6, saveLaps: 30, coachLow: 0.2, coachHigh: 0.6, coachFav: 0.08,
   // Wheel magnet: how deep a draft grabs you, from how far back, the gap you're held at and how
   // much steering breaks the pull.
   magnetDraft: 0.08, draftFull: 0.36, magnetRange: 8, wheelGap: 0.5, magnetBreak: 0.25,
@@ -954,7 +954,7 @@ class Rider {
     this.lapCross = []; this.lastLaps = -99; this.topV = 0; this.draftTime = 0; this.windTime = 0; this.sprintUsed = 0;
     this.wobble = 0; this.safeT = 0; this.crashed = false; this.crashT = -99; this.crash = null; this.pileUp = false; this.bumps = { side: { t: -9, with: null }, rear: { t: -9, with: null } }; this.wrecks = 0;
     this.ai = { tempo: CFG.tempoW * rand(0.97, 1.03), sprintW: CFG.sprintW * rand(0.93, 1.047), aggr: rand(0.25, 1), pull: rand(9, 22), hv: rand(4.0, 5.0),
-      lead: 0, attack: 0, through: false, trainJ: 0, decide: 0, bridging: false, soft: false, softEnd: 0, drop: null, sitOn: 0, sitT: 0, chase: false, pBehind: false, passing: 0, softFor: rand(2.5, 5), jump: rand(160, 330) };
+      lead: 0, attack: 0, through: false, trainJ: 0, decide: 0, bridging: false, soft: false, softEnd: 0, drop: null, sitOn: 0, sitT: 0, chase: false, pBehind: false, passing: 0, softFor: rand(2.5, 5), jump: rand(160, 330), fav: [0, 0, 0, 0].map(() => rand(0, CFG.coachFav)) };   // fav: this coach's own leaning toward each of the four riders
   }
 }
 let riders = [], player = null, order = [];
@@ -1084,8 +1084,9 @@ function coachPick(r) {
   let b = -1, bs = -Infinity;
   for (const i of resters(r)) {
     if (hi && e(i) < CFG.coachLow) continue;
-    let sc = e(i) + (ro[i].stats.end - 75) / 170;   // fit for a set in the middle of the race: up to a tenth of a bar
-    if (ro[i].build === 'Sprinter') sc = e(i) + (last ? (e(i) >= CFG.sprinterMin ? 1 : 0) : late ? -0.5 : (ro[i].stats.end - 75) / 170);
+    const mid = (ro[i].stats.end - 75) / 170 + (r.isPlayer ? 0 : r.ai.fav[i]);   // fit for a set in the middle of the race: up to a tenth of a bar, plus a rival coach's own leaning
+    let sc = e(i) + mid;
+    if (ro[i].build === 'Sprinter') sc = e(i) + (last ? (e(i) >= CFG.sprinterMin ? 1 : 0) : late ? -0.5 : mid);
     if (sc > bs + 1e-4) { bs = sc; b = i; }
   }
   return b < 0 ? f : b;
@@ -1877,6 +1878,7 @@ function stepRunners(dt) {
 // done, see noExMen), and stop when the finish is too close to
 // bother. A team that still owes an exchange takes the last lap it can instead, if that set is 5+ laps.
 function nextExLap(from, r) {
+  if (from && game.totalLaps - from <= 14) return Infinity;   // that one was inside the last 14 laps: it was the last, and that rider takes it home
   // The last exchange comes with 8 to 14 to go (laps 186-192 of 200): the fresh rider rides it home.
   const n = Math.max(from + 5 + Math.floor(Math.random() * 6), game.noEx + Math.floor(Math.random() * 4)), fin = game.totalLaps - 8 - Math.floor(Math.random() * 7);
   if (n <= fin - 4) return n;

@@ -14,13 +14,27 @@
 //   - a 5 lap race with the whole field throws a page error or leaves a rider with a broken number.
 // Math.random is seeded for each ride, so a pair of builds is compared on the same race.
 //
+// With --batch N it also runs N full races in calm air four ways (men's and women's, with the builds and with
+// every stat at 75) and fails if
+//   - the men's winner is not inside 2:10 to 2:15 on average, or the women's inside 1:08 to 1:13,
+//   - wrecks a race differ from the all-75 field by more than 20%, beyond what chance alone gives (there are
+//     only a few wrecks a race, so two batches of the same field differ by about 20% on their own; the check
+//     allows two standard errors on top). Yellows are too rare for a percentage: within half a yellow a race,
+//   - time in a draft differs from the all-75 field by more than 10%,
+//   - a build's average speed on the bike is more than 2% off another's,
+//   - teams finish on their Sprinter less than three times in four,
+//   - the Wild Ace does not have the best handoffs, or goes down clearly more often than the other three.
+// 12 is a good N (about 3 minutes). The lower crash odds that Handles gives are checked exactly above; a batch
+// this size cannot show a 15% difference in wrecks, so it only catches the Wild Ace being clearly worse.
+//
 //   npm i --no-save playwright three@0.170.0     (anywhere on NODE_PATH; Chromium must be installed)
-//   node tools/check_stats.js [path/to/index.html]
+//   node tools/check_stats.js [path/to/index.html] [--batch N]
 //
 // three.js is served from the local npm copy, so the check runs with no CDN access.
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
-const html = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index.html'));
+const args = process.argv.slice(2), bi = args.indexOf('--batch'), BATCH = bi < 0 ? 0 : +args.splice(bi, 2)[1] || 12;
+const html = path.resolve(args[0] || path.join(__dirname, '..', 'index.html'));
 const threeDir = path.resolve(path.dirname(require.resolve('three')), '..');   // three's main file is build/three.cjs
 
 // Runs in the page. Returns { fails: [...], lines: [...] }.
@@ -136,18 +150,90 @@ function checks() {
   return { fails, lines };
 }
 
-if (require.main === module) (async () => {
-  const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+// Runs in the page: one full race in calm air, the rivals only (nobody is steering the player's bike).
+// o: { laps: 200 | 100, flat: every stat at 75, seed }.
+function race(o) {
+  const L = window.__l5, g = L.game, C = L.CFG;
+  let s = o.seed >>> 0; Math.random = () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
+  document.querySelector(`#raceLen [data-v="${o.laps}"]`).click();
+  document.querySelector('#windSel [data-v="calm"]').click();
+  L.startRace();
+  if (o.flat) for (const r of L.riders) for (const m of r.roster) for (const k in m.stats) m.stats[k] = 75;
+  const step = () => { if (L.cine || g.exClip) L.run(1 / 30, 30); else L.simStep(L.STEP); };
+  for (let i = 0; i < 60 * 400 && g.state !== 'race'; i++) L.simStep(L.STEP);
+  const B = {}; for (const k of Object.keys(L.BUILDS)) B[k] = { t: 0, d: 0, wrecks: 0, sets: 0, good: 0 };
+  const rivals = L.riders.filter((r) => !r.isPlayer), was = new Map(rivals.map((r) => [r, { d: r.d, w: r.wrecks, ex: r.exCount }]));
+  let inDraft = 0, n = 0;
+  for (let i = 1; !g.winner && i < 60 * 3600 * 4; i++) {
+    step();
+    if (i % 6) continue;   // every tenth of a second
+    for (const r of rivals) {
+      const q = was.get(r), b = B[r.roster[r.cur].build];
+      if (r.exCount > q.ex) { q.ex = r.exCount; b.sets++; if (r.handoff && (r.handoff.grade === 'perfect' || r.handoff.grade === 'great')) b.good++; }   // the rider who just took the bike
+      if (r.wrecks > q.w) { b.wrecks += r.wrecks - q.w; q.w = r.wrecks; }
+      if (r.active && !r.crashed && !(r.mountT > 0) && !g.yellow) { b.t += 0.1; b.d += r.d - q.d; n++; if (r.draft > 0.12) inDraft++; }
+      q.d = r.d;
+    }
+  }
+  const w = g.winner, bad = L.riders.filter((r) => ![r.v, r.d, r.u, r.energy, ...r.legs].every(Number.isFinite)).length;
+  return { winT: w ? w.finishT - g.greenT : null, yellows: g.yellows, wrecks: rivals.reduce((a, r) => a + r.wrecks, 0), draft: inDraft / n, onSprinter: rivals.filter((r) => r.roster[r.cur].build === 'Sprinter').length / rivals.length, bad, B };
+}
+
+const LAUNCH = { args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] };
+async function open(browser, errors) {
   const page = await browser.newPage({ viewport: { width: 844, height: 390 } });
-  const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.route(/jsdelivr|unpkg/, (r) => r.fulfill({ body: fs.readFileSync(path.join(threeDir, new URL(r.request().url()).pathname.replace(/^\/(npm\/)?three@[^/]+\//, ''))), contentType: 'text/javascript' }));
   await page.goto('file://' + html);
   await page.waitForFunction(() => window.__l5, null, { timeout: 60000 });
+  return page;
+}
+
+// N races each of men's and women's, with the builds and with every stat at 75. Eight at a time, each race in a browser
+// of its own (pages in the background of one browser are throttled, and a page that has run one race runs the next slowly).
+async function batch(errors, fails) {
+  const jobs = [];
+  for (const laps of [200, 100]) for (const flat of [false, true]) for (let seed = 1; seed <= BATCH; seed++) jobs.push({ laps, flat, seed });
+  const out = [], todo = [...jobs];
+  await Promise.all(Array.from({ length: Math.min(8, jobs.length) }, async () => {
+    for (let j; (j = todo.shift());) { const browser = await chromium.launch(LAUNCH), page = await open(browser, errors); out.push({ ...j, ...(await page.evaluate(race, j)) }); await browser.close(); }
+  }));
+  const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length, clock = (s) => `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+  const builds = Object.keys(out[0].B);
+  console.log(`\n${BATCH} races each, calm air:`);
+  for (const [laps, name, lo, hi] of [[200, "men's", 2 * 3600 + 600, 2 * 3600 + 900], [100, "women's", 3600 + 480, 3600 + 780]]) {
+    const of = (flat) => { const R = out.filter((r) => r.laps === laps && r.flat === flat && r.winT); return { n: R.length, win: mean(R.map((r) => r.winT)), wrecks: mean(R.map((r) => r.wrecks)), yellows: mean(R.map((r) => r.yellows)), draft: mean(R.map((r) => r.draft)), spr: mean(R.map((r) => r.onSprinter)), bad: R.reduce((a, r) => a + r.bad, 0),
+      B: Object.fromEntries(builds.map((b) => { const t = R.reduce((a, r) => a + r.B[b].t, 0), sets = R.reduce((a, r) => a + r.B[b].sets, 0); return [b, { mph: (R.reduce((a, r) => a + r.B[b].d, 0) / t) * 2.23694, good: R.reduce((a, r) => a + r.B[b].good, 0) / sets, wrecks: (R.reduce((a, r) => a + r.B[b].wrecks, 0) / t) * 3600, k: R.reduce((a, r) => a + r.B[b].wrecks, 0), h: t / 3600 }]; })) }; };
+    const b = of(false), f = of(true);
+    console.log(`${name}: winner ${clock(b.win)} (all 75s ${clock(f.win)}) · wrecks ${b.wrecks.toFixed(1)} a race (${f.wrecks.toFixed(1)}) · yellows ${b.yellows.toFixed(2)} (${f.yellows.toFixed(2)}) · in a draft ${(100 * b.draft).toFixed(0)}% (${(100 * f.draft).toFixed(0)}%) · finish on the Sprinter ${(100 * b.spr).toFixed(0)}%`);
+    for (const k of builds) console.log(`  ${k.padEnd(9)} ${b.B[k].mph.toFixed(2)} mph · handoffs great or better ${(100 * b.B[k].good).toFixed(0)}% · ${b.B[k].wrecks.toFixed(2)} wrecks an hour`);
+    const need = (ok, msg) => { if (!ok) fails.push(`${name}: ${msg}`); };
+    need(b.n === BATCH && f.n === BATCH, `only ${b.n} and ${f.n} of ${BATCH} races finished`);
+    need(!b.bad && !f.bad, 'a rider ended a race with a broken number');
+    need(b.win >= lo && b.win <= hi, `the winner took ${clock(b.win)}, outside ${clock(lo)} to ${clock(hi)}`);
+    need(Math.abs(b.wrecks - f.wrecks) <= 0.2 * f.wrecks + 2 * Math.sqrt((b.wrecks + f.wrecks) / BATCH), `wrecks ${b.wrecks.toFixed(1)} a race against ${f.wrecks.toFixed(1)} for all 75s`);
+    need(Math.abs(b.yellows - f.yellows) <= 0.5, `yellows ${b.yellows.toFixed(2)} a race against ${f.yellows.toFixed(2)} for all 75s`);
+    need(Math.abs(b.draft - f.draft) <= 0.1 * f.draft, `time in a draft ${(100 * b.draft).toFixed(0)}% against ${(100 * f.draft).toFixed(0)}% for all 75s`);
+    const mphs = builds.map((k) => b.B[k].mph);
+    need(Math.max(...mphs) / Math.min(...mphs) <= 1.02, `the builds' speeds are ${mphs.map((v) => v.toFixed(2)).join(', ')} mph, more than 2% apart`);
+    need(b.spr >= 0.75, `teams finish on their Sprinter ${(100 * b.spr).toFixed(0)}% of the time`);
+    need(builds.every((k) => k === 'Wild Ace' || b.B['Wild Ace'].good > b.B[k].good), 'the Wild Ace does not have the best handoffs');
+    const ace = b.B['Wild Ace'], rest = builds.filter((k) => k !== 'Wild Ace'), others = rest.reduce((a, k) => a + b.B[k].k, 0) / rest.reduce((a, k) => a + b.B[k].h, 0);
+    need(ace.wrecks <= others + (2 * Math.sqrt(ace.k)) / ace.h, `the Wild Ace goes down ${ace.wrecks.toFixed(2)} times an hour, the other three ${others.toFixed(2)}`);
+  }
+}
+
+if (require.main === module) (async () => {
+  const browser = await chromium.launch(LAUNCH);
+  const errors = [];
+  const page = await open(browser, errors);
   const res = await page.evaluate(checks);
-  await browser.close();
+  await page.close();
   for (const l of res.lines) console.log(l);
-  const fails = [...errors.map((e) => 'page error: ' + e), ...res.fails];
+  const fails = [...res.fails];
+  await browser.close();
+  if (BATCH) await batch(errors, fails);
+  fails.unshift(...errors.map((e) => 'page error: ' + e));
   if (fails.length) { console.log('FAIL'); for (const f of fails) console.log('  ' + f); process.exit(1); }
   console.log('PASS');
 })();
