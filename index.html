@@ -518,7 +518,7 @@
         <li><b>Exchanges:</b> one for every 20 laps: at least 10 in the men's 200, and 5 in the women's 100. Each one you're short costs 10 s at the finish.</li>
         <li><b>Calling one:</b> you decide when to come in. Signal as you ride past your pit. Your coach says yes once you've burned half your energy bar or ridden 6 laps of your set. Otherwise it's "Ride harder!" and you go around again.</li>
         <li><b>The opening laps:</b> no exchanges in the first 10 laps of the men's race or the first 5 of the women's. Signal early and it's "Not yet!".</li>
-        <li><b>Your four riders:</b> the three in the pit get their energy back while they wait, and it takes about 25 laps to fill an empty bar. A rider comes on with whatever they have, so one sent back out too soon has little sprint. Your coach picks the freshest one to go next. With the coach's yes the pit board comes up under the track map for 5 seconds: tap another rider<span class="deskOnly"> (or press <kbd>1</kbd> to <kbd>4</kbd>)</span> to send them instead, or leave it and the coach's pick goes.</li>
+        <li><b>Your four riders:</b> the three in the pit get their energy back while they wait, by the clock, not by laps. How fast depends on each rider's Recovery: an empty bar takes the Workhorse about 12 minutes to fill and the Wild Ace about 21. A rider comes on with whatever they have, so one sent back out too soon has little sprint. Your coach picks the freshest one to go next. With the coach's yes the pit board comes up under the track map for 5 seconds: tap another rider<span class="deskOnly"> (or press <kbd>1</kbd> to <kbd>4</kbd>)</span> to send them instead, or leave it and the coach's pick goes.</li>
         <li><b>Late in the race:</b> signal with two laps or fewer to go and it's "No time left, good luck". You ride it home.</li>
         <li><b>Last 5</b> and <b>Last 10</b> drop you into the end of the men's or the women's race, whichever you pick: your team makes its last exchange, you get on the bike with fresh legs, and you sprint it home.</li>
         <li><b>Open track</b> is the warm up before the race: no pace lap, no flags to win, no finish. The field is already riding (drafting, attacking, exchanging) and your coach says "run exchanges": your team hands off, you get on, and you ride as long as you like. The coach says yes every time you signal. There's a lap counter and an exchange counter, and the <b>☰</b> button takes you back to the menu.</li>
@@ -600,7 +600,8 @@ const CFG = {
   rho: 1.2, CdA: 0.36, CdASprint: 0.385, Crr: 0.011, mass: 88, g: 9.81,
   tempoW: 335, sprintW: 860, maxForce: 420,
   // Rider stats: how far a stat of 99 moves its number from a stat of 75 (about; 1 + span * (stat - 75) / 25).
-  STAT: { spr: 0.10, end: 0.04, rec: 0.25, han: 0.25, excRun: 0.15, excMount: 0.5 },
+  // recPit is Recovery's span in the pit, wider than on the bike (rec) so a good recoverer comes back on clearly fresher.
+  STAT: { spr: 0.10, end: 0.04, rec: 0.25, recPit: 0.6, han: 0.25, excRun: 0.15, excMount: 0.5 },
   // Energy (VO2 max model). vo2maxW is the power at the rider's aerobic ceiling. About
   // 87% of it (critical power, 313 W) can be held on oxygen alone. Any watt above that comes out of
   // a fixed anaerobic reserve (wPrime, joules), and riding below it pays the reserve back at
@@ -635,9 +636,11 @@ const CFG = {
   coachEnergy: 0.5, coachLaps: 6, signalLead: 80, signalPast: 20,
   // No exchanges in the opening laps of a full race: the first noExMen laps of the men's, noExWomen of
   // the women's. A team is four riders, and the three in the pit get their energy bar back while they
-  // wait: from empty to full takes restLaps laps (at restLapS seconds a lap). A rider comes on with
-  // whatever they have by then, so one sent back out too soon has little sprint (see restInPit).
-  noExMen: 10, noExWomen: 5, restLaps: 25, restLapS: 40,
+  // wait. Rest runs on the clock, not on laps: a rider with Recovery 75 fills an empty bar in restS seconds,
+  // and Recovery scales that rate (STAT.recPit), so the Workhorse (92) takes about 12 minutes and the Wild Ace
+  // (66) about 21. A rider comes on with whatever they have by then, so one sent back out too soon has
+  // little sprint (see restInPit).
+  noExMen: 10, noExWomen: 5, restS: 1000,
   // With the coach's yes the player has pickSec seconds to send out a different rider than the coach's pick.
   pickSec: 5,
   // Handoff: the bike never stops. The rider coming in slows to handV (10 mph) and the fresh rider
@@ -1059,7 +1062,7 @@ function updateEnergy(r, dt) {
 }
 
 // The four riders of a team. r.cur is on the bike, and r.legs[i] is rider i's energy bar in joules. The
-// three in the pit get theirs back at a steady rate (CFG.restLaps laps from empty to full). r.nextUp is
+// three in the pit get theirs back by the clock, each at the rate of their own Recovery stat (restRate). r.nextUp is
 // who takes the bike at the next exchange. That is the coach's pick, the freshest of the three, unless
 // the player picks another (r.pick) in the pickSec seconds after the coach says yes (until r.pickUntil).
 // After that, or once a rival's runner steps out to the pit lane, it is settled (r.nextLock).
@@ -1088,9 +1091,12 @@ function coachPick(r) {
   }
   return b < 0 ? f : b;
 }
+// Joules a second rider i gets back in the pit: a full bar in restS seconds at Recovery 75, faster or slower by their stat.
+const restRate = (r, i) => (CFG.wPrime / CFG.restS) * statK(r, 'rec', CFG.STAT.recPit, i);
+// Seconds until rider i's bar is full at that rate (0 if it is)
+const restLeft = (r, i) => Math.max(0, CFG.wPrime - r.legs[i]) / restRate(r, i);
 function restInPit(r, dt) {
-  const up = game.open ? CFG.wPrime : (CFG.wPrime * dt) / (CFG.restLaps * CFG.restLapS);
-  for (let i = 0; i < 4; i++) r.legs[i] = i === r.cur ? r.energy : Math.min(CFG.wPrime, r.legs[i] + up * statK(r, 'rec', CFG.STAT.rec, i));
+  for (let i = 0; i < 4; i++) r.legs[i] = i === r.cur ? r.energy : game.open ? CFG.wPrime : Math.min(CFG.wPrime, r.legs[i] + restRate(r, i) * dt);
   if (!r.nextLock) r.nextUp = r.pick ?? coachPick(r);
   if (r.isPlayer && r.armed && !r.nextLock && game.t >= r.pickUntil) { r.nextLock = true; r.pickDone = game.t; }   // nobody tapped: the coach's pick stands
 }
@@ -2486,11 +2492,10 @@ function limbGeo(prof, back = 0, N = 16, R = 14) {
   return g;
 }
 const LIMB_PROF = {
-  thigh: [[[0, 1.12], [0.25, 1.2], [0.7, 0.92], [1, 0.74]], 0],
-  shin: [[[0, 0.98], [0.28, 1.16], [0.62, 0.8], [1, 0.6]], 0.5],
+  thigh: [[[0, 1.1], [0.3, 1.18], [0.72, 0.9], [1, 0.76]], 0.25],
+  shin: [[[0, 0.95], [0.3, 1.18], [0.65, 0.78], [1, 0.6]], 0.6],
   upper: [[[0, 0.9], [0.3, 1.02], [1, 0.8]], 0],
   fore: [[[0, 0.92], [0.25, 1], [1, 0.62]], 0],
-  torso: [[[0, 0.9], [0.28, 0.8], [0.7, 1], [0.88, 0.97], [1, 0.84]], 0],
   foot: [[[0, 0.85], [0.35, 1], [1, 0.72]], 0],
 };
 const limbSet = (N, R) => Object.fromEntries(Object.entries(LIMB_PROF).map(([k, [prof, back]]) => [k, limbGeo(prof, back, N, R)]));
@@ -2505,6 +2510,40 @@ function splitMat(top, low, split, band = null) {
   }
   return matCache.get(k);
 }
+
+// ---------- Trunk and seat ----------
+// The trunk is modelled in metres, ring by ring: seat, waist, ribs, chest, then shoulders sloping up to
+// the neck. A ring is [t, half width, chest depth, back depth]; t runs 0 at the hip joint to 1 at the
+// shoulders. The hem hangs just outside the seat. bend arches the back, for a rider over the bars.
+function trunkGeo(secs, bend = 0, R = 22, N = 26) {
+  const n = secs.length, t0 = secs[0][0], t1 = secs[n - 1][0], pos = [], uv = [], idx = [];
+  const at = (t, k) => {
+    let i = 0; while (i < n - 2 && t > secs[i + 1][0]) i++;
+    const p0 = secs[Math.max(i - 1, 0)], p1 = secs[i], p2 = secs[i + 1], p3 = secs[Math.min(i + 2, n - 1)], h = p2[0] - p1[0], u = clamp((t - p1[0]) / h, 0, 1);
+    const m1 = (p2[k] - p0[k]) / (p2[0] - p0[0]) * h, m2 = (p3[k] - p1[k]) / (p3[0] - p1[0]) * h, u2 = u * u, u3 = u2 * u;
+    return (2 * u3 - 3 * u2 + 1) * p1[k] + (u3 - 2 * u2 + u) * m1 + (-2 * u3 + 3 * u2) * p2[k] + (u3 - u2) * m2;
+  };
+  for (let i = 0; i <= N; i++) {
+    const t = lerp(t0, t1, i / N), end = i === 0 || i === N ? 0.03 : 1, w = at(t, 1) * end, fr = at(t, 2) * end, bk = at(t, 3) * end, off = -bend * Math.sin(Math.PI * clamp(t, 0, 1));
+    for (let j = 0; j <= R; j++) { const a = (j / R) * Math.PI * 2, sx = Math.sin(a); pos.push(sx * (sx > 0 ? fr : bk) + off, t - 0.5, Math.cos(a) * w); uv.push(j / R, clamp(t, 0, 1)); }
+  }
+  for (let i = 0; i < N; i++) for (let j = 0; j < R; j++) { const a = i * (R + 1) + j, b = a + 1, c = a + R + 1; idx.push(a, b, c, b, c + 1, c); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+  return smoothSeam(g, R);
+}
+const TRUNK = [[-0.075, 0.12, 0.07, 0.08], [-0.03, 0.151, 0.087, 0.099], [0.2, 0.126, 0.084, 0.082], [0.5, 0.146, 0.098, 0.09], [0.78, 0.168, 0.104, 0.1], [0.95, 0.163, 0.084, 0.098], [1.06, 0.1, 0.052, 0.07], [1.13, 0.05, 0.035, 0.045]];
+LIMB.torso = trunkGeo(TRUNK); LIMB.ride = trunkGeo(TRUNK, 0.034);
+// The seat: a small rounded pelvis in the shorts, a little deeper behind and below the hip joint than in front.
+const seatGeo = (ws, hs) => {
+  const g = new THREE.SphereGeometry(1, ws, hs), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i); p.setXYZ(i, x * (x > 0 ? 0.078 : 0.092), y * (y > 0 ? 0.07 : 0.098), p.getZ(i) * 0.146); }
+  g.computeVertexNormals(); return g;
+};
+const SEAT = seatGeo(18, 12);
+const SOCK_AT = 0.76;  // a sock is the bottom of the shin in its own colour, from here (knee 0, ankle 1) down
+const HIP_Z = 0.085;   // hip joints, out from the middle: inside the line of the shoulders
+// The trunk from hip a to shoulder b, with the seat turning with it.
+function putTorso(m, a, b, hips) { place(m, a, b, 1, 1); hips.position.copy(a); hips.quaternion.copy(m.quaternion); }
 
 // ---------- Heads ----------
 // A head faces +x: a skull that narrows to the jaw, with a nose and ears, and the face painted on.
@@ -2610,9 +2649,9 @@ LENSES.push(new THREE.MeshStandardMaterial({ color: '#e4edf2', roughness: 0.05, 
 const strapMat = new THREE.MeshStandardMaterial({ color: 0x18181a, roughness: 0.8 });
 const pick1 = (a) => a[(Math.random() * a.length) | 0];
 // A team is four riders, and each one is their own person: skin, face, helmet, glasses, shoes, socks and
-// gloves. Within a team no two share a skin tone, a helmet or a pair of glasses, and no two riders in
+// gloves. Shoes are white or black, and the socks match them. Within a team no two share a skin tone, a helmet or a pair of glasses, and no two riders in
 // the whole field share the same skin, helmet, glasses and shoes.
-const SHOES = ['#f0f0ee', '#2a2a2a', '#9aa0a6', '#b3261e'], SOCKS = ['#f2f2f2', '#f2f2f2', '#1c1c1c'], GLOVES = ['#1a1a1a', '#1a1a1a', '#ededea', null];
+const SHOES = ['#f0f0ee', '#2a2a2a'], SOCK_OF = { '#f0f0ee': '#f2f2f2', '#2a2a2a': '#1c1c1c' }, GLOVES = ['#1a1a1a', '#1a1a1a', '#ededea', null];
 const usedLooks = new Set();
 // The women's field: how each rider wears her hair (see hairDo), and a few more shades of it.
 const DOS = ['pony', 'pony', 'pony', 'braid', 'braid', 'bun', 'tails', 'bob'], HAIRS_W = [...HAIRS, '#c9a35e', '#a5451f', '#e0c27a'];
@@ -2628,7 +2667,8 @@ function makeRoster(team) {
     const skins = sh(SKINS), hs = sh(helms), ls = sh([0, 2, 3, 4, null]), bs = sh(Object.keys(BUILDS));   // lens: an index into LENSES, or none
     const roster = skins.slice(0, 4).map((skin, i) => {
       const dark = skin === SKINS[3] || skin === SKINS[4];
-      return { build: bs[i], stats: { ...BUILDS[bs[i]] }, skin, hair: dark ? pick1(HAIRS.slice(0, 3)) : pick1(woman ? HAIRS_W : HAIRS), eye: dark ? pick1(EYES.slice(0, 2)) : pick1(EYES), stubble: !woman && Math.random() < 0.3 ? 0.14 : 0, woman, do: woman ? dos[i] : null, helmet: hs[i], lens: ls[i], shoe: pick1(SHOES), sock: pick1(SOCKS), glove: pick1(GLOVES) };
+      const shoe = pick1(SHOES);
+      return { build: bs[i], stats: { ...BUILDS[bs[i]] }, skin, hair: dark ? pick1(HAIRS.slice(0, 3)) : pick1(woman ? HAIRS_W : HAIRS), eye: dark ? pick1(EYES.slice(0, 2)) : pick1(EYES), stubble: !woman && Math.random() < 0.3 ? 0.14 : 0, woman, do: woman ? dos[i] : null, helmet: hs[i], lens: ls[i], shoe, sock: SOCK_OF[shoe], glove: pick1(GLOVES) };
     });
     const sigs = roster.map((L) => [L.skin, L.helmet, L.lens, L.shoe].join());
     if (sigs.some((k) => usedLooks.has(k))) continue;
@@ -2704,17 +2744,16 @@ function buildPerson(shirtMat, skin, { helmet = null, shorts = '#151515', sleeve
   const leg = cuff || splitMat(shorts, skin, helmet ? 0.82 : 0.7), arm = slv || splitMat(sleeve || '#' + shirtMat.color.getHexString(), skin, 0.5);
   const two = (m, r, geo) => [mkLimb(body, m, r, true, geo), mkLimb(body, m, r, true, geo)];
   const P = {
-    thigh: two(leg, 0.078, LIMB.thigh), shin: two(cuff || sk, 0.05, LIMB.shin), foot: two(shoe, 0.05, LIMB.foot),
-    hips: mkLimb(body, sh, 0.098), torso: mkLimb(body, shirtMat, 0.15, true, LIMB.torso), yoke: mkLimb(body, yoke, 0.052),
-    ua: two(arm, 0.049, LIMB.upper), fa: two(slv || sk, 0.04, LIMB.fore), hand: [mkBall(body, sk, 0.034), mkBall(body, sk, 0.034)],
-    neck: mkLimb(body, sk, 0.043), head: buildHead(body, skin, { helmet, shades: !!look && !bare, look }),
-    sock: look ? two(null, 0.036) : null,
+    thigh: two(leg, 0.07, LIMB.thigh), shin: two(cuff || sk, 0.047, LIMB.shin), foot: two(shoe, 0.05, LIMB.foot),
+    hips: mkLimb(body, sh, 1, true, SEAT), torso: mkLimb(body, shirtMat, 1, true, LIMB.torso), yoke: mkLimb(body, yoke, 0.052),
+    ua: two(arm, 0.043, LIMB.upper), fa: two(slv || sk, 0.036, LIMB.fore), hand: [mkBall(body, sk, 0.034), mkBall(body, sk, 0.034)],
+    neck: mkLimb(body, sk, 0.04), head: buildHead(body, skin, { helmet, shades: !!look && !bare, look }),
   };
-  P.torso.userData.cap = 0.05;
+  P.torso.userData.cap = 0;
   function setLook(L) {
     const m = mat(L.skin), lg = splitMat(shorts, L.skin, helmet ? 0.82 : 0.7, band), am = splitMat(sleeve || '#' + shirtMat.color.getHexString(), L.skin, 0.5, band);
-    const sm = mat(L.shoe, { roughness: 0.4 }), gm = L.glove && !bare ? mat(L.glove) : m, so = mat(L.sock);
-    for (let i = 0; i < 2; i++) { P.thigh[i].material = cuff || lg; P.ua[i].material = slv || am; P.shin[i].material = cuff || m; P.fa[i].material = slv || m; P.foot[i].material = sm; P.hand[i].material = gm; P.sock[i].material = cuff || so; }
+    const sm = mat(L.shoe, { roughness: 0.4 }), gm = L.glove && !bare ? mat(L.glove) : m, so = splitMat(L.skin, L.sock, SOCK_AT);
+    for (let i = 0; i < 2; i++) { P.thigh[i].material = cuff || lg; P.ua[i].material = slv || am; P.shin[i].material = cuff || so; P.fa[i].material = slv || m; P.foot[i].material = sm; P.hand[i].material = gm; }
     P.neck.material = m; P.head.setLook(L);
   }
   if (look) setLook(look);
@@ -2732,16 +2771,14 @@ function buildPerson(shirtMat, skin, { helmet = null, shorts = '#151515', sleeve
       const fx = run ? Math.sin(p) * 0.38 * amp : ready ? (i ? 0.16 : -0.14) : sit ? 0.6 : 0.02 * side;
       const fy = run ? 0.09 + Math.max(0, -Math.cos(p)) * 0.2 * amp : sit ? 0.62 : 0.08;
       ik(H.x, H.y, fx, fy, 0.44, 0.44, 1, K, A);
-      const z = side * 0.1;
+      const z = side * HIP_Z;
       place(P.thigh[i], _a.set(H.x, H.y, z), _b.set(K.x, K.y, z));
       place(P.shin[i], _a.set(K.x, K.y, z), _b.set(A.x, A.y, z));
       place(P.foot[i], _a.set(A.x - 0.03, A.y - 0.04, z), _b.set(A.x + 0.15, A.y - 0.05, z), 0.036, 0.046);
-      if (P.sock) place(P.sock[i], _a.set(A.x, A.y + 0.08, z), _b.set(A.x, A.y + 0.01, z));
     }
-    place(P.hips, _a.set(H.x, H.y, -0.07), _b.set(H.x, H.y, 0.07));
     const lean = run ? 0.16 * amp : ready ? 0.2 : rail ? 0.15 : sit ? -0.07 : 0.02;
     Sh.set(H.x + lean, H.y + 0.52, 0);
-    place(P.torso, _a.set(H.x, H.y, 0), _b.copy(Sh), 0.108, 0.176);
+    putTorso(P.torso, _a.set(H.x, H.y, 0), _b.copy(Sh), P.hips);
     const lift = cheer ? 0.035 : 0;   // arms overhead lift the shoulders
     place(P.yoke, _a.set(Sh.x, Sh.y - 0.025 + lift, -0.15 + lift * 0.35), _b.set(Sh.x, Sh.y - 0.025 + lift, 0.15 - lift * 0.35));
     for (let i = 0; i < 2; i++) {
@@ -2861,6 +2898,7 @@ const ICONS = {
 // Nobody on the infield is seen as close as a rider, so their limbs and hands go in with fewer faces.
 const BAKE_LOD = new Map([[SPH, new THREE.SphereGeometry(1, 10, 7)], [CYL, (() => { const g = new THREE.CapsuleGeometry(1, 5, 3, 8); g.scale(1, 1 / 7, 1); return g; })()]]);
 for (const [k, g] of Object.entries(limbSet(10, 10))) BAKE_LOD.set(LIMB[k], g);
+BAKE_LOD.set(LIMB.torso, trunkGeo(TRUNK, 0, 12, 12)); BAKE_LOD.set(SEAT, seatGeo(10, 7));
 function bakeStatic(roots, cell = 70) {
   const by = new Map(), out = new THREE.Group();
   for (const root of roots) {
@@ -2971,12 +3009,12 @@ function buildRider(team, num, look) {
   const jm = jerseyMat(t, num), sleeve = mat(t.color, { roughness: 0.62 }), shorts = mat('#141414', { roughness: 0.55 });
   const two = (m, r, geo) => [mkLimb(bodyIn, m, r, true, geo), mkLimb(bodyIn, m, r, true, geo)];
   const B = {
-    thigh: two(null, 0.08, LIMB.thigh), shin: two(null, 0.05, LIMB.shin), sock: two(null, 0.036), foot: two(null, 0.045, LIMB.foot),
-    hips: mkLimb(bodyIn, shorts, 0.1), torso: mkLimb(bodyIn, jm, 0.15, true, LIMB.torso), yoke: mkLimb(bodyIn, sleeve, 0.052),
-    ua: two(null, 0.049, LIMB.upper), fa: two(null, 0.04, LIMB.fore), hand: [mkBall(bodyIn, null, 0.038), mkBall(bodyIn, null, 0.038)],
-    neck: mkLimb(bodyIn, null, 0.043), head: buildHead(bodyIn, look.skin, { helmet: look.helmet, shades: true, look }),
+    thigh: two(null, 0.07, LIMB.thigh), shin: two(null, 0.047, LIMB.shin), foot: two(null, 0.045, LIMB.foot),
+    hips: mkLimb(bodyIn, shorts, 1, true, SEAT), torso: mkLimb(bodyIn, jm, 1, true, LIMB.ride), yoke: mkLimb(bodyIn, sleeve, 0.052),
+    ua: two(null, 0.043, LIMB.upper), fa: two(null, 0.036, LIMB.fore), hand: [mkBall(bodyIn, null, 0.038), mkBall(bodyIn, null, 0.038)],
+    neck: mkLimb(bodyIn, null, 0.04), head: buildHead(bodyIn, look.skin, { helmet: look.helmet, shades: true, look }),
   };
-  B.torso.userData.cap = 0.05;
+  B.torso.userData.cap = 0;
   const helm = B.head.helm;
   const H = V(0, 0), K = V(0, 0), A = V(0, 0), Sh = V(0, 0), E = V(0, 0), Hd = V(0, 0);
   // Bib shorts to just above the knee and short sleeves, each with a cuff in the team's accent.
@@ -2985,8 +3023,8 @@ function buildRider(team, num, look) {
   function setLook(L) {
     cur = L;
     const m = mat(L.skin, { roughness: 0.6 }), leg = splitMat('#141414', L.skin, 0.8, t.accent), arm = splitMat(t.color, L.skin, 0.55, t.accent);
-    const sm = mat(L.shoe, { roughness: 0.4 }), gm = L.glove ? mat(L.glove) : m, so = mat(L.sock);
-    for (let i = 0; i < 2; i++) { B.thigh[i].material = leg; B.ua[i].material = arm; B.shin[i].material = B.fa[i].material = m; B.foot[i].material = sm; B.sock[i].material = so; B.hand[i].material = gm; }
+    const sm = mat(L.shoe, { roughness: 0.4 }), gm = L.glove ? mat(L.glove) : m, so = splitMat(L.skin, L.sock, SOCK_AT);
+    for (let i = 0; i < 2; i++) { B.thigh[i].material = leg; B.ua[i].material = arm; B.shin[i].material = so; B.fa[i].material = m; B.foot[i].material = sm; B.hand[i].material = gm; }
     B.neck.material = m; B.head.setLook(L);
   }
   setLook(look);
@@ -3015,17 +3053,15 @@ function buildRider(team, num, look) {
         fz = lerp(Hz + (i ? 0.1 : -0.1), z, sp);
       }
       if (dis > 0 && i === 0) { const arc = Math.sin(Math.PI * dis); tx = lerp(tx, -0.28, dis) - arc * 0.22; ty = lerp(ty, 0.34, dis) + arc * 0.42; fz = lerp(fz, 0.3, dis); }
-      const hz = Hz + z * 0.85, kz = lerp(z, (hz + fz) / 2, w);
+      const hz = Hz + z * (HIP_Z / 0.115), kz = lerp(z, (hz + fz) / 2, w);
       ik(H.x, H.y, tx, ty, 0.45, 0.45, 1, K, A);
       place(B.thigh[i], _a.set(H.x, H.y, hz), _b.set(K.x, K.y, kz));
       place(B.shin[i], _a.set(K.x, K.y, kz), _b.set(A.x, A.y, fz));
-      place(B.sock[i], _a.set(A.x, A.y + 0.08, fz), _b.set(A.x, A.y + 0.01, fz));
       place(B.foot[i], _a.set(tx - 0.05, ty - 0.045, fz), _b.set(tx + 0.13, ty - 0.06, fz), 0.033, 0.043);
     }
-    place(B.hips, _a.set(H.x, H.y, Hz - 0.075), _b.set(H.x, H.y, Hz + 0.075));
     const ang = lerp(lerp(0.72, 0.5, st) - (braking ? -0.15 : 0) + dis * 0.12, 1.38, ce);   // cheer: sitting up, no hands
     Sh.set(H.x + Math.cos(ang) * 0.55, H.y + Math.sin(ang) * 0.55, 0);
-    place(B.torso, _a.set(H.x, H.y, Hz), _b.set(Sh.x, Sh.y, Sz), 0.108, 0.176);
+    putTorso(B.torso, _a.set(H.x, H.y, Hz), _b.set(Sh.x, Sh.y, Sz), B.hips);
     // Arms overhead lift the shoulders and draw them in toward the neck.
     const sy = Sh.y - 0.02 + ce * 0.035;
     place(B.yoke, _a.set(Sh.x - 0.01, sy, Sz - 0.15 + ce * 0.012), _b.set(Sh.x - 0.01, sy, Sz + 0.15 - ce * 0.012));
@@ -3055,15 +3091,14 @@ function buildRider(team, num, look) {
     H.set(-0.13, 0.85, 0);
     const ta = 1.15 + Math.sin(t * 6.1) * 0.3 * k;
     Sh.set(H.x + Math.cos(ta) * 0.55, H.y + Math.sin(ta) * 0.55, 0);
-    place(B.torso, _a.set(H.x, H.y, 0), _b.copy(Sh), 0.108, 0.176);
+    putTorso(B.torso, _a.set(H.x, H.y, 0), _b.copy(Sh), B.hips);
     for (let i = 0; i < 2; i++) {
       const side = i ? 1 : -1;
       const a = -1.6 + side * 0.22 + Math.sin(t * 8.3 + i * 2.1) * 0.75 * k;
-      const zH = side * 0.11, zF = side * (0.16 + 0.24 * k), zK = (zH + zF) / 2;
+      const zH = side * HIP_Z, zF = side * (0.16 + 0.24 * k), zK = (zH + zF) / 2;
       ik(H.x, H.y, H.x + Math.cos(a) * 0.82, H.y + Math.sin(a) * 0.82, 0.45, 0.45, 1, K, A);
       place(B.thigh[i], _a.set(H.x, H.y, zH), _b.set(K.x, K.y, zK));
       place(B.shin[i], _a.set(K.x, K.y, zK), _b.set(A.x, A.y, zF));
-      place(B.sock[i], _a.set(lerp(K.x, A.x, 0.8), lerp(K.y, A.y, 0.8), zF), _b.set(A.x, A.y, zF));
       place(B.foot[i], _a.set(A.x - 0.04, A.y, zF), _b.set(A.x + 0.16, A.y - 0.02, zF), 0.033, 0.043);
     }
     for (let i = 0; i < 2; i++) {
@@ -3075,7 +3110,6 @@ function buildRider(team, num, look) {
       place(B.fa[i], _a.set(E.x, E.y, zE), _b.set(Hd.x, Hd.y, zH));
       B.hand[i].position.set(Hd.x, Hd.y, zH);
     }
-    place(B.hips, _a.set(H.x, H.y, -0.075), _b.set(H.x, H.y, 0.075));
     place(B.yoke, _a.set(Sh.x, Sh.y, -0.158), _b.set(Sh.x, Sh.y, 0.158));
     const cx = Math.cos(ta), sy = Math.sin(ta);
     place(B.neck, _a.set(Sh.x + cx * 0.02, Sh.y + sy * 0.02, 0), _b.set(Sh.x + cx * 0.1, Sh.y + sy * 0.1, 0));
@@ -5339,7 +5373,7 @@ function drawPauseMenu() {
   $('pStats').innerHTML = tile('RACE TIME', game.greenT ? fmtClock((p.finished ? p.finishT : game.t) - game.greenT) : '0:00.0') + tile('POSITION', positionOf(p), `of ${riders.length}`)
     + tile('LAP', onPace ? 'PACE' : lap, onPace || game.open ? '' : `of ${game.totalLaps}`) + tile('LAPS TO GO', game.open ? 'OPEN' : toGo || 'LAST', game.open ? 'ride as long as you like' : toGo ? '' : 'lap')
     + tile('EXCHANGES', p.exCount, game.open ? '' : `of ${game.reqEx} required`, exUrgent(p, rawLap) ? 'warn' : '') + tile('ON THE BIKE', `Rider ${p.cur + 1}`, `${buildOf(p) ? buildOf(p) + ' · ' : ''}${barPct(p.energy)}% energy`)
-    + `<div style="grid-column:1/-1"><div class="l">IN THE PIT · ENERGY BACK SO FAR</div><div class="v" style="font-size:15px">${resters(p).map((i) => `Rider ${i + 1} <small>${buildOf(p, i) ? buildOf(p, i) + ' · ' : ''}${barPct(p.legs[i])}%${i === p.nextUp ? (p.pick === null ? ' · coach\'s pick' : ' · your pick') : ''}</small>`).join(' &nbsp; ')}</div></div>`
+    + `<div style="grid-column:1/-1"><div class="l">IN THE PIT · ENERGY BACK SO FAR</div><div class="v" style="font-size:14px;line-height:1.45">${resters(p).map((i) => `Rider ${i + 1} <small>${buildOf(p, i) ? buildOf(p, i) + ' · ' : ''}${barPct(p.legs[i])}%${restLeft(p, i) > 1 ? ` · full in ${Math.floor(restLeft(p, i) / 60)}:${String(Math.floor(restLeft(p, i) % 60)).padStart(2, '0')}` : ''}${i === p.nextUp ? (p.pick === null ? ' · coach\'s pick' : ' · your pick') : ''}</small>`).join('<br/>')}</div></div>`
     + `<div style="grid-column:1/-1"><div class="l">RIDER STATS · SPR END REC HAN EXC</div><div class="v" style="font-size:12px;line-height:1.5;font-variant-numeric:tabular-nums">${p.legs.map((_, i) => `Rider ${i + 1} <small>${buildOf(p, i)}</small> ${['spr', 'end', 'rec', 'han', 'exc'].map((k) => stat(p, k, i)).join(' ')}`).join('<br/>')}</div></div>`;
   const lead = order[0];
   const row = (r, i) => {

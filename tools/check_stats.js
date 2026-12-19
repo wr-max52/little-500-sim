@@ -5,7 +5,8 @@
 //   - Sprint: the Sprinter is not quicker than the Lap Eater over 200 m from tempo,
 //   - Endurance: the Lap Eater does not have more bar left after 5 laps alone in the wind, or the two
 //     ride tempo laps more than half a second apart,
-//   - Recovery: the Workhorse does not get more bar back than the Wild Ace, in the pit and on a wheel,
+//   - Recovery: the Workhorse does not get clearly more bar back than the Wild Ace in 10 minutes in the pit
+//     (20% of the bar or more), or more on a wheel,
 //   - Handles: the same bump does not wobble the Wild Ace less than the Workhorse, or the Wild Ace's odds
 //     on the loose cinders and in the pit lane are not lower,
 //   - Exchange: a 12.3 mph handoff is not inside the Wild Ace's window and outside the Workhorse's, or
@@ -62,8 +63,8 @@ function checks() {
   // --- All 75s: exactly the stock rider.
   const saved = p.roster.map((m) => ({ ...m.stats }));
   for (const m of p.roster) for (const k in m.stats) m.stats[k] = 75;
-  const flat = { sprK: L.sprK(p), cp: L.cpOf(p) / L.CP, risk: L.risk(p), run: L.excRun(p), handHi: L.handHi(p) / C.handHi, rec: [0, 1, 2, 3].map((i) => L.statK(p, 'rec', C.STAT.rec, i)), mount: L.statK(p, 'exc', C.STAT.excMount, p.nextUp) };
-  need([flat.sprK, flat.cp, flat.risk, flat.run, flat.handHi, flat.mount, ...flat.rec].every((v) => v === 1), `an all-75 rider is not the stock rider: ${JSON.stringify(flat)}`);
+  const flat = { sprK: L.sprK(p), cp: L.cpOf(p) / L.CP, risk: L.risk(p), run: L.excRun(p), handHi: L.handHi(p) / C.handHi, rec: [0, 1, 2, 3].map((i) => L.statK(p, 'rec', C.STAT.rec, i)), pit: [0, 1, 2, 3].map((i) => L.statK(p, 'rec', C.STAT.recPit, i)), mount: L.statK(p, 'exc', C.STAT.excMount, p.nextUp) };
+  need([flat.sprK, flat.cp, flat.risk, flat.run, flat.handHi, flat.mount, ...flat.rec, ...flat.pit].every((v) => v === 1), `an all-75 rider is not the stock rider: ${JSON.stringify(flat)}`);
   p.roster.forEach((m, i) => Object.assign(m.stats, saved[i]));
   lines.push('all 75s: every multiplier is exactly 1');
 
@@ -88,13 +89,14 @@ function checks() {
   need(eat.left > spr.left + 5, `Endurance: after 5 laps the Lap Eater has ${eat.left.toFixed(0)}% left, the Sprinter ${spr.left.toFixed(0)}%`);
   need(Math.abs(eat.lapT - spr.lapT) < 0.5, `Endurance: tempo laps differ by ${Math.abs(eat.lapT - spr.lapT).toFixed(2)} s`);
 
-  // --- Recovery in the pit: the Lap Eater rides 10 laps' worth of time while the other three rest from empty.
+  // --- Recovery in the pit: the Lap Eater rides for 10 minutes while the other three rest from empty.
+  // A rider with Recovery 75 must get 600 / restS of the bar back, and the Workhorse clearly more than the Wild Ace.
   p = start(3); alone(p); put(p, 'Lap Eater');
   for (let i = 0; i < 4; i++) if (i !== p.cur) p.legs[i] = 0;
-  for (let i = 0; i < 60 * 10 * C.restLapS; i++) step();
+  for (let i = 0; i < 60 * 600; i++) step();
   const pit = Object.fromEntries(p.roster.map((m, i) => [m.build, (100 * p.legs[i]) / C.wPrime]));
-  lines.push(`recovery, 10 laps in the pit from empty: Workhorse ${pit.Workhorse.toFixed(0)}% · Sprinter ${pit.Sprinter.toFixed(0)}% · Wild Ace ${pit['Wild Ace'].toFixed(0)}%`);
-  need(pit.Workhorse > pit['Wild Ace'] + 3, `Recovery: in the pit the Workhorse got ${pit.Workhorse.toFixed(0)}% back, the Wild Ace ${pit['Wild Ace'].toFixed(0)}%`);
+  lines.push(`recovery, 10 minutes in the pit from empty: Workhorse ${pit.Workhorse.toFixed(0)}% · Sprinter ${pit.Sprinter.toFixed(0)}% · Wild Ace ${pit['Wild Ace'].toFixed(0)}%`);
+  need(pit.Workhorse > pit['Wild Ace'] + 20, `Recovery: in the pit the Workhorse got ${pit.Workhorse.toFixed(0)}% back, the Wild Ace ${pit['Wild Ace'].toFixed(0)}%`);
 
   // --- Recovery on a wheel: 40 s tucked in behind a rider held 0.5 m ahead, from 30% of the bar.
   const wheel = (build) => {
