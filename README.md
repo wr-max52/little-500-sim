@@ -204,6 +204,20 @@ Each build's average speed on the bike is within 2% of the others, a team finish
 - In the HUD, a wind arrow shows the wind relative to you (up is on your back, down is on your nose) with its speed in mph, plus gust warnings and a draft meter.
 - The wind noise in your ears drops when you're in a draft.
 
+## Rain
+
+Pick **Light rain** next to the wind on the menu. It goes with any wind, and the sky changes behind the menu as you pick it.
+
+Rain is for the look only. Grip, drag, the draft and the energy model are the same wet or dry.
+
+- The drops are thin streaks like the air streaks, carried on the same wind. They slant the way the flags fly, lean harder in a gust, and come at you when you ride into them.
+- The sky is a low grey overcast, the light goes flat and the shadows go faint.
+- The cinders and the pit apron go dark, and the gutter runs wet. Nothing stands on the track.
+- Puddles and mud show up on the infield grass, in spots where nothing is standing.
+- Gusts lift no dust off wet cinders.
+- About half the crowd pulls on a poncho and a few put up umbrellas. So do people standing round the infield.
+- You hear a soft hiss of rain under the wind.
+
 ## Look, and how it holds up on a phone
 
 - The stadium is modelled on race day at Bill Armstrong: dark cinders with a packed groove, the truss gantry and START · Little 500 · FINISH banner over the line, checkered banners on the wall, the crimson press box, full aluminum bleachers, numbered jerseys, and pits laid out as on race day: the alternates wait on the apron in front of the fence, some spinning on trainers, each team's coach leans on the fence watching their rider, and the team canopies stand behind it.

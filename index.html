@@ -496,8 +496,9 @@
     </div>
     <div class="col"><h2>RACE <span style="opacity:.6">(the men ride 200 laps, about 2 hours · the women ride 100, about 1:10)</span></h2>
     <div class="seg" id="raceLen"><button data-v="100" class="main">Women's 100</button><button data-v="200" class="main sel">Men's 200</button><button data-v="5">Last 5</button><button data-v="10">Last 10</button><button data-v="0">Open track</button></div>
-    <h2>WIND</h2>
+    <h2>WEATHER <span style="opacity:.6">(rain is light: it changes the look, not the riding)</span></h2>
     <div class="seg" id="windSel"><button data-v="calm">Calm</button><button data-v="breezy" class="sel">Breezy</button><button data-v="gusty">Gusty</button></div>
+    <div class="seg" id="skySel" style="margin-top:6px"><button data-v="dry" class="sel">Dry</button><button data-v="rain">Light rain</button></div>
     <button class="big" id="go">TO THE LINE <small class="deskOnly">Enter ↵</small><span class="goSub" id="goSub"></span></button>
     <div class="how">
       <h2>CONTROLS</h2>
@@ -1966,7 +1967,10 @@ function pixTex(w, h, fn, repeat = true) {
 // ---------- Sky ----------
 // Painted once into an equirect map: blue falling to haze at the horizon, a sun glow and fair-weather
 // cumulus. The same map lights the scene, so paint and aluminum pick up real sky reflections.
-{
+// The rain sky is the same map painted as a low grey overcast: no blue, the sun only a pale patch.
+// It is painted the first time rain is picked (see setRain).
+const RAIN_HAZE = [0.64, 0.67, 0.7];
+function paintSky(rain) {
   const w = Q.sky, h = w / 2;
   const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d');
   const img = x.createImageData(w, h), d = img.data;
@@ -1977,7 +1981,18 @@ function pixTex(w, h, fn, repeat = true) {
     const el = (0.5 - (j + 0.5) / h) * Math.PI, dy = Math.sin(el), cy = Math.cos(el);
     for (let i = 0; i < w; i++, k += 4) {
       let r, g, b;
-      if (dy < 0) { const t = sstep(0, -0.25, dy); r = lerp(HAZE[0], 0.36, t); g = lerp(HAZE[1], 0.40, t); b = lerp(HAZE[2], 0.30, t); }
+      if (rain) {
+        if (dy < 0) { const t = sstep(0, -0.25, dy); r = lerp(RAIN_HAZE[0], 0.3, t); g = lerp(RAIN_HAZE[1], 0.33, t); b = lerp(RAIN_HAZE[2], 0.27, t); }
+        else {
+          const dx = cy * ca[i], dz = cy * sa[i];
+          const q = 1.2 / (dy + 0.22), px = dx * q + 40, pz = dz * q + 40;
+          const n = vnoise(px, pz) * 0.55 + vnoise(px * 2.3, pz * 2.3) * 0.3 + vnoise(px * 5.1, pz * 5.1) * 0.15;
+          const sd = Math.max(0, dx * SUN_DIR.x + dy * SUN_DIR.y + dz * SUN_DIR.z);
+          const l = 1 + (n - 0.5) * 0.3 * sstep(0, 0.2, dy) + Math.pow(sd, 5) * 0.12, t = Math.pow(dy, 0.6);   // heavier cloud bellies, a pale patch where the sun is
+          r = lerp(RAIN_HAZE[0], 0.71, t) * l; g = lerp(RAIN_HAZE[1], 0.73, t) * l; b = lerp(RAIN_HAZE[2], 0.76, t) * l;
+        }
+      }
+      else if (dy < 0) { const t = sstep(0, -0.25, dy); r = lerp(HAZE[0], 0.36, t); g = lerp(HAZE[1], 0.40, t); b = lerp(HAZE[2], 0.30, t); }
       else {
         const dx = cy * ca[i], dz = cy * sa[i];
         const t = Math.pow(dy, 0.5);
@@ -1995,8 +2010,13 @@ function pixTex(w, h, fn, repeat = true) {
   }
   x.putImageData(img, 0, 0);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.mapping = THREE.EquirectangularReflectionMapping;
-  scene.background = t; scene.environment = t; scene.environmentIntensity = 0.55;
+  return t;
 }
+const SKY = { dry: paintSky(false), rain: null };
+scene.background = scene.environment = SKY.dry; scene.environmentIntensity = 0.55;
+// Things that are only there in the rain (the rain itself, puddles, mud, ponchos, umbrellas). setRain shows and hides them.
+const rainOnly = [];
+const wetOnly = (o) => { o.visible = false; rainOnly.push(o); return o; };
 
 // ---------- Geometry helpers ----------
 function paint(g, fn) {   // per-vertex colour from position
@@ -2090,9 +2110,11 @@ const cinderTex = pixTex(Q.tex, Q.tex, (u, vv, o) => {
   if (grit > 0.985) l += 0.12;                         // pale flecks of ash
   o[0] = l * 1.08; o[1] = l * 0.98; o[2] = l * 0.9;
 });
-ribbon(0, W, 0.03, new THREE.MeshStandardMaterial({ map: cinderTex, bumpMap: cinderTex, bumpScale: 1.2, roughness: 0.96, envMapIntensity: 0.5 }), 420, true);
+const trackMat = new THREE.MeshStandardMaterial({ map: cinderTex, bumpMap: cinderTex, bumpScale: 1.2, roughness: 0.96, envMapIntensity: 0.5 });
+ribbon(0, W, 0.03, trackMat, 420, true);
 const concreteTex = pixTex(256, 256, (u, v, o) => { const l = 0.66 + 0.14 * (fbm(u, v, 4, 4) - 0.5) + 0.07 * (Math.random() - 0.5); o[0] = l * 1.02; o[1] = l; o[2] = l * 0.95; });
 const curbMat = new THREE.MeshStandardMaterial({ map: concreteTex, roughness: 0.85 });
+let gutterMat;
 ribbon(-0.32, 0, 0.09, curbMat);                                                                   // inside curb
 // Gutter: a poured concrete channel inside the curb. It is dished and damp down the middle, jointed every
 // 2 m, with cinders washed in against the curb and the infield grass creeping over the far edge.
@@ -2115,7 +2137,8 @@ ribbon(-0.32, 0, 0.09, curbMat);                                                
     o[0] = r; o[1] = g; o[2] = b;
   });
   gutterTex.repeat.x = Math.round(S / 8) / (S / 8);                            // a whole number of tiles round the lap, so no seam
-  ribbon(-1.5, -0.32, 0.025, new THREE.MeshStandardMaterial({ map: gutterTex, bumpMap: gutterTex, bumpScale: 0.8, roughness: 0.93, envMapIntensity: 0.4 }), 400, true);
+  gutterMat = new THREE.MeshStandardMaterial({ map: gutterTex, bumpMap: gutterTex, bumpScale: 0.8, roughness: 0.93, envMapIntensity: 0.4 });
+  ribbon(-1.5, -0.32, 0.025, gutterMat, 400, true);
   // Drainage grates in Turns 1 and 3: cast iron in a concrete collar, bars across the gutter.
   const grateTex = canvasTex(256, 160, (x, w, h) => {
     x.fillStyle = '#8d8a7e'; x.fillRect(0, 0, w, h);                           // collar
@@ -2143,7 +2166,8 @@ ribbon(-0.32, 0, 0.09, curbMat);                                                
 ribbon(W, W + 0.14, 0.045, new THREE.MeshStandardMaterial({ color: 0xeeeeea, roughness: 0.9 }));   // outside line
 // The pit apron out to the fence is cinders too: looser and a shade paler than the racing surface, scuffed by feet.
 const apronTex = pixTex(256, 256, (u, v, o) => { const n = fbm(u, v, 5, 4), grit = Math.random(); let l = 0.37 + 0.09 * (n - 0.5) + 0.16 * (grit - 0.5); if (grit > 0.985) l += 0.12; o[0] = l * 1.08; o[1] = l * 0.98; o[2] = l * 0.9; });
-ribbon(W + 0.14, WALL_U, 0.02, new THREE.MeshStandardMaterial({ map: apronTex, bumpMap: apronTex, bumpScale: 1.2, roughness: 0.97, envMapIntensity: 0.5 }), 400, true); // pit apron
+const apronMat = new THREE.MeshStandardMaterial({ map: apronTex, bumpMap: apronTex, bumpScale: 1.2, roughness: 0.97, envMapIntensity: 0.5 });
+ribbon(W + 0.14, WALL_U, 0.02, apronMat, 400, true); // pit apron
 // Outer wall: padding and banners
 {
   const padTex = canvasTex(2048, 128, (x, w, h) => {
@@ -2234,11 +2258,27 @@ const crowdHeadGeo = (() => { const g = new THREE.SphereGeometry(0.105, 8, 6); g
 const crowdMat = new THREE.MeshLambertMaterial({ vertexColors: true });
 const SHIRTS = ['#9b1010', '#9b1010', '#a81414', '#b61d1d', '#c22626', '#ffffff', '#f6f6f2', '#f1ecdf', '#f1ecdf', '#ffffff', '#e9e9e9', '#2d2f36', '#4a4d55', '#8b9099', '#2f4d8a', '#5e86c1', '#e8c64a', '#e58a2e', '#4c8a54', '#7b4a9c', '#e79ab8', '#3fa7a3', '#c9b796'];
 const SKINS = ['#f1c7a5', '#e0ac85', '#c68a62', '#8d5a3b', '#5e3a26', '#f6d6bd'];
+// Rain gear for the stands: about half the crowd pulls on a poncho (a drape and a hood over the same
+// seat) and a few put an umbrella up. Both are instanced like the crowd and only drawn in the rain.
+const ponchoGeo = (() => {
+  const drape = new THREE.CylinderGeometry(0.1, 0.3, 0.56, 8, 1, true); drape.scale(1, 1, 0.8); drape.translate(0, 0.31, 0.03);
+  const hood = new THREE.SphereGeometry(0.13, 8, 6, Math.PI / 2 + 0.75, Math.PI * 2 - 1.5); hood.translate(0, 0.685, -0.005);   // open at the face (+z)
+  return mergeGeos([flat(drape, 1), flat(hood, 0.93)]);
+})();
+const umbrellaGeo = (() => {
+  const top = new THREE.ConeGeometry(0.5, 0.17, 8, 1, true); top.translate(0, 1.13, 0.12);
+  const shaft = new THREE.CylinderGeometry(0.012, 0.012, 0.6, 5); shaft.translate(0, 0.83, 0.12);
+  return mergeGeos([flat(top, 1), flat(shaft, 0.2)]);
+})();
+const rainGearMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+const PONCHOS = ['#e9eef2', '#e9eef2', '#dfe7ee', '#f4f4ee', '#f2d83a', '#f2d83a', '#a81414', '#c22626', '#2f5fa8', '#3f8f5a', '#e8892e', '#3a3d44'];
+const UMBRELLAS = ['#17181b', '#17181b', '#8f0a0a', '#f3eee0', '#1d2a44', '#c22626', '#2f6b3a'];
 let crowdSeats = [];
 function flushCrowd() {
   const n = crowdSeats.length; if (!n) return;
   const bodies = new THREE.InstancedMesh(crowdBodyGeo, crowdMat, n), heads = new THREE.InstancedMesh(crowdHeadGeo, crowdMat, n);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), c = new THREE.Color(), sc = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+  const ponchos = [], umbrellas = [];
   crowdSeats.forEach((p, i) => {
     const standing = Math.random() < 0.4;
     q.setFromAxisAngle(up, p.yaw + rand(-0.35, 0.35));
@@ -2246,8 +2286,17 @@ function flushCrowd() {
     m.compose(p.v, q, sc); bodies.setMatrixAt(i, m); heads.setMatrixAt(i, m);
     bodies.setColorAt(i, c.set(SHIRTS[(Math.random() * SHIRTS.length) | 0]).multiplyScalar(rand(0.72, 1)));
     heads.setColorAt(i, c.set(SKINS[(Math.random() * SKINS.length) | 0]).multiplyScalar(rand(0.85, 1)));
+    const gear = Math.random();
+    if (gear < 0.5) ponchos.push([m.clone(), c.set(PONCHOS[(Math.random() * PONCHOS.length) | 0]).multiplyScalar(rand(0.82, 1)).getHex()]);
+    else if (gear < 0.56) umbrellas.push([m.clone(), c.set(UMBRELLAS[(Math.random() * UMBRELLAS.length) | 0]).getHex()]);
   });
   scene.add(bodies, heads); crowdSeats = [];
+  for (const [list, geo] of [[ponchos, ponchoGeo], [umbrellas, umbrellaGeo]]) {
+    if (!list.length) continue;
+    const im = new THREE.InstancedMesh(geo, rainGearMat, list.length);
+    list.forEach(([mx, hex], i) => { im.setMatrixAt(i, mx); im.setColorAt(i, c.setHex(hex)); });
+    scene.add(wetOnly(im));
+  }
 }
 // A bank of bleachers. Local frame: the front edge runs along x at z = 0 and the rows climb toward -z.
 function addStand(len, rows, x, z, rotY, { depth = 0.85, rise = 0.42, h0 = 0.5, fill = 0.8, treads = benchMat } = {}) {
@@ -3170,6 +3219,121 @@ function updateSpray(dt) {
 }
 for (let i = 0; i < 18; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: dustTex, transparent: true, depthWrite: false, opacity: 0 })); s.visible = false; scene.add(s); dust.push({ s, life: 0 }); }
 
+// ---------- Rain (light, and only for the look of it) ----------
+// Rain changes nothing about the riding: grip, drag and the draft are the same wet or dry. What it
+// changes is what you see. Drops fall as thin streaks like the wind streaks and are carried on the same
+// wind, so they slant the way the flags fly and lean harder in a gust. The sky closes over, the light
+// goes flat, the cinders go dark, the gutter runs wet, puddles and mud show up on the infield grass
+// (never on the track), there is no dust, and people pull on ponchos or put up umbrellas.
+const weather = { rain: false };
+const NRAIN = PHONE ? 520 : 900, RAIN_R = 15, RAIN_H = 11, RAIN_FALL = 8.5, RAIN_BLUR = 0.05;
+const rain = { p: new Float32Array(NRAIN * 3), k: new Float32Array(NRAIN), pos: new Float32Array(NRAIN * 6), col: new Float32Array(NRAIN * 6), geo: new THREE.BufferGeometry(), cx: 0, cy: 0, cz: 0, vx: 0, vy: 0, vz: 0 };
+for (let i = 0; i < NRAIN; i++) {
+  rain.p[i * 3] = rand(-RAIN_R, RAIN_R); rain.p[i * 3 + 1] = rand(0, RAIN_H); rain.p[i * 3 + 2] = rand(-RAIN_R, RAIN_R); rain.k[i] = rand(0.85, 1.15);
+  const b = rand(0.35, 0.8), j = i * 6; rain.col[j] = b * 0.9; rain.col[j + 1] = b * 0.95; rain.col[j + 2] = b;   // the head of each streak; the tail fades to nothing
+}
+rain.geo.setAttribute('position', new THREE.BufferAttribute(rain.pos, 3));
+rain.geo.setAttribute('color', new THREE.BufferAttribute(rain.col, 3));
+const rainLines = wetOnly(new THREE.LineSegments(rain.geo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })));
+rainLines.frustumCulled = false; scene.add(rainLines);
+const wrapR = (d) => ((((d + RAIN_R) % (2 * RAIN_R)) + 2 * RAIN_R) % (2 * RAIN_R)) - RAIN_R;
+function updateRain(dt) {
+  if (!weather.rain || dt <= 0) return;
+  // The drops live in a box that follows the camera. Each streak is drawn as the drop moves past the
+  // camera, so at speed the rain comes at you, the same way the wind streaks do.
+  const c = camera.position, p = rain.p, pos = rain.pos;
+  let vx = (c.x - rain.cx) / dt, vy = (c.y - rain.cy) / dt, vz = (c.z - rain.cz) / dt;
+  if (Math.hypot(vx, vy, vz) > 40) vx = vy = vz = 0;   // a camera cut, not a move
+  const e = 1 - Math.exp(-dt * 6);
+  rain.vx = lerp(rain.vx, vx, e); rain.vy = lerp(rain.vy, vy, e); rain.vz = lerp(rain.vz, vz, e);
+  rain.cx = c.x; rain.cy = c.y; rain.cz = c.z;
+  const y0 = Math.max(0, c.y - RAIN_H * 0.6);
+  for (let i = 0; i < NRAIN; i++) {
+    const ix = i * 3, j = i * 6, fall = RAIN_FALL * rain.k[i];
+    p[ix] = c.x + wrapR(p[ix] + wind.x * dt - c.x); p[ix + 2] = c.z + wrapR(p[ix + 2] + wind.z * dt - c.z);
+    p[ix + 1] = y0 + ((((p[ix + 1] - fall * dt - y0) % RAIN_H) + RAIN_H) % RAIN_H);
+    pos[j] = p[ix]; pos[j + 1] = p[ix + 1]; pos[j + 2] = p[ix + 2];
+    pos[j + 3] = p[ix] - (wind.x - rain.vx) * RAIN_BLUR; pos[j + 4] = p[ix + 1] + (fall + rain.vy) * RAIN_BLUR; pos[j + 5] = p[ix + 2] - (wind.z - rain.vz) * RAIN_BLUR;
+  }
+  rain.geo.attributes.position.needsUpdate = true;
+}
+// Puddles and mud on the infield grass. blocked(x, z, r) says whether something already stands there.
+// A puddle is a patch of churned mud with standing water in the middle of it; the rest are bare mud
+// where feet have worn the grass through. They stay inside the gutter, so none is ever on the track.
+function buildWetGround(blocked) {
+  const N = 4, T = 128;   // four outlines, one tile each
+  const shapes = Array.from({ length: N }, () => [rand(0, 6.28), rand(0, 6.28), rand(0, 6.28)]);
+  const edge = (k, th) => 0.6 + 0.13 * Math.sin(2 * th + shapes[k][0]) + 0.09 * Math.sin(3 * th + shapes[k][1]) + 0.06 * Math.sin(5 * th + shapes[k][2]);
+  const atlas = (px) => {
+    const c = document.createElement('canvas'); c.width = T * N; c.height = T; const x = c.getContext('2d'), img = x.createImageData(T * N, T), d = img.data;
+    for (let k = 0; k < N; k++) for (let j = 0; j < T; j++) for (let i = 0; i < T; i++) {
+      const a = (i + 0.5) / T * 2 - 1, b = (j + 0.5) / T * 2 - 1, o = px(k, Math.hypot(a, b), Math.atan2(b, a), (k * T + i) / T, j / T), q = (j * T * N + k * T + i) * 4;
+      d[q] = o[0] * 255; d[q + 1] = o[1] * 255; d[q + 2] = o[2] * 255; d[q + 3] = o[3] * 255;
+    }
+    x.putImageData(img, 0, 0);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = ANISO; return t;
+  };
+  const mudTex = atlas((k, rho, th, u, v) => {
+    const n = fbm(u, v, 6, 3), l = 0.75 + 0.5 * n + 0.12 * (Math.random() - 0.5), e = edge(k, th) * (1.25 + 0.18 * (n - 0.5));
+    return [0.33 * l, 0.25 * l, 0.16 * l, sstep(e, e - 0.34, rho) * (0.8 + 0.2 * n)];
+  });
+  const waterTex = atlas((k, rho, th) => { const e = edge(k, th) * 0.86; return [0.6, 0.62, 0.64, sstep(e, e - 0.07, rho) * 0.9]; });
+  const spots = [], want = Math.round(86 * (PHONE ? 0.7 : 1));
+  for (let n = 0; n < 3000 && spots.length < want; n++) {
+    const pond = spots.length % 5 < 3, r = pond ? rand(0.9, 2.1) : rand(0.5, 1.2);
+    const u = -(pond ? 2.6 : 2) - r - (pond ? 15 : 5) * Math.random() ** 1.7, o = tp(rand(0, S), u);
+    if (Math.abs(Math.abs(o.x) - 53) < 4 && Math.abs(o.z) < 6) continue;   // the goal mouths
+    if (blocked(o.x, o.z, r * 1.25) || spots.some((q) => Math.hypot(q.x - o.x, q.z - o.z) < (q.r + r) * 1.05)) continue;
+    spots.push({ x: o.x, z: o.z, r, pond, rot: rand(0, 6.28), asp: rand(0.55, 1), k: (Math.random() * N) | 0 });
+  }
+  const sheet = (list, y, size) => {
+    const pos = [], uv = [], idx = [];
+    list.forEach((q, i) => {
+      const cs = Math.cos(q.rot), sn = Math.sin(q.rot), a = q.r * size, b = a * q.asp;
+      for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { pos.push(q.x + sx * a * cs - sz * b * sn, y, q.z + sx * a * sn + sz * b * cs); uv.push((q.k + (sx + 1) / 2) / N, (sz + 1) / 2); }
+      idx.push(i * 4, i * 4 + 2, i * 4 + 1, i * 4, i * 4 + 3, i * 4 + 2);
+    });
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+    return g;
+  };
+  const decal = { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 };
+  const mud = new THREE.Mesh(sheet(spots, 0.032, 1.3), new THREE.MeshStandardMaterial({ map: mudTex, roughness: 0.62, envMapIntensity: 0.7, ...decal }));
+  const water = new THREE.Mesh(sheet(spots.filter((q) => q.pond), 0.038, 1), new THREE.MeshStandardMaterial({ map: waterTex, roughness: 0.04, metalness: 0.75, envMapIntensity: 1.5, ...decal }));
+  mud.receiveShadow = water.receiveShadow = true; mud.renderOrder = 1; water.renderOrder = 2;
+  scene.add(wetOnly(mud), wetOnly(water));
+}
+// Ponchos for the people standing round the infield: a drape from the shoulders to the knee and a hood,
+// set over the figure (who faces +x), one instance each.
+const folkPonchoGeo = (() => {
+  const drape = new THREE.LatheGeometry([[0.37, 0.62], [0.34, 1.08], [0.275, 1.42], [0.1, 1.51]].map(([r, y]) => new THREE.Vector2(r, y)), 10); drape.scale(0.74, 1, 1);   // over the shoulders and upper arms, down to the knee
+  const hood = new THREE.SphereGeometry(0.135, 10, 7, Math.PI + 0.8, Math.PI * 2 - 1.6); hood.translate(-0.01, 1.615, 0);   // open at the face (+x)
+  return mergeGeos([flat(drape, 1), flat(hood, 0.93)]);
+})();
+function buildFolkPonchos(list) {
+  if (!list.length) return;
+  const im = new THREE.InstancedMesh(folkPonchoGeo, rainGearMat, list.length), m = new THREE.Matrix4(), q = new THREE.Quaternion(), c = new THREE.Color(), v = new THREE.Vector3(), sc = new THREE.Vector3();
+  list.forEach((f, i) => { m.compose(v.set(f.x, f.y, f.z), q.setFromAxisAngle(UPV, f.yaw), sc.set(...f.size)); im.setMatrixAt(i, m); im.setColorAt(i, c.set(PONCHOS[(Math.random() * PONCHOS.length) | 0]).multiplyScalar(rand(0.85, 1))); });
+  im.castShadow = true; scene.add(wetOnly(im));
+}
+let rainGain = null;
+function setRain(on) {
+  on = !!on; weather.rain = on;
+  if (on && !SKY.rain) SKY.rain = paintSky(true);
+  scene.background = scene.environment = on ? SKY.rain : SKY.dry; scene.environmentIntensity = on ? 0.8 : 0.55;
+  const hz = on ? RAIN_HAZE : HAZE;
+  scene.fog.color.setRGB(hz[0], hz[1], hz[2], THREE.SRGBColorSpace); scene.fog.near = on ? 90 : 180; scene.fog.far = on ? 600 : 950;
+  // Overcast: most of the light comes off the whole sky, the sun is weak and its shadows are faint.
+  sun.intensity = on ? 0.85 : 3.1; sun.color.set(on ? 0xe6eaee : 0xfff0d8); sun.shadow.intensity = on ? 0.55 : 1;
+  hemi.intensity = on ? 1.2 : 0.55; hemi.color.set(on ? 0xd5dbe1 : 0xd6e6ff);
+  // Wet cinders: darker, with a little sheen. The apron is cinders too. The gutter runs with water.
+  for (const m of [trackMat, apronMat]) { m.color.setScalar(on ? 0.5 : 1); m.roughness = on ? 0.74 : m === trackMat ? 0.96 : 0.97; m.envMapIntensity = on ? 0.9 : 0.5; }
+  gutterMat.color.setScalar(on ? 0.66 : 1); gutterMat.roughness = on ? 0.4 : 0.93; gutterMat.envMapIntensity = on ? 1.1 : 0.4;
+  ground.material.color.setScalar(on ? 0.84 : 1);
+  for (const o of rainOnly) o.visible = on;
+  for (const b of $('skySel').querySelectorAll('button')) b.classList.toggle('sel', (b.dataset.v === 'rain') === on);
+  if (rainGain) rainGain.gain.setTargetAtTime(on ? 0.05 : 0, actx.currentTime, 0.4);
+}
+
 // Flags: a row on top of the main stand, flags on the Tardy Center, the flag stand, corner flags.
 // They all stream downwind and flap harder in gusts.
 const flags = [], teamFlags = [];   // teamFlags: the row on the main stand, one in each racing team's color
@@ -3558,12 +3722,23 @@ function buildPits() {
     else { o.shorts = pick(SHORTS); cap(0.3); if (chance(0.2)) { o.pose = 'cheer'; o.ph = rand(0, 6.28); } }                      // a fan
     return o;
   };
+  const ponchoed = [];
   const built = folk.map((q) => {
-    const p = buildFolk(typeof q.shirt === 'string' ? dress(q.shirt) : q.shirt);
+    const o = typeof q.shirt === 'string' ? dress(q.shirt) : q.shirt, p = buildFolk(o);
     p.root.position.set(q.x, q.y + 0.02, q.z); p.root.rotation.y = q.yaw - Math.PI / 2;   // a person faces +x, the frame's forward is +z
+    if (typeof q.shirt === 'string' && !o.pose && !o.prop && chance(0.55)) ponchoed.push({ x: q.x, y: q.y + 0.02, z: q.z, yaw: q.yaw - Math.PI / 2, size: o.size });   // in the rain: anyone just standing about
     return p.root;
   });
   scene.add(bakeStatic(built));
+  buildFolkPonchos(ponchoed);
+  // Where the rain can pool: anywhere on the infield that nothing stands on (1 m cells under every prop and person).
+  {
+    const taken = new Set(), mark = (x, z) => taken.add(Math.round(x) + ',' + Math.round(z)), pp = props.geometry.attributes.position;
+    for (let i = 0; i < pp.count; i++) mark(pp.getX(i), pp.getZ(i));
+    for (const q of folk) mark(q.x, q.z);
+    for (const [s0, u0] of [[55.2, -3.6], [LINE + 1, -3.4], [LINE, -0.95]]) { const o = tp(s0, u0); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) mark(o.x + a, o.z + b); }   // the bison, the starter's stand, the gantry leg
+    buildWetGround((x, z, r) => { const k = Math.ceil(r + 0.6), x0 = Math.round(x), z0 = Math.round(z); for (let a = -k; a <= k; a++) for (let b = -k; b <= k; b++) if (taken.has((x0 + a) + ',' + (z0 + b))) return true; return false; });
+  }
 
   // The bison, in front of the camera tower, right on the inside of the front straight.
   mascot = buildBison();
@@ -5022,7 +5197,7 @@ addEventListener('keydown', (e) => {
 const buzz = (ms) => { try { navigator.vibrate?.(ms); } catch {} };
 
 // ---------- Audio (synthesized: wind in your ears, crowd, horn) ----------
-let actx = null, windGain, windFilt, crowdGain;
+let actx = null, windGain, windFilt, crowdGain;   // rainGain is declared with the rain
 function noiseBuffer(sec) { const b = actx.createBuffer(1, actx.sampleRate * sec, actx.sampleRate); const d = b.getChannelData(0); let last = 0; for (let i = 0; i < d.length; i++) { last = last * 0.97 + (Math.random() * 2 - 1) * 0.03; d[i] = last * 6 + (Math.random() * 2 - 1) * 0.15; } return b; }
 function initAudio() {
   if (actx) { actx.resume(); return; }
@@ -5035,6 +5210,9 @@ function initAudio() {
   const c = actx.createBufferSource(); c.buffer = noiseBuffer(4); c.loop = true;
   const cf = actx.createBiquadFilter(); cf.type = 'lowpass'; cf.frequency.value = 1100;
   crowdGain = actx.createGain(); crowdGain.gain.value = 0.05; c.connect(cf).connect(crowdGain).connect(master); c.start();
+  const rn = actx.createBufferSource(); rn.buffer = noiseBuffer(2.3); rn.loop = true;   // light rain: a soft hiss
+  const rf = actx.createBiquadFilter(); rf.type = 'highpass'; rf.frequency.value = 2600;
+  rainGain = actx.createGain(); rainGain.gain.value = weather.rain ? 0.05 : 0; rn.connect(rf).connect(rainGain).connect(master); rn.start();
   musicInit(master);
 }
 
@@ -5438,7 +5616,7 @@ function drawMini() {
 }
 
 // ---------- Game flow ----------
-const game = { state: 'menu', t: 0, control: false, greenT: 0, teamIdx: 0, race: 'M', year: Math.max(...fieldYears('M')), windKind: 'breezy', endT: 0, totalLaps: 200, women: false, fieldPick: 'men', sprintLaps: 0, open: false, lapBase: 0, sprintIn: null, reqEx: 10, winner: null, white: false, exClip: null, exHold: false };
+const game = { state: 'menu', t: 0, control: false, greenT: 0, teamIdx: 0, race: 'M', year: Math.max(...fieldYears('M')), windKind: 'breezy', rain: false, endT: 0, totalLaps: 200, women: false, fieldPick: 'men', sprintLaps: 0, open: false, lapBase: 0, sprintIn: null, reqEx: 10, winner: null, white: false, exClip: null, exHold: false };
 
 // Qualifying order and pit picks. You're P3, so P1 and P2 pick before you; the rest pick after.
 // Qualifications: four timed laps, one rider each, with three exchanges at the line. The fastest time
@@ -5564,7 +5742,7 @@ function syncMenu() {
   $('fieldNote').classList.toggle('warn', over);
   goSub();
 }
-for (const id of ['raceLen', 'windSel']) for (const b of $(id).querySelectorAll('button')) b.onclick = () => { $(id).querySelectorAll('button').forEach((x) => x.classList.remove('sel')); b.classList.add('sel'); if (id === 'raceLen') syncMenu(); };
+for (const id of ['raceLen', 'windSel', 'skySel']) for (const b of $(id).querySelectorAll('button')) b.onclick = () => { $(id).querySelectorAll('button').forEach((x) => x.classList.remove('sel')); b.classList.add('sel'); if (id === 'raceLen') syncMenu(); if (id === 'skySel') setRain(b.dataset.v === 'rain'); };   // the sky changes behind the menu as you pick it
 // Pressing the toggle is your word: with a full race picked it moves that race to match (the women's is 100 laps, the men's 200).
 for (const b of $('fieldSel').querySelectorAll('button')) b.onclick = () => {
   game.fieldPick = b.dataset.v;
@@ -5596,6 +5774,7 @@ function startRace() {
   endSprintIn();
   game.windKind = $('windSel').querySelector('.sel').dataset.v;
   setupWind(game.windKind);
+  game.rain = $('skySel').querySelector('.sel').dataset.v === 'rain'; setRain(game.rain);
   clearRiders();
   // Qualifying order (you're P3, outside of row 1). P1/P2 picked pits before you; the rest pick after.
   if (!game.grid || game.grid[2] !== TEAMS[game.teamIdx]) rollGrid();
@@ -5795,7 +5974,7 @@ function snapLine() {
     for (const [k, v] of Object.entries(r)) if (v === null || typeof v !== 'object') o[k] = v;
     return { ...o, team: r.team, jerseyTeam: r.jerseyTeam, roster: r.roster, legs: [...r.legs], ai: { ...r.ai }, set: { ...r.set }, lapCross: [...r.lapCross] };
   };
-  return { t: game.t, greenT: game.greenT, leadLap: game.leadLap, windKind: game.windKind, wind: { ...wind, ph: [...wind.ph] }, pace: { ...pace }, riders: riders.map(riderSnap) };
+  return { t: game.t, greenT: game.greenT, leadLap: game.leadLap, windKind: game.windKind, rain: game.rain, wind: { ...wind, ph: [...wind.ph] }, pace: { ...pace }, riders: riders.map(riderSnap) };
 }
 function restartAtLine() {
   const s = game.lineSnap;
@@ -5803,6 +5982,7 @@ function restartAtLine() {
   setPaused(false);
   clearFinish(); clearRiders(); hideExCard();
   game.windKind = s.windKind; Object.assign(wind, s.wind, { ph: [...s.wind.ph] });
+  game.rain = !!s.rain; setRain(game.rain);
   for (const o of s.riders) {
     const r = new Rider(o.team, o.grid, o.isPlayer);
     Object.assign(r, o, { legs: [...o.legs], ai: { ...o.ai }, set: { ...o.set }, lapCross: [...o.lapCross] });
@@ -6078,7 +6258,7 @@ function podiumFrame(dt) {
   camera.setViewOffset(innerWidth, innerHeight, wide ? (innerWidth - pr.left) / 2 : 0, wide ? 0 : (innerHeight - pr.top) / 2, innerWidth, innerHeight);
   camera.updateProjectionMatrix();
   sun.target.position.set(POD.x, 0, POD.z); sun.position.copy(sun.target.position).addScaledVector(SUN_DIR, 70);
-  updateFlags(dt); updateTrees(); musicUpdate(dt);
+  updateFlags(dt); updateTrees(); updateRain(dt); musicUpdate(dt);
   renderer.render(scene, camera);
 }
 function clearFinish() {
@@ -6141,7 +6321,7 @@ function finish() {
     </div>
     <h2>FINISHING ORDER</h2>
     <table>${rows}</table>
-    <div class="note">Order at the checkered flag, with penalties counted as time. Wind: ${game.windKind}.${p.exShort ? ` You were ${p.exShort} exchange${p.exShort > 1 ? 's' : ''} short of the ${game.reqEx} required: +${p.exShort * CFG.exPenaltySec} s.` : ''}</div>
+    <div class="note">Order at the checkered flag, with penalties counted as time. Wind: ${game.windKind}${game.rain ? ', light rain' : ''}.${p.exShort ? ` You were ${p.exShort} exchange${p.exShort > 1 ? 's' : ''} short of the ${game.reqEx} required: +${p.exShort * CFG.exPenaltySec} s.` : ''}</div>
     <button class="big" id="again">RIDE IT AGAIN</button><button class="ghost" id="lineAgain">⟲ Restart at the line <small class="deskOnly">L</small></button><button class="ghost" id="toMenu">Change team / settings</button>`;
   // The podium scene behind the stats: the bikes are parked, the teams are on the steps.
   for (const r of riders) { r.model.root.visible = false; r.model.body.visible = false; r.wake.visible = false; }
@@ -6357,6 +6537,7 @@ function render(dt) {
     const f = tp(focus.d, focus.u); sun.target.position.set(f.x, 0, f.z); sun.position.copy(sun.target.position).addScaledVector(SUN_DIR, 70);
     if (cine) updateWreckCam(game.rdt || dt); else if (game.finCine) updateFinishCam(game.rdt || dt); else updateCamera(dt, focus);
   }
+  updateRain(dt);
   // Audio: the wind you hear is the air you push through. Drafting goes quiet.
   if (actx && player && windGain) {
     const air = Math.hypot(player.vaAlong, player.vaLat) * (1 - player.draft * 1.4);
@@ -6424,7 +6605,7 @@ function updateStreaks(dt) {
 }
 function updateDust(dt) {
   if (!player) return;
-  const rate = clamp((wind.speed - 2.5) / 5, 0, 1) * (0.6 + wind.gust * 2.5);
+  const rate = weather.rain ? 0 : clamp((wind.speed - 2.5) / 5, 0, 1) * (0.6 + wind.gust * 2.5);   // wet cinders raise no dust
   for (const d of dust) {
     if (d.life <= 0) {
       if (Math.random() < rate * dt * 0.8) {
@@ -6491,7 +6672,7 @@ function menuCam(dt) {
   const a = game.t * 0.05;
   camera.position.set(Math.cos(a) * 108, 19 + 5 * Math.sin(a * 2), Math.sin(a) * 88); camera.up.set(0, 1, 0); camera.lookAt(0, 4, 0);
   sun.target.position.set(0, 0, 0); sun.position.copy(SUN_DIR).multiplyScalar(70); cam.fovBoost = 0; setFov();
-  updateFlags(dt); updateTrees(); musicUpdate(dt);
+  updateFlags(dt); updateTrees(); updateRain(dt); musicUpdate(dt);
   renderer.render(scene, camera);
 }
 function resize() { renderer.setSize(innerWidth, innerHeight, false); setFov(); }
@@ -6502,7 +6683,7 @@ loop();
 requestAnimationFrame(() => requestAnimationFrame(() => window.__bootReady()));
 
 // Test hook (used by the headless check script; harmless in play)
-window.__l5 = { THREE, scene, paceCar, setPaceCar, PACE_CARS, setYear, yearField, fieldYears, rollGrid, buildMenu, L500, get TEAMS() { return TEAMS; }, tp, get mascot() { return mascot; }, buildRider, buildPerson, simStep, STEP, aiCrash, pitCrew, runnerGap, pull, get podium() { return podium; }, skipFinish, rideOn, music, TRACKS, ahead, finishRider, signalExchange, pickRider, atPit, pitRel, Q, renderer, get pixelRatio() { return pixelRatio; }, cam, camera, exDist, EX, game, input, get order() { return order; }, get riders() { return riders; }, get player() { return player; }, wind, CFG, startRace, skipSprintIn, skipToLap, lapPos, WAIT_U, gradeHandoff, LAUNCH, raceLaps, pitLapPos, S, LINE, BUILDS, stat, statK, sprK, cpOf, risk, excRun, handHi, coachPick, get CP() { return CP; },
+window.__l5 = { THREE, scene, weather, setRain, paceCar, setPaceCar, PACE_CARS, setYear, yearField, fieldYears, rollGrid, buildMenu, L500, get TEAMS() { return TEAMS; }, tp, get mascot() { return mascot; }, buildRider, buildPerson, simStep, STEP, aiCrash, pitCrew, runnerGap, pull, get podium() { return podium; }, skipFinish, rideOn, music, TRACKS, ahead, finishRider, signalExchange, pickRider, atPit, pitRel, Q, renderer, get pixelRatio() { return pixelRatio; }, cam, camera, exDist, EX, game, input, get order() { return order; }, get riders() { return riders; }, get player() { return player; }, wind, CFG, startRace, skipSprintIn, skipToLap, lapPos, WAIT_U, gradeHandoff, LAUNCH, raceLaps, pitLapPos, S, LINE, BUILDS, stat, statK, sprK, cpOf, risk, excRun, handHi, coachPick, get CP() { return CP; },
   get player() { return player; }, game, CFG, input, pitCrashChance,
   get cine() { return cine; }, get wreckZone() { return wreckZone; }, bump, startWreck, startYellow, slipChance, slipCheck,
   run(sec, fps = 60) { for (let i = 0; i < sec * fps; i++) stepFrame(1 / fps); },   // step frames by hand (headless checks)
