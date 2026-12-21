@@ -23,6 +23,7 @@ const threeDir = path.resolve(path.dirname(require.resolve('three')), '..');   /
   await page.waitForFunction(() => window.__l5, null, { timeout: 60000 });
   const res = await page.evaluate((YELLOWS) => {
     const L = window.__l5, g = L.game, stalls = [], name = (r) => (r.isPlayer ? 'YOU' : r.team.short);
+    document.querySelector('#raceLen [data-v="200"]').click();   // the menu starts on Last 5: this check wants the whole race
     document.getElementById('go').click();
     // The crash replay and the exchange clip only move on real frames; everything else steps the sim alone.
     const step = () => { if (L.cine || g.exClip) L.run(1 / 30, 30); else L.simStep(L.STEP); };
