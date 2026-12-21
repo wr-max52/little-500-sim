@@ -231,6 +231,13 @@
   #squad .sq small { font-size:8px; letter-spacing:.04em; opacity:.85; font-variant-numeric:tabular-nums; }
   #squad .sq.on { opacity:.55; cursor:default; }
   #squad .sq.next { border-color:#ffe066; background:rgba(255,224,102,.18); color:#ffe066; }
+  /* Your tap: the tile lights up, lifts, and a bar fills across it while it locks in; the others dim. Then the one line flashes as it is set. */
+  #squad .sq { position:relative; overflow:hidden; transition:opacity .15s; }
+  #squad .sq.dim { opacity:.4; }
+  #squad .sq.picked { border-color:#fff3b0; background:rgba(255,224,102,.3); color:#fff; box-shadow:0 0 0 2px rgba(255,224,102,.55), 0 0 16px rgba(255,224,102,.7); transform:scale(1.07); z-index:1; }
+  #squad .sq.picked::after { content:""; position:absolute; left:0; bottom:0; height:4px; width:100%; background:#ffe066; transform-origin:left; transform:scaleX(var(--p, 0)); }
+  #squad .one.set { animation:pickSet 1.1s ease-out; border-radius:6px; }
+  @keyframes pickSet { 0% { background:rgba(255,224,102,.75); box-shadow:0 0 18px rgba(255,224,102,.8); } 100% { background:rgba(255,224,102,0); box-shadow:0 0 0 rgba(255,224,102,0); } }
   /* Portrait phone: beside the gap board, under the draft meter, so the coach's answer doesn't land on it. */
   @media (max-width: 480px) and (orientation: portrait) { #squad { position:absolute; left:calc(100% + 6px); top:126px; } }
   /* Gap board: like the broadcast's ticker, the leaders and you with the gap to the leader */
@@ -696,6 +703,8 @@ const CFG = {
   noExMen: 10, noExWomen: 5, restS: 1000,
   // With the coach's yes the player has pickSec seconds to send out a different rider than the coach's pick.
   pickSec: 5,
+  // A tap on the pit board lights that rider up for pickHold seconds, then it is settled. Tap another in that time to change your mind.
+  pickHold: 2,
   // Handoff: the bike never stops. The rider coming in slows to handV (10 mph) and the fresh rider
   // takes it at a run. handLo..handHi (8-12 mph) is the window a runner can match. Faster and the
   // bike blows through: it skids down to handCrawl while the runner chases it. Off the runner's line
@@ -999,7 +1008,7 @@ class Rider {
     this.team = team; this.grid = grid; this.isPlayer = isPlayer;
     this.d = 0; this.u = 0; this.v = 0; this.uDot = 0; this.targetU = 4.5;
     this.power = 0; this.brake = 0; this.sprint = false; this.energy = CFG.wPrime; this.effortW = 0; this.gassed = false; this.signalT = 0;
-    this.cur = 0; this.nextUp = 1; this.pick = null; this.nextLock = false; this.pickUntil = -1; this.pickDone = -9; this.legs = [0, 0, 0, 0].map(() => CFG.wPrime);   // the four riders: who is on the bike, who is next, and each one's energy bar (J)
+    this.cur = 0; this.nextUp = 1; this.pick = null; this.nextLock = false; this.pickUntil = -1; this.pickHold = 0; this.pickDone = -9; this.legs = [0, 0, 0, 0].map(() => CFG.wPrime);   // the four riders: who is on the bike, who is next, and each one's energy bar (J)
     this.draft = 0; this.draftFrom = null; this.push = 0;
     this.vaAlong = 0; this.vaLat = 0; this.shift = 0;
     this.f = {}; this.exLap = Infinity; this.armed = false; this.exCount = 0; this.lapsLed = 0; this.cheerT = 0; this.set = null; this.finished = false; this.finishT = 0; this.finLaps = 0; this.penalty = 0; this.handoff = null;
@@ -1151,16 +1160,19 @@ const restLeft = (r, i) => Math.max(0, CFG.wPrime - r.legs[i]) / restRate(r, i);
 function restInPit(r, dt) {
   for (let i = 0; i < 4; i++) r.legs[i] = i === r.cur ? r.energy : game.open ? CFG.wPrime : Math.min(CFG.wPrime, r.legs[i] + restRate(r, i) * dt);
   if (!r.nextLock) r.nextUp = r.pick ?? coachPick(r);
-  if (r.isPlayer && r.armed && !r.nextLock && game.t >= r.pickUntil) { r.nextLock = true; r.pickDone = game.t; }   // nobody tapped: the coach's pick stands
+  // Nobody tapped: the coach's pick stands when the board's time is up. A tap: it is settled once its pickHold seconds are up.
+  if (r.isPlayer && r.armed && !r.nextLock && game.t >= (r.pickHold || r.pickUntil)) { r.nextLock = true; r.pickDone = game.t; if (r.pickHold) buzz(25); }
 }
 // The player's pick: a tap on the pit board (or keys 1 to 4) while it is up, in the few seconds after the
-// coach's yes. It is optional. A tap settles it at once, and a tap on the coach's own pick just confirms it.
-const picking = (r) => r.armed && !r.nextLock && game.t < r.pickUntil;
+// coach's yes. It is optional. A tap lights that rider up for pickHold seconds (r.pickHold is when that ends) and
+// then it is settled; a tap on another rider in that time moves the light and starts the count again. A tap on
+// the coach's own pick confirms it the same way.
+const picking = (r) => r.armed && !r.nextLock && game.t < (r.pickHold || r.pickUntil);
 function pickRider(i) {
   const r = player;
   if (!r || game.state !== 'race' || !game.control || game.paused || cine || !picking(r) || i === r.cur) return;
-  if (i !== r.nextUp) r.pick = r.nextUp = i;
-  r.nextLock = true; r.pickDone = game.t; buzz(15);
+  if (r.pickHold && i === r.nextUp) return;   // already lit: let it count down
+  r.pick = r.nextUp = i; r.pickHold = game.t + CFG.pickHold; buzz(15);
 }
 
 function resolveCollisions() {
@@ -1831,7 +1843,7 @@ function signalExchange() {
   // Yes: the exchange is the next pass of the pit, a lap from here.
   r.exLap = lapN;
   r.armed = true; r.signalT = 3; r.sprint = false; r._lastPhase = 'signal';
-  r.pick = null; r.nextLock = false; r.pickUntil = game.t + CFG.pickSec;   // the pit board is up: a few seconds to pick another rider
+  r.pick = null; r.nextLock = false; r.pickHold = 0; r.pickUntil = game.t + CFG.pickSec;   // the pit board is up: a few seconds to pick another rider
   sfx.ding(); buzz(30);
   flash(cheap ? 'COACH: "BRING IT IN UNDER YELLOW!"' : 'COACH: "BRING IT IN!"', `Exchange next lap. Burn in ${Math.round(exDist(r) - EX.burn)} m, pit ${r.pit + 1}`, 3.2);
 }
@@ -1871,7 +1883,7 @@ function doHandoff(r, now, hit = 0, kind = 'clean') {
   r.mount = !hit && kind === 'clean' ? 1 : 0;              // the flying mount is only seen on a clean one; the rest cut
   // The next rider takes the bike with the bar they have got back in the pit, and the one coming off
   // starts to rest with what they have left.
-  r.legs[r.cur] = r.energy; r.cur = r.nextUp; r.pick = null; r.nextLock = false; r.nextUp = freshest(r);
+  r.legs[r.cur] = r.energy; r.cur = r.nextUp; r.pick = null; r.pickHold = 0; r.nextLock = false; r.nextUp = freshest(r);
   r.energy = r.legs[r.cur]; r.effortW = 0; r.gassed = false; r.sprint = false;
   r.targetU = 3; r.ai.lead = 0; r.ai.attack = 0; r.ai.bridging = false; r.ai.chase = false;
   r.set = newSet(r, posBefore);
@@ -5508,15 +5520,17 @@ function drawSquad(p) {
   const show = game.state === 'race' && game.control && !cine && !game.sprintIn && !p.finished && p.active && p.armed;
   el.classList.toggle('hidden', !show);
   if (!show) return;
-  const pit = `PIT ${Math.max(0, exDist(p)).toFixed(0)} m`, key = [p.cur, p.nextUp, open, left, pit, p.legs.map(barPct), p.roster?.map((q) => q.build)].join('|');
-  if (key === squadKey) return;
+  const held = open && p.pickHold ? clamp(CFG.pickHold - (p.pickHold - game.t), 0, CFG.pickHold) : -1;   // seconds since your tap, while it is lit
+  const pit = `PIT ${Math.max(0, exDist(p)).toFixed(0)} m`, key = [p.cur, p.nextUp, open, held < 0 ? left : 'held' + p.pickHold, pit, p.legs.map(barPct), p.roster?.map((q) => q.build)].join('|');
+  if (key === squadKey) { if (held >= 0) el.querySelector('.picked')?.style.setProperty('--p', (held / CFG.pickHold).toFixed(3)); return; }   // the fill runs on the race clock
   squadKey = key;
   // Settled: the board folds down to one line, who is up next and the energy they have, with the distance
   // to the pit counting down beside it all the way in.
-  if (!open) { const e = barPct(p.legs[p.nextUp]); el.innerHTML = `<div class="one${e < 50 ? ' low' : ''}"><span>RIDER ${p.nextUp + 1}${buildOf(p, p.nextUp) ? ' · ' + buildOf(p, p.nextUp).toUpperCase() : ''} IS UP NEXT! <i><u style="width:${e}%"></u></i><small>${e}%</small></span><b>${pit}</b></div>`; return; }
-  const head = `COACH'S PICK: RIDER ${p.nextUp + 1} <span>TAP TO CHANGE · ${left}<b>${pit}</b></span>`;
+  if (!open) { const e = barPct(p.legs[p.nextUp]); el.innerHTML = `<div class="one${e < 50 ? ' low' : ''}${p.pick != null && game.t - p.pickDone < 1.1 ? ` set" style="animation-delay:-${(game.t - p.pickDone).toFixed(2)}s` : ''}"><span>RIDER ${p.nextUp + 1}${buildOf(p, p.nextUp) ? ' · ' + buildOf(p, p.nextUp).toUpperCase() : ''} IS UP NEXT! <i><u style="width:${e}%"></u></i><small>${e}%</small></span><b>${pit}</b></div>`; return; }
+  // Your tap: that rider lights up and a bar fills across the tile for pickHold seconds; the others dim.
+  const head = held < 0 ? `COACH'S PICK: RIDER ${p.nextUp + 1} <span>TAP TO CHANGE · ${left}<b>${pit}</b></span>` : `YOUR PICK: RIDER ${p.nextUp + 1} <span>LOCKING IN...<b>${pit}</b></span>`;
   el.innerHTML = `<div class="h">${head}</div><div class="row">` + p.legs.map((e, i) =>
-    `<div class="sq${i === p.cur ? ' on' : i === p.nextUp ? ' next' : ''}${barPct(e) < 50 ? ' low' : ''}" data-i="${i}"><b>${i + 1}</b><em>${buildOf(p, i).toUpperCase()}</em><i><u style="width:${barPct(e)}%"></u></i><small>${i === p.cur ? 'BIKE' : barPct(e) + '%'}</small></div>`).join('') + '</div>';
+    `<div class="sq${i === p.cur ? ' on' : i === p.nextUp ? (held < 0 ? ' next' : ' next picked') : held < 0 ? '' : ' dim'}${barPct(e) < 50 ? ' low' : ''}" data-i="${i}"${i === p.nextUp && held >= 0 ? ` style="--p:${(held / CFG.pickHold).toFixed(3)}"` : ''}><b>${i + 1}</b><em>${buildOf(p, i).toUpperCase()}</em><i><u style="width:${barPct(e)}%"></u></i><small>${i === p.cur ? 'BIKE' : barPct(e) + '%'}</small></div>`).join('') + '</div>';
 }
 const miniCtx = $('mini').getContext('2d'), laneCtx = laneEl.getContext('2d');
 let lastDraftIn = false, windRot = 0;
