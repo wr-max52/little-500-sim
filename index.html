@@ -2322,18 +2322,17 @@ const crowdHeadGeo = (() => { const g = new THREE.SphereGeometry(0.105, 8, 6); g
 const crowdMat = new THREE.MeshLambertMaterial({ vertexColors: true });
 const SHIRTS = ['#9b1010', '#9b1010', '#a81414', '#b61d1d', '#c22626', '#ffffff', '#f6f6f2', '#f1ecdf', '#f1ecdf', '#ffffff', '#e9e9e9', '#2d2f36', '#4a4d55', '#8b9099', '#2f4d8a', '#5e86c1', '#e8c64a', '#e58a2e', '#4c8a54', '#7b4a9c', '#e79ab8', '#3fa7a3', '#c9b796'];
 const SKINS = ['#f1c7a5', '#e0ac85', '#c68a62', '#8d5a3b', '#5e3a26', '#f6d6bd'];
-// Rain gear for the stands: about half the crowd pulls on a poncho (a drape and a hood over the same
-// seat) and a few put an umbrella up. Both are instanced like the crowd and only drawn in the rain.
-const ponchoGeo = (() => {
-  const drape = new THREE.CylinderGeometry(0.1, 0.3, 0.56, 8, 1, true); drape.scale(1, 1, 0.8); drape.translate(0, 0.31, 0.03);
-  const hood = new THREE.SphereGeometry(0.13, 8, 6, Math.PI / 2 + 0.75, Math.PI * 2 - 1.5); hood.translate(0, 0.685, -0.005);   // open at the face (+z)
-  return mergeGeos([flat(drape, 1), flat(hood, 0.93)]);
-})();
+// Rain gear for the stands: about half the crowd pulls on a poncho and a few put an umbrella up.
+// It has to cost next to nothing, because the crowd is most of the triangles on screen. So the poncho is
+// the body the fan already has, recoloured (rainSwaps trades the instance colours when the rain starts
+// or stops), and the only thing added is a hood of a dozen-odd triangles. An umbrella is a six-sided cone on a stick.
+const ponchoGeo = (() => { const hood = new THREE.SphereGeometry(0.13, 5, 3, Math.PI / 2 + 0.75, Math.PI * 2 - 1.5); hood.translate(0, 0.685, -0.005); return mergeGeos([flat(hood, 0.93)]); })();   // open at the face (+z)
 const umbrellaGeo = (() => {
-  const top = new THREE.ConeGeometry(0.5, 0.17, 8, 1, true); top.translate(0, 1.13, 0.12);
-  const shaft = new THREE.CylinderGeometry(0.012, 0.012, 0.6, 5); shaft.translate(0, 0.83, 0.12);
+  const top = new THREE.ConeGeometry(0.5, 0.17, 6, 1, true); top.translate(0, 1.13, 0.12);
+  const shaft = new THREE.CylinderGeometry(0.014, 0.014, 0.6, 3, 1, true); shaft.translate(0, 0.83, 0.12);
   return mergeGeos([flat(top, 1), flat(shaft, 0.2)]);
 })();
+const rainSwaps = [];   // each takes true (rain) or false
 const rainGearMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
 const PONCHOS = ['#e9eef2', '#e9eef2', '#dfe7ee', '#f4f4ee', '#f2d83a', '#f2d83a', '#a81414', '#c22626', '#2f5fa8', '#3f8f5a', '#e8892e', '#3a3d44'];
 const UMBRELLAS = ['#17181b', '#17181b', '#8f0a0a', '#f3eee0', '#1d2a44', '#c22626', '#2f6b3a'];
@@ -2351,10 +2350,14 @@ function flushCrowd() {
     bodies.setColorAt(i, c.set(SHIRTS[(Math.random() * SHIRTS.length) | 0]).multiplyScalar(rand(0.72, 1)));
     heads.setColorAt(i, c.set(SKINS[(Math.random() * SKINS.length) | 0]).multiplyScalar(rand(0.85, 1)));
     const gear = Math.random();
-    if (gear < 0.5) ponchos.push([m.clone(), c.set(PONCHOS[(Math.random() * PONCHOS.length) | 0]).multiplyScalar(rand(0.82, 1)).getHex()]);
+    if (gear < 0.5) ponchos.push([m.clone(), c.set(PONCHOS[(Math.random() * PONCHOS.length) | 0]).multiplyScalar(rand(0.82, 1)).getHex(), i]);
     else if (gear < 0.56) umbrellas.push([m.clone(), c.set(UMBRELLAS[(Math.random() * UMBRELLAS.length) | 0]).getHex()]);
   });
   scene.add(bodies, heads); crowdSeats = [];
+  // The shirts as they are, and the same list with a poncho's colour on everyone who has one.
+  const ic = bodies.instanceColor, dry = ic.array.slice(), wet = ic.array.slice();
+  for (const [, hex, i] of ponchos) c.setHex(hex).toArray(wet, i * 3);
+  rainSwaps.push((on) => { ic.array.set(on ? wet : dry); ic.needsUpdate = true; });
   for (const [list, geo] of [[ponchos, ponchoGeo], [umbrellas, umbrellaGeo]]) {
     if (!list.length) continue;
     const im = new THREE.InstancedMesh(geo, rainGearMat, list.length);
@@ -3394,6 +3397,7 @@ function setRain(on) {
   gutterMat.color.setScalar(on ? 0.66 : 1); gutterMat.roughness = on ? 0.4 : 0.93; gutterMat.envMapIntensity = on ? 1.1 : 0.4;
   ground.material.color.setScalar(on ? 0.84 : 1);
   for (const o of rainOnly) o.visible = on;
+  for (const f of rainSwaps) f(on);
   for (const b of $('skySel').querySelectorAll('button')) b.classList.toggle('sel', (b.dataset.v === 'rain') === on);
   buildSummary();
   if (rainGain) rainGain.gain.setTargetAtTime(on ? 0.05 : 0, actx.currentTime, 0.4);
