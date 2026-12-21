@@ -4,12 +4,19 @@ A browser bike-race sim of the men's and women's Little 500 at Bill Armstrong St
 
 **Play:** open `index.html` in a browser, or use the GitHub Pages link for this repo.
 
+## The start menu: build your race
+
+- Under the welcome line the menu says **BUILD YOUR RACE** and lists six rows: **Year**, **Team**, **Men's or women's**, **Event**, **Conditions** (the wind) and **Pit**. Each row shows what is picked.
+- Tap a row to open its picker. Opening one shuts the one that was open, and tapping the open row shuts it.
+- **START** is under the rows. You don't have to open anything: press it straight away and you ride the last 5 laps of the most recent men's race. The line on the button names the race you are about to ride.
+- **How to play** under START opens the controls and the rules.
+
 ## Men's and women's races
 
-- **Race** on the menu has two big buttons side by side, **Women's 100** and **Men's 200**, and three small ones under them: **Last 5**, **Last 10** and **Open track**.
+- **Event** on the menu has two big buttons side by side, **Women's 100** and **Men's 200**, and three small ones under them: **Last 5**, **Last 10** and **Open track**.
 - **Open track** is the warm up before the race: no call to the bikes, no pace lap, no finish. The field is already riding and racing each other (drafting, pulling through, attacking, riding sets and exchanging). Your coach says "run exchanges", your team hands off in the same cutscene as the Last 5 intro, and you're on the bike. The HUD has a lap counter in place of the race totals, the coach says yes every time you signal, and **Change team or race** in the pause menu goes back to the setup screen (the exchange count is in the pause menu too). In code it is `game.open`: `game.totalLaps` is `Infinity`, so nothing that waits for the closing laps or the finish ever fires.
 - A full race names its field: 100 laps is always the women's race and 200 is always the men's.
-- A **Men's / Women's** toggle sits at the top of the menu, under the year. It is your pick, and **Last 5**, **Last 10** and **Open track** ride it. It starts on the men's. **Men's 200** and **Women's 100** name their own field: picking one overrides the toggle without moving it. The toggle dims, an orange note says it is overridden, and your pick is back when you leave the full race. Pressing the toggle itself always wins: with a full race picked, it switches that race to match.
+- A **Men's / Women's** toggle sits in the **Men's or women's** row of the menu. It is your pick, and **Last 5**, **Last 10** and **Open track** ride it. It starts on the men's, and the event starts on **Last 5**. **Men's 200** and **Women's 100** name their own field: picking one overrides the toggle without moving it. The toggle dims, an orange note says it is overridden, and your pick is back when you leave the full race. Pressing the toggle itself always wins: with a full race picked, it switches that race to match.
 - The team list, qualifying times, pit picks and the flags on the main stand all switch with the field.
 - **Women's field:** every women's field since 1988, picked with the same **YEAR** setting as the men's (see [Every field since 1951](#every-field-since-1951)). Switching race keeps the year, or takes the nearest one that race ran. The pole goes around 2:44.
 - **Women's race rules:** 100 laps and 5 required exchanges (one per 20 laps, the same rule as the men's 10 in 200).
@@ -42,7 +49,7 @@ A browser bike-race sim of the men's and women's Little 500 at Bill Armstrong St
 | Mute all sound | **SOUND** in the pause menu | M |
 | Fullscreen / restart | | F / R |
 | Restart at the line (back to the green flag, same field and wind) | **Restart at the line** in the pause menu or on the results screen | L |
-| Start, skip the pace lap | **TO THE LINE**, **SKIP TO TURN 4** | Enter |
+| Start, skip the pace lap | **START**, **SKIP TO TURN 4** | Enter |
 
 ### The pause menu
 
@@ -77,7 +84,7 @@ You pedal automatically at tempo (335 W), and you steer. A sprint pushes 860 W, 
   - **2010s:** the orange muscle coupe with white stripes from 2010, which IDS photo captions show leading the men's pace lap that April. Documented.
   - **2020s:** a cream and crimson fastback coupe with a strobe bar. The car is supplied by Indy, but this one is the game's own design.
   - The open cars carry a driver and a waving grand marshal on the pace lap. Parked, every car is empty with its lamps off. In code: `PACE_CARS` holds the eight cars, `buildPaceCar()` lofts and paints one, and `parkPaceCar()` puts it on the grass (`PACE_PARK`). The short races and Open track start with it already parked.
-- **Field:** 10 teams on the track, picked out of the full field of 33. The **YEAR** setting at the top of the menu takes you to any race since 1951 (there was none in 2020): it changes which teams you can pick, their names and their jerseys, and nothing else. Cutters lead the list every year. The ten that race are your team, that year's jersey holders, and the best finishers of that year's real race. See [Every field since 1951](#every-field-since-1951). Each team is four riders who take the bike in turn, and each is their own person: skin tone, face, helmet, glasses, shoes, socks and gloves. At an exchange the rider who was waiting is the one who rides away, and the one who came in runs it out.
+- **Field:** 10 teams on the track, picked out of the full field of 33. The **Year** row at the top of the menu takes you to any race since 1951 (there was none in 2020): it changes which teams you can pick, their names and their jerseys, and nothing else. Cutters lead the list every year. The ten that race are your team, that year's jersey holders, and the best finishers of that year's real race. See [Every field since 1951](#every-field-since-1951). Each team is four riders who take the bike in turn, and each is their own person: skin tone, face, helmet, glasses, shoes, socks and gloves. At an exchange the rider who was waiting is the one who rides away, and the one who came in runs it out.
 - **Pits:** 14 pit slots of 16 ft each, seven along the outside of each straight and none in the turns. Teams pick in qualifying order: P1 and P2 pick before you, and you pick yours on the menu map.
 - **Calling the exchange:** you choose when to come in. As you ride past your pit (from 80 m before it to just beyond it) you signal, and your coach answers. If at least half your energy bar is gone, or you're 6 laps into your set, it's "Bring it in!" and you exchange the next time around. If not, it's "Ride harder!" and you stay out; ask again next lap. Half means half of the bar that rider came on with, so a rider who came on tired has less to burn. The thresholds are `coachEnergy` and `coachLaps` in `CFG`. The AI teams exchange every few laps all race long; the set length is picked on the menu.
 - **No exchanges in the opening laps:** the first 10 laps of the men's race and the first 5 of the women's (`noExMen`, `noExWomen`). Signal before that and the coach says "Not yet!". The rivals wait too: their first exchanges come from lap 11 (lap 6 in the women's). Last 5, Last 10 and Open track have no such rule.

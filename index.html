@@ -162,7 +162,7 @@
   .seg button:hover { background:rgba(255,255,255,.12); }
   .seg.over button { opacity:.38; }
   .seg.over button.sel { border-style:dashed; background:rgba(255,255,255,.07); }
-  #fieldNote.warn { opacity:1 !important; color:#ffb347; }
+  #fieldNote.warn { opacity:1; color:#ffb347; }
   .seg button.sel { border-color:var(--cream); background:rgba(255,255,255,.16); }
   /* Race picker: the two full races side by side as big buttons, the three short modes in a row under them. */
   #raceLen { display:grid; grid-template-columns:repeat(6, 1fr); }
@@ -238,6 +238,22 @@
   #quals .row { opacity:.55; font-size:11px; }
   #quals .me { color:#ffe066; }
   #quals b { opacity:.6; }
+  /* Build your race: six rows that each show what's picked and open to change it, one at a time. START works without opening any. */
+  .buildT { font-size:13px; letter-spacing:.2em; opacity:.95; margin:14px 0 8px; }
+  .opt { margin-top:6px; border-radius:12px; background:rgba(255,255,255,.06); border:1px solid transparent; }
+  .opt.open { border-color:rgba(255,255,255,.24); background:rgba(255,255,255,.09); }
+  .optHead { width:100%; display:flex; align-items:center; gap:10px; padding:13px 12px; border:0; border-radius:12px; background:none; color:var(--cream); font:inherit; text-align:left; cursor:pointer; }
+  .optHead:hover { background:rgba(255,255,255,.06); }
+  .optHead .k { flex:none; width:104px; font-size:11px; line-height:1.3; letter-spacing:.14em; font-weight:800; opacity:.7; text-transform:uppercase; }
+  .optHead .v { flex:1; min-width:0; display:flex; align-items:center; gap:8px; font-size:15px; font-weight:800; }
+  .optHead .v .t { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .optHead .v .jersey { width:20px; height:20px; }
+  .optHead .chev { flex:none; opacity:.6; transition:transform .15s; }
+  .opt.open .chev { transform:rotate(180deg); }
+  .optBody { padding:2px 12px 12px; }
+  .optBody[hidden] { display:none; }
+  .optNote { font-size:12px; line-height:1.4; opacity:.6; margin:8px 0 0; }
+  .howOpt { margin-top:14px; } .howOpt .how { margin:0; }
 
   /* ---------- Phone in landscape: little height, so everything hugs the edges ---------- */
   @media (max-height: 480px) {
@@ -250,7 +266,7 @@
     #sprint { width:92px; height:92px; font-size:14px; } #btns { gap:10px; } #nrgTank { height:112px; } #brake { width:84px; height:44px; font-size:14px; } #brake small { display:none; } #steerHint { top:40%; } #pitMap { max-width:440px; margin:0 auto; }
     #msg { top:36%; font-size:clamp(20px,5vw,34px); }
     .panel { padding:12px 14px; } h1 { font-size:28px; } h1 br { display:none; } #teams { grid-template-columns:repeat(5,1fr); } .team { font-size:11px; padding:6px; gap:6px; } .jersey { width:18px; height:18px; }
-    .how { display:none; } .big { margin-top:10px; padding:11px; } h2 { margin:10px 0 6px; }
+    .howOpt { display:none; } .big { margin-top:10px; padding:11px; } .optHead { padding:9px 12px; } h2 { margin:10px 0 6px; }
   }
   /* ---------- Narrow phones in portrait ---------- */
   @media (max-width: 380px) { .box { padding:4px 7px 5px; } .box .v { font-size:17px; } #windTxt .v { font-size:13px; } #draftWrap { left:140px; right:10px; top:calc(var(--st) + 104px); } #sys { flex-direction:row; align-items:center; } #flagPole { height:30px; } #sprint { width:100px; height:100px; } #laneZone { width:52vw; } #nrg { right:calc(100% + 9px); } }
@@ -269,9 +285,8 @@
     #btns { position:absolute; right:26px; bottom:34px; gap:14px; } #brake { width:112px; height:60px; font-size:17px; } #sprint { width:124px; height:124px; font-size:18px; } #nrg { right:calc(100% + 16px); width:22px; } #nrgTank { width:20px; height:176px; }
     #speed { left:26px; bottom:34px; font-size:26px; padding:10px 18px; border-radius:12px; } #speed span { font-size:14px; }
     .panel { width:min(900px, 100%); padding:28px 30px; }
-    #menu .panel { display:grid; grid-template-columns:1.15fr 1fr; column-gap:30px; align-items:start; }
-    #menu .panel > h1, #menu .panel > .sub, #bootErr { grid-column:1 / -1; } #menu h1 br { display:none; }
-    #menu .col { min-width:0; } #menu .col > h2:first-child { margin-top:6px; }
+    #menu .panel { width:min(640px, 100%); } #menu h1 br { display:none; }
+    .optHead .k { width:150px; } .optHead .v { font-size:16px; }
     .team { font-size:14px; padding:10px; } .seg button { font-size:14px; padding:12px 6px; } .how { font-size:13px; }
     #resPanel { width:min(640px,100%); }
   }
@@ -479,27 +494,61 @@
 
 <section id="menu" class="screen">
   <div class="panel">
-    <h1>LITTLE <b>500</b><br/>SIM</h1>
+    <h1>LITTLE <b>500</b> <br/>SIM</h1>
     <div class="sub">Welcome to Bill Armstrong Stadium. Choose the race you want to win, if you've got what it takes.</div>
-    <h2>YEAR <span style="opacity:.6" id="yearNote"></span></h2>
-    <div class="year"><button id="yearPrev" aria-label="Earlier year">◀</button><select id="yearSel" aria-label="Year of the field"></select><button id="yearNext" aria-label="Later year">▶</button></div>
-    <h2>MEN'S OR WOMEN'S <span style="opacity:.6" id="fieldNote"></span></h2>
-    <div class="seg" id="fieldSel"><button data-v="men">Men's</button><button data-v="women">Women's</button></div>
     <div id="bootErr" class="hidden" role="alert"></div>
-    <div class="col"><h2>YOUR TEAM <span style="opacity:.6" id="teamNote"></span></h2>
-    <div id="teams"></div>
-    <h2>PICK YOUR PIT <span style="opacity:.6" id="pitNote"></span></h2>
-    <canvas id="pitMap" width="680" height="400"></canvas>
-    <div class="sub" id="pitInfo" style="margin:4px 0 0"></div>
-    <h2>QUALIFYING <span style="opacity:.6">(4 laps, best time takes the pole · rows of 3)</span></h2>
-    <div id="quals"></div>
+    <h2 class="buildT">BUILD YOUR RACE</h2>
+    <div id="build">
+      <div class="opt" data-k="year">
+        <button class="optHead" type="button" aria-expanded="false" aria-controls="opt_year"><span class="k">Year</span><span class="v" id="v_year"></span><span class="chev" aria-hidden="true">▾</span></button>
+        <div class="optBody" id="opt_year" hidden>
+          <div class="year"><button id="yearPrev" aria-label="Earlier year">◀</button><select id="yearSel" aria-label="Year of the field"></select><button id="yearNext" aria-label="Later year">▶</button></div>
+          <div class="optNote" id="yearNote"></div>
+        </div>
+      </div>
+      <div class="opt" data-k="team">
+        <button class="optHead" type="button" aria-expanded="false" aria-controls="opt_team"><span class="k">Team</span><span class="v" id="v_team"></span><span class="chev" aria-hidden="true">▾</span></button>
+        <div class="optBody" id="opt_team" hidden>
+          <div id="teams"></div>
+          <div class="optNote" id="teamNote"></div>
+          <h2>QUALIFYING <span style="opacity:.6">(4 laps, best time takes the pole · rows of 3)</span></h2>
+          <div id="quals"></div>
+        </div>
+      </div>
+      <div class="opt" data-k="field">
+        <button class="optHead" type="button" aria-expanded="false" aria-controls="opt_field"><span class="k">Men's or women's</span><span class="v" id="v_field"></span><span class="chev" aria-hidden="true">▾</span></button>
+        <div class="optBody" id="opt_field" hidden>
+          <div class="seg" id="fieldSel"><button data-v="men">Men's</button><button data-v="women">Women's</button></div>
+          <div class="optNote" id="fieldNote"></div>
+        </div>
+      </div>
+      <div class="opt" data-k="event">
+        <button class="optHead" type="button" aria-expanded="false" aria-controls="opt_event"><span class="k">Event</span><span class="v" id="v_event"></span><span class="chev" aria-hidden="true">▾</span></button>
+        <div class="optBody" id="opt_event" hidden>
+          <div class="seg" id="raceLen"><button data-v="100" class="main">Women's 100</button><button data-v="200" class="main">Men's 200</button><button data-v="5" class="sel">Last 5</button><button data-v="10">Last 10</button><button data-v="0">Open track</button></div>
+          <div class="optNote">The men ride 200 laps, about 2 hours. The women ride 100, about 1:10. Last 5 and Last 10 drop you into the end of the race, and Open track is the warm up.</div>
+        </div>
+      </div>
+      <div class="opt" data-k="cond">
+        <button class="optHead" type="button" aria-expanded="false" aria-controls="opt_cond"><span class="k">Conditions</span><span class="v" id="v_cond"></span><span class="chev" aria-hidden="true">▾</span></button>
+        <div class="optBody" id="opt_cond" hidden>
+          <div class="seg" id="windSel"><button data-v="calm">Calm</button><button data-v="breezy" class="sel">Breezy</button><button data-v="gusty">Gusty</button></div>
+          <div class="optNote">The wind hits whoever is at the front. Gusty moves the draft pocket around.</div>
+        </div>
+      </div>
+      <div class="opt" data-k="pit">
+        <button class="optHead" type="button" aria-expanded="false" aria-controls="opt_pit"><span class="k">Pit</span><span class="v" id="v_pit"></span><span class="chev" aria-hidden="true">▾</span></button>
+        <div class="optBody" id="opt_pit" hidden>
+          <canvas id="pitMap" width="680" height="400"></canvas>
+          <div class="optNote" id="pitInfo"></div>
+          <div class="optNote" id="pitNote"></div>
+        </div>
+      </div>
     </div>
-    <div class="col"><h2>RACE <span style="opacity:.6">(the men ride 200 laps, about 2 hours · the women ride 100, about 1:10)</span></h2>
-    <div class="seg" id="raceLen"><button data-v="100" class="main">Women's 100</button><button data-v="200" class="main sel">Men's 200</button><button data-v="5">Last 5</button><button data-v="10">Last 10</button><button data-v="0">Open track</button></div>
-    <h2>WIND</h2>
-    <div class="seg" id="windSel"><button data-v="calm">Calm</button><button data-v="breezy" class="sel">Breezy</button><button data-v="gusty">Gusty</button></div>
-    <button class="big" id="go">TO THE LINE <small class="deskOnly">Enter ↵</small><span class="goSub" id="goSub"></span></button>
-    <div class="how">
+    <button class="big" id="go">START <small class="deskOnly">Enter ↵</small><span class="goSub" id="goSub"></span></button>
+    <div class="opt howOpt" data-k="how">
+      <button class="optHead" type="button" aria-expanded="false" aria-controls="opt_how"><span class="k">How to play</span><span class="v">Controls and rules</span><span class="chev" aria-hidden="true">▾</span></button>
+    <div class="how optBody" id="opt_how" hidden>
       <h2>CONTROLS</h2>
       <dl class="ctl">
         <dt>Steer</dt><dd><span class="deskOnly"><kbd>←</kbd><kbd>→</kbd> or <kbd>A</kbd><kbd>D</kbd></span><span class="touchOnly">Hold or tap the left or right side of the screen, slide your finger, or turn on <b>tilt</b> and tip your phone</span></dd>
@@ -5017,7 +5066,7 @@ addEventListener('keydown', (e) => {
   else if (game.exClip && !game.paused && !game.sprintIn && !['ShiftLeft', 'ShiftRight', 'AltLeft', 'AltRight', 'Tab', 'CapsLock'].includes(e.code)) rideOn();   // any key rides on from the exchange card
   else if (e.code === 'KeyR' && (game.state === 'race' || game.state === 'pace')) { setPaused(false); startRace(); }
   else if (e.code === 'KeyL') restartAtLine();
-  else if (e.code === 'Enter') { if (game.finCine) skipFinish(); else if (game.sprintIn) skipToLap(); else if (game.exClip) rideOn(); else if (game.state === 'menu') $('go').click(); else if (game.state === 'results') $('again')?.click(); else if (game.state === 'pace') $('skip').click(); }
+  else if (e.code === 'Enter') { if (game.finCine) skipFinish(); else if (game.sprintIn) skipToLap(); else if (game.exClip) rideOn(); else if (game.state === 'menu') { if (!e.target.closest?.('#menu button, #menu select')) $('go').click(); } /* a focused button or the year list takes its own Enter */ else if (game.state === 'results') $('again')?.click(); else if (game.state === 'pace') $('skip').click(); }
 });
 const buzz = (ms) => { try { navigator.vibrate?.(ms); } catch {} };
 
@@ -5495,10 +5544,28 @@ function drawPitMap() {
     if (mine) { x.strokeStyle = '#fff'; x.lineWidth = 3; x.stroke(); }
     if (owner >= 0) { x.fillStyle = '#fff'; x.font = 'bold 13px system-ui'; x.fillText(`P${owner + 1}`, px, py - 15); }
   }
-  $('pitNote').textContent = `(P1 ${game.grid[0].short} and P2 ${game.grid[1].short} picked first)`;
+  $('pitNote').textContent = `P1 ${game.grid[0].short} and P2 ${game.grid[1].short} picked first.`;
   $('quals').innerHTML = game.grid.map((t, i) => `${i % 3 === 0 ? `<span class="row">Row ${i / 3 + 1}</span>` : ''}<span class="${i === 2 ? 'me' : ''}"><b>P${i + 1}</b> ${t.short} ${fmtQ(game.quals[i])}</span>`).join('');
   $('pitInfo').textContent = `You: ${pitName(game.myPit)}. Tap the map to change.`;
+  buildSummary();
 }
+// Build your race: each row's head shows what is picked, so the menu reads as a summary with every row shut.
+function buildSummary() {
+  const t = TEAMS[game.teamIdx], ev = $('raceLen').querySelector('.sel'), v = ev ? +ev.dataset.v : 5, wind = $('windSel').querySelector('.sel');
+  $('v_year').textContent = game.year;
+  $('v_team').innerHTML = `<span class="jersey" style="background:linear-gradient(180deg, ${t.accent} 0 12%, ${t.color} 12% 44%, ${t.accent} 44% 56%, ${t.color} 56%)"></span><span class="t"></span>`;
+  $('v_team').lastChild.textContent = t.name;
+  $('v_field').textContent = game.women ? "Women's" : "Men's";
+  $('v_event').textContent = !v ? 'Open track' : v < 100 ? `Last ${v} laps` : ev.textContent;
+  $('v_cond').textContent = wind ? `${wind.textContent} wind` : '';
+  $('v_pit').textContent = pitName(game.myPit);
+}
+// A row's head opens its picker and shuts whichever one was open. Tap it again to shut it.
+for (const o of document.querySelectorAll('#menu .opt')) o.querySelector('.optHead').onclick = () => {
+  const open = !o.classList.contains('open');
+  for (const x of document.querySelectorAll('#menu .opt')) { const on = x === o && open; x.classList.toggle('open', on); x.querySelector('.optHead').setAttribute('aria-expanded', on); x.querySelector('.optBody').hidden = !on; }
+  if (open) o.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+};
 pitMap.addEventListener('click', (e) => {
   const r = pitMap.getBoundingClientRect(), mx = ((e.clientX - r.left) / r.width) * pitMap.width, my = ((e.clientY - r.top) / r.height) * pitMap.height;
   let best = null, bd = 1e9;
@@ -5515,8 +5582,8 @@ function buildMenu() {
     el.appendChild(d);
   });
   el.scrollTop = keep;
-  $('teamNote').textContent = `(the ${game.year} field: ${TEAMS.length} teams · you start P3, outside of row 1)`;
-  $('yearNote').textContent = `(${TEAMS.length} teams to pick from · the ${RACE_FIELD} on the track are yours, the jerseys and that year's best)`;
+  $('teamNote').textContent = `The ${game.year} field: ${TEAMS.length} teams. You start P3, outside of row 1.`;
+  $('yearNote').textContent = `${TEAMS.length} teams to pick from. The ${RACE_FIELD} on the track are yours, the jerseys and that year's best.`;
   drawPitMap();
 }
 // The year: which field you pick from, and so the names and the jerseys. Nothing else about the race changes.
@@ -5525,12 +5592,13 @@ function setYear(year) {
   game.grid = null; rollGrid(); buildMenu();
   $('teams').scrollTop = 0; $('yearSel').value = year; goSub();
 }
-// The line under TO THE LINE says what you're about to ride: the year, the field and the race,
+// The line under START says what you're about to ride: the year, the field and the race,
 // e.g. "1988 Women's Last 5 Laps" or "2012 Men's 200".
 function goSub() {
   const sel = $('raceLen').querySelector('.sel'); if (!sel) return;
   const v = +sel.dataset.v, race = !v ? 'Open Track' : v < 100 ? `Last ${v} Laps` : String(v);
   $('goSub').textContent = `${game.year} ${game.women ? "Women's" : "Men's"} ${race}`;
+  buildSummary();
 }
 // The years on offer follow the race: the men's go back to 1951, the women's to 1988.
 function fillYears() { $('yearSel').innerHTML = fieldYears(game.race).reverse().map((y) => `<option value="${y}">${y}</option>`).join(''); $('yearSel').value = game.year; }
@@ -5547,7 +5615,7 @@ function setField(women) {
   const years = fieldYears(game.race), year = years.reduce((a, y) => (Math.abs(y - game.year) < Math.abs(a - game.year) ? y : a));
   game.year = year; fillYears(); setYear(year);
 }
-// The race buttons and the men's / women's toggle at the top of the menu. The toggle is your pick
+// The event buttons and the men's / women's toggle, each in its own row of the menu. The toggle is your pick
 // (game.fieldPick, the men's to start) and Last 5, Last 10 and Open track (data-v 0) ride it. A full
 // race names its own field: 100 laps is the women's race and 200 is the men's. Picking one overrides
 // the toggle without moving it. The toggle dims and says so, and your pick is back as soon as you
@@ -5558,13 +5626,13 @@ function syncMenu() {
   for (const b of $('fieldSel').querySelectorAll('button')) b.classList.toggle('sel', b.dataset.v === game.fieldPick);
   $('fieldSel').classList.toggle('over', over);
   setField(w);
-  $('fieldNote').textContent = over ? `(overridden: ${w ? "Women's 100 is the women's" : "Men's 200 is the men's"} race · your ${pick ? "Women's" : "Men's"} pick is back for Last 5, Last 10 and Open track)`
-    : !v ? `(open track with the ${w ? "women's" : "men's"} field)` : !full ? `(the last ${v} of ${w ? 100 : 200} laps)`
-    : w ? '(100 laps, 25 miles · raced since 1988)' : '(200 laps, 50 miles · raced since 1951)';
+  $('fieldNote').textContent = over ? `Overridden: ${w ? "Women's 100 is the women's" : "Men's 200 is the men's"} race. Your ${pick ? "Women's" : "Men's"} pick is back for Last 5, Last 10 and Open track.`
+    : !v ? `Open track with the ${w ? "women's" : "men's"} field.` : !full ? `The last ${v} of ${w ? 100 : 200} laps.`
+    : w ? '100 laps, 25 miles. Raced since 1988.' : '200 laps, 50 miles. Raced since 1951.';
   $('fieldNote').classList.toggle('warn', over);
   goSub();
 }
-for (const id of ['raceLen', 'windSel']) for (const b of $(id).querySelectorAll('button')) b.onclick = () => { $(id).querySelectorAll('button').forEach((x) => x.classList.remove('sel')); b.classList.add('sel'); if (id === 'raceLen') syncMenu(); };
+for (const id of ['raceLen', 'windSel']) for (const b of $(id).querySelectorAll('button')) b.onclick = () => { $(id).querySelectorAll('button').forEach((x) => x.classList.remove('sel')); b.classList.add('sel'); if (id === 'raceLen') syncMenu(); else buildSummary(); };
 // Pressing the toggle is your word: with a full race picked it moves that race to match (the women's is 100 laps, the men's 200).
 for (const b of $('fieldSel').querySelectorAll('button')) b.onclick = () => {
   game.fieldPick = b.dataset.v;
