@@ -7,6 +7,7 @@ A browser bike-race sim of the men's and women's Little 500 at Bill Armstrong St
 ## The start menu: build your race
 
 - Under the welcome line the menu says **BUILD YOUR RACE** and lists six rows: **Year**, **Team**, **Men's or women's**, **Event**, **Conditions** (the wind, and clear or rain) and **Pit**. Each row shows what is picked.
+- Each row has its own icon: a calendar, the picked team's jersey in its colors, two riders, a checkered flag, the wind (a rain cloud when it rains) and a pit tent. How to play has a question mark.
 - Tap a row to open its picker. Opening one shuts the one that was open, and tapping the open row shuts it.
 - **START** is under the rows. You don't have to open anything: press it straight away and you ride the last 5 laps of the most recent men's race. The line on the button names the race you are about to ride.
 - **How to play** under START opens the controls and the rules.
