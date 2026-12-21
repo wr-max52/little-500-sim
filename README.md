@@ -6,7 +6,7 @@ A browser bike-race sim of the men's and women's Little 500 at Bill Armstrong St
 
 ## The start menu: build your race
 
-- Under the welcome line the menu says **BUILD YOUR RACE** and lists six rows: **Year**, **Team**, **Men's or women's**, **Event**, **Conditions** (the wind) and **Pit**. Each row shows what is picked.
+- Under the welcome line the menu says **BUILD YOUR RACE** and lists six rows: **Year**, **Team**, **Men's or women's**, **Event**, **Conditions** (the wind, and clear or rain) and **Pit**. Each row shows what is picked.
 - Tap a row to open its picker. Opening one shuts the one that was open, and tapping the open row shuts it.
 - **START** is under the rows. You don't have to open anything: press it straight away and you ride the last 5 laps of the most recent men's race. The line on the button names the race you are about to ride.
 - **How to play** under START opens the controls and the rules.
@@ -210,6 +210,20 @@ Each build's average speed on the bike is within 2% of the others, a team finish
 - Flags on the stands, the flag stand and the corner flags stream downwind. Gusts lift cinder dust, the trees sway, and the goal nets move.
 - In the HUD, a wind arrow shows the wind relative to you (up is on your back, down is on your nose) with its speed in mph, plus gust warnings and a draft meter.
 - The wind noise in your ears drops when you're in a draft.
+
+## Rain
+
+Open **Conditions** on the start menu. Under the wind there is a toggle: **Clear** or **Rain**. Rain goes with any wind, and the sky changes behind the menu as you pick it.
+
+The rain is light and for the look only. Grip, drag, the draft and the energy model are the same wet or dry.
+
+- The drops are thin streaks like the air streaks, carried on the same wind. They slant the way the flags fly, lean harder in a gust, and come at you when you ride into them.
+- The sky is a low grey overcast, the light goes flat and the shadows go faint.
+- The cinders and the pit apron go dark, and the gutter runs wet. Nothing stands on the track.
+- Puddles and mud show up on the infield grass, in spots where nothing is standing.
+- Gusts lift no dust off wet cinders.
+- About half the crowd pulls on a poncho and a few put up umbrellas. So do people standing round the infield.
+- You hear a soft hiss of rain under the wind.
 
 ## Look, and how it holds up on a phone
 
